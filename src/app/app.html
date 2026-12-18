@@ -1,5 +1,7 @@
-<main>
-  <h1>Glosar</h1>
-  <p>Hola mundo</p>
-</main>
+@if (sesion.usuario(); as usuario) {
+  <header>
+    <span>{{ usuario.displayName }}</span>
+    <button type="button" (click)="sesion.cerrarSesion()">Cerrar sesión</button>
+  </header>
+}
 <router-outlet />

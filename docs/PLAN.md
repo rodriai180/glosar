@@ -95,7 +95,7 @@ Agregar el inicio y cierre de sesión con Firebase Auth. Sin sesión iniciada so
 - [x] Guard de rutas: sin sesión redirige a /login; con sesión, /login redirige al inicio
 - [x] Botón de cerrar sesión
 - [x] Cuenta de Google de prueba en el seed
-- [ ] Prueba manual: login con Google real en el navegador
+- [x] Prueba manual: login con Google real en el navegador
 
 Tests:
 - Login con una cuenta de Google simulada contra el emulador de Auth; un login fallido muestra un mensaje y cerrar la ventana de Google no

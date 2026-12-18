@@ -1,12 +1,29 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { App } from './app';
+import { SesionService } from './auth/sesion.service';
 
 describe('App', () => {
-  it('muestra el hola mundo', async () => {
+  const cerrarSesion = vi.fn();
+
+  function crear(usuario: unknown) {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: SesionService, useValue: { usuario: signal(usuario), cerrarSesion } }],
+    });
     const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Glosar');
-    expect(compiled.querySelector('p')?.textContent).toContain('Hola mundo');
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('sin sesión no muestra el encabezado', () => {
+    expect(crear(null).querySelector('header')).toBeNull();
+  });
+
+  it('con sesión muestra el nombre y cierra la sesión', () => {
+    const elemento = crear({ displayName: 'Dra. Prueba' });
+    expect(elemento.querySelector('header')?.textContent).toContain('Dra. Prueba');
+    elemento.querySelector('button')!.click();
+    expect(cerrarSesion).toHaveBeenCalledOnce();
   });
 });

@@ -1,0 +1,8 @@
+<main>
+  <h1>Glosar</h1>
+  <p>Documentá tus consultas hablando.</p>
+  <button type="button" (click)="ingresar()" [disabled]="ingresando()">Ingresar con Google</button>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</main>
