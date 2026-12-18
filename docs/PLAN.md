@@ -237,10 +237,10 @@ Criterios de éxito:
 
 Incluir una plantilla de informe por defecto y permitir que la médica cree las suyas. Tests completos.
 
-- [ ] Plantilla por defecto incluida en la app (no editable)
-- [ ] Pantalla de plantillas: listar, crear, editar y borrar las propias
-- [ ] Una plantilla es un nombre y un texto con las secciones del informe
-- [ ] Elegir la plantilla predeterminada para nuevos informes
+- [x] Plantilla por defecto incluida en la app (no editable)
+- [x] Pantalla de plantillas: listar, crear, editar y borrar las propias
+- [x] Una plantilla es un nombre y un texto con las secciones del informe
+- [x] Elegir la plantilla predeterminada para nuevos informes
 
 Tests:
 - La plantilla por defecto siempre está disponible

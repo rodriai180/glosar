@@ -15,6 +15,9 @@ export const routes: Routes = [
         path: 'pacientes/:pacienteId/consultas/nueva',
         loadComponent: () => import('./consultas/nueva-consulta').then((m) => m.NuevaConsulta),
       },
+      { path: 'plantillas', loadComponent: () => import('./plantillas/lista-plantillas').then((m) => m.ListaPlantillas) },
+      { path: 'plantillas/nueva', loadComponent: () => import('./plantillas/editar-plantilla').then((m) => m.EditarPlantilla) },
+      { path: 'plantillas/:plantillaId', loadComponent: () => import('./plantillas/editar-plantilla').then((m) => m.EditarPlantilla) },
       // Temporal: prueba de conexión con la IA (Parte 8)
       { path: 'prueba-ia', loadComponent: () => import('./ia/prueba-ia').then((m) => m.PruebaIa) },
       {
