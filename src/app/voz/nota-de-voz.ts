@@ -58,6 +58,7 @@ export class NotaDeVoz {
       this.estado.set('grabando');
       this.aviso.set('Grabando... Tocá Detener cuando termines.');
     } catch (error) {
+      console.error(error);
       this.aviso.set(
         (error as DOMException).name === 'NotAllowedError'
           ? 'No hay permiso para usar el micrófono. Habilitalo en la configuración del navegador.'
@@ -75,6 +76,7 @@ export class NotaDeVoz {
       this.transcripta.emit(nota);
       this.aviso.set('');
     } catch (error) {
+      console.error(error);
       this.aviso.set(error instanceof ErrorIa ? error.message : 'No se pudo transcribir la nota de voz.');
     }
     this.estado.set('inactiva');

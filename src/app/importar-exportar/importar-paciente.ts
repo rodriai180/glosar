@@ -81,7 +81,8 @@ export class ImportarPaciente {
     try {
       const id = await this.importador.importar(archivo, nombre.trim(), documento.trim());
       await this.router.navigate(['/pacientes', id]);
-    } catch {
+    } catch (error) {
+      console.error(error);
       this.error.set('No se pudo importar el paciente. Probá de nuevo.');
     } finally {
       this.importando.set(false);

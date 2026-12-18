@@ -66,7 +66,8 @@ export class NuevaConsulta implements OnInit {
       const id = await this.consultas.crear(this.pacienteId(), { fecha: new Date(fecha), tipo, motivo: motivo.trim() });
       if (this.cita()) await this.citas.vincularConsulta(this.cita()!, this.pacienteId(), id);
       await this.router.navigate(['/pacientes', this.pacienteId(), 'consultas', id]);
-    } catch {
+    } catch (error) {
+      console.error(error);
       this.error.set('No se pudo abrir la consulta. Probá de nuevo.');
     } finally {
       this.guardando.set(false);

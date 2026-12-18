@@ -59,7 +59,8 @@ export class ExportarPdf {
       this.puedeCompartir.set(!!navigator.canShare?.({ files: [archivo] }));
       await this.registro.registrar('exportar', 'paciente', this.pacienteId(), this.pacienteId());
       this.archivo.set(archivo);
-    } catch {
+    } catch (error) {
+      console.error(error);
       this.error.set('No se pudo generar el PDF. Probá de nuevo.');
     } finally {
       this.generando.set(false);

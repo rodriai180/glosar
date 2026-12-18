@@ -69,13 +69,14 @@ export class EditarPlantilla {
     });
   }
 
-  private async hacer(accion: () => Promise<unknown>, error: string) {
+  private async hacer(accion: () => Promise<unknown>, mensaje: string) {
     this.ocupado.set(true);
     this.error.set('');
     try {
       await accion();
-    } catch {
-      this.error.set(error);
+    } catch (error) {
+      console.error(error);
+      this.error.set(mensaje);
     } finally {
       this.ocupado.set(false);
     }

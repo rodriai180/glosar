@@ -96,6 +96,7 @@ export class CerrarConsulta {
       this.informe.set((await this.ia.preguntar(pedido)).trim());
       this.estado.set('revisando');
     } catch (error) {
+      console.error(error);
       this.error.set(error instanceof ErrorIa ? error.message : 'No se pudo generar el informe.');
       this.estado.set(this.informe() ? 'revisando' : 'eligiendo');
     }
@@ -112,7 +113,8 @@ export class CerrarConsulta {
         plantillaNombre: plantilla.nombre,
       });
       await this.router.navigate(this.volver());
-    } catch {
+    } catch (error) {
+      console.error(error);
       this.error.set('No se pudo guardar el informe. Probá de nuevo.');
       this.estado.set('revisando');
     }

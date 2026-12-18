@@ -31,6 +31,7 @@ export class Asistente {
       this.aviso.set('');
       if (destino) await this.router.navigate(destino.ruta, { queryParams: destino.queryParams });
     } catch (error) {
+      console.error(error);
       this.aviso.set(error instanceof ErrorIa ? error.message : 'No se pudo completar el pedido. Probá de nuevo.');
     }
   }

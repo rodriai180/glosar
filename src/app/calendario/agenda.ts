@@ -190,7 +190,8 @@ export class Agenda {
     try {
       await this.google.conectar();
       await this.citasService.sincronizarPendientes();
-    } catch {
+    } catch (error) {
+      console.error(error);
       this.error.set('No se pudo conectar Google Calendar. Probá de nuevo.');
     }
   }
@@ -204,7 +205,8 @@ export class Agenda {
       await this.citasService.crear({ pacienteId, pacienteNombre, inicio: new Date(inicio), duracionMinutos });
       this.dia.set(inicioDelDia(new Date(inicio)));
       this.formulario.controls.pacienteId.reset();
-    } catch {
+    } catch (error) {
+      console.error(error);
       this.error.set('No se pudo agendar la cita. Probá de nuevo.');
     } finally {
       this.guardando.set(false);
@@ -220,7 +222,8 @@ export class Agenda {
       await cambio();
       this.moviendo.set(null);
       this.cancelando.set(null);
-    } catch {
+    } catch (error) {
+      console.error(error);
       this.error.set(mensaje);
     }
   }

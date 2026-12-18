@@ -48,7 +48,8 @@ export class NuevoPaciente {
         telefono: telefono.trim() || null,
       });
       await this.router.navigate(['/pacientes', id]);
-    } catch {
+    } catch (error) {
+      console.error(error);
       this.error.set('No se pudo guardar el paciente. Probá de nuevo.');
     } finally {
       this.guardando.set(false);

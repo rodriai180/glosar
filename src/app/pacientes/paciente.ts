@@ -56,6 +56,7 @@ export class PaginaPaciente {
       await this.pacientes.enviarMensaje(pacienteId, sinMarkdown(respuesta), 'ia');
       this.aviso.set('');
     } catch (error) {
+      console.error(error);
       this.aviso.set(error instanceof ErrorIa ? error.message : 'No se pudo obtener la respuesta. Probá de nuevo.');
     }
   }
