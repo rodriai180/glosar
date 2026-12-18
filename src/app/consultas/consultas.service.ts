@@ -79,6 +79,22 @@ export class ConsultasService {
     );
   }
 
+  // Consulta ya cerrada, traída de un archivo: el texto importado queda como informe
+  async importar(pacienteId: string, datos: { fecha: Date; motivo: string; texto: string }) {
+    const fecha = Timestamp.fromDate(datos.fecha);
+    await this.enContexto(() =>
+      addDoc(this.consultasDe(pacienteId), {
+        fecha,
+        tipo: 'Otra',
+        motivo: datos.motivo,
+        estado: 'cerrada',
+        cerrada: fecha,
+        informe: { texto: datos.texto || datos.motivo, plantillaId: null, plantillaNombre: 'Importado', confirmado: serverTimestamp() },
+        creado: serverTimestamp(),
+      }),
+    );
+  }
+
   mensajes(pacienteId: string, consultaId: string) {
     return this.enContexto(
       () =>

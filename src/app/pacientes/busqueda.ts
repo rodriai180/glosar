@@ -1,11 +1,5 @@
 import { Paciente } from '../shared/modelo';
-
-// Sin tildes ni mayúsculas: "José" y "jose" son iguales
-const normalizar = (texto: string) =>
-  texto
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
+import { normalizar } from '../shared/texto';
 
 // Documento sin puntos, guiones ni espacios: "1.234.567-8" y "12345678" son iguales
 const sinSeparadores = (texto: string) => normalizar(texto).replace(/[\s.\-]/g, '');

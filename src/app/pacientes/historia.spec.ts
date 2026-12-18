@@ -1,6 +1,6 @@
 import { Timestamp } from 'firebase/firestore';
 import { Consulta, MensajeConsulta } from '../shared/modelo';
-import { esPregunta, historiaDelPaciente, pedidoDePregunta, pedidoDeResumen, pideResumen, sinMarkdown } from './historia';
+import { esPregunta, historiaDelPaciente, pedidoDePregunta, pedidoDeResumen, pideResumen } from './historia';
 
 describe('historia del paciente', () => {
   const momento = (dia: number, mes = 11) => Timestamp.fromDate(new Date(2026, mes, dia, 10, 0));
@@ -66,9 +66,5 @@ describe('historia del paciente', () => {
     expect(pedido).toContain('Pregunta: ¿Cuándo fue la última consulta?');
     expect(pedido).toContain('Consulta del 02/12/2026');
     expect(pedido).toContain('no hay información sobre eso');
-  });
-
-  it('saca el markdown de la respuesta', () => {
-    expect(sinMarkdown('## Resumen\n**Ana Pérez**, 46 años.\n* Control el `02/12`\n- Dolor lumbar')).toBe('Resumen\nAna Pérez, 46 años.\n- Control el 02/12\n- Dolor lumbar');
   });
 });

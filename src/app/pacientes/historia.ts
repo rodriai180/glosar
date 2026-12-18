@@ -1,5 +1,6 @@
 import { formatDate } from '@angular/common';
 import { Consulta, MensajeConsulta, MensajePaciente, Paciente } from '../shared/modelo';
+import { normalizar } from '../shared/texto';
 
 export interface ConsultaConNotas {
   consulta: Consulta;
@@ -40,8 +41,6 @@ Consultas, de la más reciente a la más antigua:
 ${partes.join('\n\n') || '(sin consultas)'}`;
 }
 
-const normalizar = (texto: string) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-
 // "resumime este paciente", "hacé un resumen", "resumen de la historia"...
 export function pideResumen(texto: string) {
   return /\bresum/.test(normalizar(texto));
@@ -74,13 +73,4 @@ export function pedidoDeResumen(historia: string) {
 - Texto plano, sin markdown: sin asteriscos, sin numerales y sin títulos.
 
 ${historia}`;
-}
-
-// La IA a veces responde con markdown aunque se le pida texto plano: se lo saca antes de guardarlo
-export function sinMarkdown(texto: string) {
-  return texto
-    .replace(/^#+\s*/gm, '')
-    .replace(/^\s*\*\s+/gm, '- ')
-    .replace(/\*\*|__|`/g, '')
-    .trim();
 }

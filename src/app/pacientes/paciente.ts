@@ -6,7 +6,8 @@ import { ConsultasService } from '../consultas/consultas.service';
 import { ErrorIa, IaService } from '../ia/ia.service';
 import { Chat } from '../shared/chat';
 import { Ficha } from './ficha';
-import { esPregunta, pedidoDePregunta, pedidoDeResumen, pideResumen, sinMarkdown } from './historia';
+import { sinMarkdown } from '../shared/texto';
+import { esPregunta, pedidoDePregunta, pedidoDeResumen, pideResumen } from './historia';
 import { HistoriaService } from './historia.service';
 import { PacientesService } from './pacientes.service';
 

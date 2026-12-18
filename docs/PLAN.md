@@ -320,11 +320,13 @@ Criterios de éxito:
 
 Importar un archivo .md exportado de ChatGPT y crear el paciente con sus consultas separadas por fecha. Tests con archivos de ejemplo.
 
-- [ ] Pedir al usuario un archivo real (anonimizado) para conocer el formato
-- [ ] Archivos de ejemplo en el repositorio, sin datos reales
-- [ ] Parser que separa las consultas por fecha
-- [ ] Pantalla de importación: elegir archivo, vista previa, confirmar
-- [ ] Crear el paciente y sus consultas cerradas
+- [ ] Pedir al usuario un archivo real (anonimizado) para conocer el formato (pendiente: el parser cubre los formatos comunes, ver abajo)
+- [x] Archivos de ejemplo en el repositorio, sin datos reales
+- [x] Parser que separa las consultas por fecha
+- [x] Pantalla de importación: elegir archivo, vista previa, confirmar
+- [x] Crear el paciente y sus consultas cerradas
+
+Formatos que reconoce: cada consulta empieza en un título con una fecha o en una línea que empieza con una fecha (con "Fecha:", "Consulta del" o "Control" delante como mucho). Fechas 12/03/2025, 12-3-25, 12.03.2025, 2025-03-12 y "12 de marzo de 2025". Las secciones con la misma fecha se juntan (en una conversación de ChatGPT la respuesta suele repetir la fecha). Nombre y documento se toman de "Paciente:" y "Documento:" si están antes de la primera fecha. Ejemplos en src/app/importar-exportar/ejemplos/.
 
 Tests:
 - Cada archivo de ejemplo produce el número esperado de consultas con sus fechas

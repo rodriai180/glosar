@@ -69,7 +69,7 @@ Chat general del paciente: preguntas, resúmenes y respuestas de la IA.
 | informe | objeto o null | ver abajo |
 | creado | timestamp | |
 
-`informe`: `{ texto: string, plantillaId: string o null, plantillaNombre: string, confirmado: timestamp }`. Hay un informe por consulta y se guarda dentro de ella al cerrarla, después de que la médica lo revisa. Las consultas importadas desde markdown (parte 16) se crean cerradas, con el texto importado en `informe.texto` y `plantillaId` en null.
+`informe`: `{ texto: string, plantillaId: string o null, plantillaNombre: string, confirmado: timestamp }`. Hay un informe por consulta y se guarda dentro de ella al cerrarla, después de que la médica lo revisa. Las consultas importadas desde markdown (parte 16) se crean cerradas, con tipo `Otra`, el texto importado en `informe.texto`, `plantillaId` en null y `plantillaNombre` `Importado`. El texto anterior a la primera fecha queda como un mensaje de la médica en el chat general del paciente.
 
 ### pacientes/{pacienteId}/consultas/{consultaId}/mensajes/{mensajeId}
 
