@@ -176,14 +176,14 @@ Criterios de éxito:
 
 Conectar Firebase AI Logic con Gemini Flash-Lite y App Check. Probar la conectividad con una pregunta simple ("2+2") y confirmar que la llamada funciona.
 
-- [ ] Habilitar Firebase AI Logic con la Gemini Developer API en la consola
-- [ ] Configurar App Check con reCAPTCHA v3 para la web y token de debug para desarrollo
-- [ ] Activar el enforcement de App Check para AI Logic
-- [ ] Servicio único de IA: todas las llamadas pasan por él (permite contar uso y simularlo en tests)
-- [ ] Modelo Gemini Flash-Lite estable vigente, definido en un solo lugar
-- [ ] Instrucción de sistema base: la IA transcribe, ordena y resume; nunca diagnostica ni interpreta imágenes
-- [ ] Pantalla o botón temporal de prueba "2+2"
-- [ ] docs/DEUDA_TECNICA.md: cuota gratuita de Gemini y datos enviados sin anonimizar
+- [x] Habilitar Firebase AI Logic con la Gemini Developer API en la consola
+- [x] Configurar App Check con Fraud Defense (reCAPTCHA Enterprise; reCAPTCHA v3 está obsoleto) para la web y token de debug para desarrollo
+- [x] Activar el enforcement de App Check para AI Logic
+- [x] Servicio único de IA: todas las llamadas pasan por él (permite contar uso y simularlo en tests)
+- [x] Modelo Gemini Flash-Lite estable vigente, definido en un solo lugar (gemini-3.5-flash-lite)
+- [x] Instrucción de sistema base: la IA transcribe, ordena y resume; nunca diagnostica ni interpreta imágenes
+- [x] Pantalla o botón temporal de prueba "2+2" (ruta /prueba-ia)
+- [x] docs/DEUDA_TECNICA.md: cuota gratuita de Gemini y datos enviados sin anonimizar
 
 Tests:
 - Unitario del servicio de IA con el modelo simulado

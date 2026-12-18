@@ -8,5 +8,7 @@ export const environment = {
     messagingSenderId: '492452280602',
     appId: '1:492452280602:web:d691044e371a5777f314a3',
   },
+  // Clave de sitio de Fraud Defense (reCAPTCHA Enterprise) para App Check (es pública)
+  recaptchaSiteKey: '6LeU00ouAAAAAGDNDdiMaAVC5_TC4wONF8DTvUAa',
   useEmulators: true,
 };

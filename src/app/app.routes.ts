@@ -15,6 +15,8 @@ export const routes: Routes = [
         path: 'pacientes/:pacienteId/consultas/nueva',
         loadComponent: () => import('./consultas/nueva-consulta').then((m) => m.NuevaConsulta),
       },
+      // Temporal: prueba de conexión con la IA (Parte 8)
+      { path: 'prueba-ia', loadComponent: () => import('./ia/prueba-ia').then((m) => m.PruebaIa) },
       {
         path: 'pacientes/:pacienteId/consultas/:consultaId',
         loadComponent: () => import('./consultas/consulta').then((m) => m.PaginaConsulta),

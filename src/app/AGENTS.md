@@ -47,4 +47,4 @@ Crear cada carpeta recién cuando se trabaje en su parte del plan.
 
 - Junto al código (`*.spec.ts`), con Vitest (`ng test`).
 - Los que tocan Firebase se llaman `*.emu.spec.ts` y corren contra los emuladores (`npm run test:emu`), de a un archivo por vez. La preparación común está en testing/emuladores.ts; `clearFirestore()` borra también `medicos`, así que hay que habilitar las médicas antes de cada test.
-- La IA y Google Calendar siempre se simulan.
+- La IA y Google Calendar siempre se simulan. La IA se simula reemplazando el token `MODELO_IA` de ia/ia.service.ts.
