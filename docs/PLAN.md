@@ -197,12 +197,12 @@ Criterios de éxito:
 
 Contar las llamadas a la IA por día en Firestore, mostrar el indicador en la app y manejar el límite agotado con un mensaje claro. Tests con la IA simulada.
 
-- [ ] Confirmar el límite diario con el usuario
-- [ ] Incrementar el contador del día en cada llamada (fecha en hora del Pacífico)
-- [ ] Indicador "IA hoy: N de M" visible en la app
-- [ ] Aviso al acercarse al límite (por ejemplo, al 80%)
-- [ ] Al agotarse: no se llama a la IA y se muestra un mensaje claro
-- [ ] Tratar el error de cuota de Gemini con el mismo mensaje
+- [x] Confirmar el límite diario con el usuario (500 provisorio; RPM real 15, RPD a confirmar en AI Studio)
+- [x] Incrementar el contador del día en cada llamada (fecha en hora del Pacífico)
+- [x] Indicador "IA hoy: N de M" visible en la app
+- [x] Aviso al acercarse al límite (por ejemplo, al 80%)
+- [x] Al agotarse: no se llama a la IA y se muestra un mensaje claro
+- [x] Tratar el error de cuota de Gemini con el mismo mensaje (el de cuota por minuto pide esperar un minuto)
 
 Tests:
 - Cada llamada simulada incrementa el contador

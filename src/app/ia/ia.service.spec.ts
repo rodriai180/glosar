@@ -1,14 +1,61 @@
 import { TestBed } from '@angular/core/testing';
-import { IaService, MODELO_IA } from './ia.service';
+import { AIError } from '@angular/fire/ai';
+import { of } from 'rxjs';
+import { ErrorIa, IaService, MENSAJE_AGOTADO, MENSAJE_ERROR, MENSAJE_POR_MINUTO, MODELO_IA } from './ia.service';
+import { LIMITE_DIARIO } from './uso-ia';
+import { UsoIaService } from './uso-ia.service';
 
 describe('IaService', () => {
-  it('manda la pregunta al modelo y devuelve el texto de la respuesta', async () => {
-    const generateContent = vi.fn().mockResolvedValue({ response: { text: () => '4' } });
-    TestBed.configureTestingModule({ providers: [{ provide: MODELO_IA, useValue: { generateContent } }] });
+  const generateContent = vi.fn();
+  const registrar = vi.fn();
 
-    const respuesta = await TestBed.inject(IaService).preguntar('2+2');
+  function crear(llamadasHoy: number) {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: MODELO_IA, useValue: { generateContent } },
+        { provide: UsoIaService, useValue: { llamadasHoy: () => of(llamadasHoy), registrar } },
+      ],
+    });
+    return TestBed.inject(IaService);
+  }
 
+  const error429 = (quotaId: string) =>
+    new AIError('fetch-error', '[429 ] Resource exhausted', {
+      status: 429,
+      errorDetails: [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId }] } as never],
+    });
+
+  beforeEach(() => {
+    generateContent.mockReset().mockResolvedValue({ response: { text: () => '4' } });
+    registrar.mockReset().mockResolvedValue(undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  it('manda la pregunta al modelo, cuenta la llamada y devuelve el texto', async () => {
+    const respuesta = await crear(3).preguntar('2+2');
     expect(generateContent).toHaveBeenCalledWith('2+2');
+    expect(registrar).toHaveBeenCalledOnce();
     expect(respuesta).toBe('4');
+  });
+
+  it('con el límite alcanzado no llama a la IA y avisa que se agotó', async () => {
+    await expect(crear(LIMITE_DIARIO).preguntar('2+2')).rejects.toThrow(new ErrorIa(MENSAJE_AGOTADO));
+    expect(generateContent).not.toHaveBeenCalled();
+    expect(registrar).not.toHaveBeenCalled();
+  });
+
+  it('la cuota diaria de Gemini agotada da el mismo mensaje', async () => {
+    generateContent.mockRejectedValue(error429('GenerateRequestsPerDayPerProjectPerModel-FreeTier'));
+    await expect(crear(10).preguntar('2+2')).rejects.toThrow(MENSAJE_AGOTADO);
+  });
+
+  it('la cuota por minuto de Gemini pide esperar un minuto', async () => {
+    generateContent.mockRejectedValue(error429('GenerateRequestsPerMinutePerProjectPerModel-FreeTier'));
+    await expect(crear(10).preguntar('2+2')).rejects.toThrow(MENSAJE_POR_MINUTO);
+  });
+
+  it('cualquier otro error muestra un mensaje simple, no el técnico', async () => {
+    generateContent.mockRejectedValue(new AIError('fetch-error', '[401 ] Firebase App Check token is invalid.'));
+    await expect(crear(10).preguntar('2+2')).rejects.toThrow(MENSAJE_ERROR);
   });
 });

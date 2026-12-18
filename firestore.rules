@@ -89,7 +89,8 @@ service cloud.firestore {
 
     // Un documento por médico y día (hora del Pacífico); el contador solo sube de a 1
     match /usoIa/{usoId} {
-      allow read: if esDueno();
+      // Se lee por id ({uid}_{fecha}), así la médica puede leer el contador del día aunque todavía no exista
+      allow read: if esMedico() && usoId.matches(uid() + "_[0-9]{4}-[0-9]{2}-[0-9]{2}");
       allow create: if creaPropio() && usoId == uid() + '_' + request.resource.data.fecha
         && request.resource.data.llamadas == 1;
       allow update: if esDueno()

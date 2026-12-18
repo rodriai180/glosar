@@ -1,6 +1,7 @@
 import { EnvironmentInjector, Injectable, inject, runInInjectionContext } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Auth, GoogleAuthProvider, signInWithPopup, signOut, user, User } from '@angular/fire/auth';
+import { from, of, switchMap } from 'rxjs';
 import { doc, Firestore, getDoc } from '@angular/fire/firestore';
 import { Router } from '@angular/router';
 
@@ -13,6 +14,8 @@ export class SesionService {
 
   readonly usuario$ = user(this.auth);
   readonly usuario = toSignal(this.usuario$);
+  // Lo que se muestra solo a médicos habilitados (las reglas les niegan todo a los demás)
+  readonly habilitado = toSignal(this.usuario$.pipe(switchMap((usuario) => (usuario ? from(this.estaHabilitado(usuario)) : of(false)))));
 
   // @angular/fire espera las llamadas dentro de un contexto de inyección
   private enContexto<T>(fn: () => T) {

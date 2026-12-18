@@ -1,5 +1,8 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
-import { AI, getGenerativeModel } from '@angular/fire/ai';
+import { AI, AIError, getGenerativeModel } from '@angular/fire/ai';
+import { firstValueFrom } from 'rxjs';
+import { LIMITE_DIARIO } from './uso-ia';
+import { UsoIaService } from './uso-ia.service';
 
 // Único lugar donde se elige el modelo
 export const MODELO = 'gemini-3.5-flash-lite';
@@ -8,19 +11,42 @@ export const INSTRUCCION_SISTEMA = `Sos el asistente de una médica. Transcribí
 Nunca diagnosticás, nunca sugerís tratamientos y nunca interpretás imágenes: eso lo hace la médica.
 Respondés en español, en texto plano y sin inventar datos.`;
 
+export const MENSAJE_AGOTADO = 'Se agotó el uso de IA de hoy. Vas a poder volver a usarla mañana.';
+export const MENSAJE_POR_MINUTO = 'Hubo demasiados pedidos seguidos a la IA. Esperá un minuto y probá de nuevo.';
+export const MENSAJE_ERROR = 'No se pudo conectar con la IA. Probá de nuevo.';
+
+// Error con un mensaje pensado para mostrarle a la médica
+export class ErrorIa extends Error {}
+
 // Los tests reemplazan este token por un modelo simulado
 export const MODELO_IA = new InjectionToken('MODELO_IA', {
   providedIn: 'root',
   factory: () => getGenerativeModel(inject(AI), { model: MODELO, systemInstruction: INSTRUCCION_SISTEMA }),
 });
 
-// Toda llamada a la IA pasa por acá
+// Gemini responde 429 tanto por la cuota diaria como por la de cada minuto; el detalle dice cuál
+function mensajeDeError(error: unknown) {
+  if (!(error instanceof AIError) || error.customErrorData?.status !== 429) return MENSAJE_ERROR;
+  return JSON.stringify(error.customErrorData.errorDetails ?? []).includes('PerDay') ? MENSAJE_AGOTADO : MENSAJE_POR_MINUTO;
+}
+
+// Toda llamada a la IA pasa por acá: respeta el límite diario y cuenta el uso
 @Injectable({ providedIn: 'root' })
 export class IaService {
   private readonly modelo = inject(MODELO_IA);
+  private readonly uso = inject(UsoIaService);
 
   async preguntar(texto: string) {
-    const resultado = await this.modelo.generateContent(texto);
-    return resultado.response.text();
+    if ((await firstValueFrom(this.uso.llamadasHoy())) >= LIMITE_DIARIO) {
+      throw new ErrorIa(MENSAJE_AGOTADO);
+    }
+    await this.uso.registrar();
+    try {
+      const resultado = await this.modelo.generateContent(texto);
+      return resultado.response.text();
+    } catch (error) {
+      console.error(error);
+      throw new ErrorIa(mensajeDeError(error));
+    }
   }
 }

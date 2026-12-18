@@ -149,6 +149,13 @@ describe('Reglas de Firestore', () => {
       await assertFails(updateDoc(ref, { llamadas: 1 }));
       await assertFails(setDoc(doc(db(medica), `usoIa/${otra.uid}_2026-12-18`), { ownerId: medica.uid, fecha: '2026-12-18', llamadas: 1 }));
     });
+
+    it('la médica lee su contador del día aunque todavía no exista, pero no el de otra', async () => {
+      await assertSucceeds(getDoc(doc(db(medica), `usoIa/${medica.uid}_2026-12-19`)));
+      await assertSucceeds(getDoc(doc(db(medica), `usoIa/${medica.uid}_2026-12-18`)));
+      await assertFails(getDoc(doc(db(otra), `usoIa/${medica.uid}_2026-12-18`)));
+      await assertFails(getDoc(doc(db(otra), `usoIa/${medica.uid}_2026-12-19`)));
+    });
   });
 
   describe('registro de accesos', () => {

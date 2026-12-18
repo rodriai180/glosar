@@ -139,7 +139,7 @@ Un documento por médico y día. `fecha` es `AAAA-MM-DD` en hora del Pacífico, 
 | mensajes de consulta | dueño del paciente | consulta abierta: mensajes normales; cerrada: solo notas posteriores | solo si la consulta está abierta | solo si la consulta está abierta |
 | plantillas | dueño | médico, con `ownerId` propio | dueño | dueño |
 | citas | dueño | médico, con `ownerId` propio | dueño | dueño |
-| usoIa | dueño | en 1, con id `{uid}_{fecha}` | solo `llamadas` + 1 | no |
+| usoIa | dueño, por el id `{uid}_{fecha}` (también si todavía no existe) | en 1, con id `{uid}_{fecha}` | solo `llamadas` + 1 | no |
 | registro | dueño | médico, con `usuarioId` propio y fecha del servidor | no | no |
 
 Además, en todas: "dueño" y "médico" exigen que el usuario esté en `medicos/{email}` con el email verificado. Las fechas de creación (`creado`, `fecha` del registro) deben ser la hora del servidor.
