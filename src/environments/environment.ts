@@ -10,5 +10,7 @@ export const environment = {
   },
   // Clave de sitio de Fraud Defense (reCAPTCHA Enterprise) para App Check (es pública)
   recaptchaSiteKey: '6LeU00ouAAAAAGDNDdiMaAVC5_TC4wONF8DTvUAa',
+  // ID de cliente OAuth web para Google Calendar (es público). Vacío: la agenda funciona sin Google Calendar
+  googleClientId: '',
   useEmulators: false,
 };

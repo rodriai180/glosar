@@ -104,7 +104,7 @@ Plantillas propias. La plantilla por defecto vive en el código (id `por-defecto
 | consultaId | string o null | se completa al abrir la consulta desde la cita |
 | googleEventId | string o null | id del evento en Google Calendar |
 
-Cancelar una cita la borra (y borra el evento en Google).
+Cancelar una cita la borra (y borra el evento en Google). La sincronización va de la app a Google, en un solo sentido, y el evento lleva solo el nombre del paciente y la hora.
 
 ### usoIa/{uid}_{fecha}
 

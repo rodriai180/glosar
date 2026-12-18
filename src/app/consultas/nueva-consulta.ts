@@ -1,16 +1,12 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { CitasService } from '../calendario/citas.service';
+import { paraInput } from '../shared/fechas';
 import { TIPOS_CONSULTA, TipoConsulta } from '../shared/modelo';
 import { ConsultasService } from './consultas.service';
 
-// Fecha y hora actuales en el formato de <input type="datetime-local">
-function ahoraLocal() {
-  const ahora = new Date();
-  ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset());
-  return ahora.toISOString().slice(0, 16);
-}
-
+// Desde la agenda llega con la cita (?cita=id&fecha=...): la fecha viene de la cita y la consulta queda vinculada a ella
 @Component({
   selector: 'app-nueva-consulta',
   imports: [ReactiveFormsModule, RouterLink],
@@ -37,20 +33,27 @@ function ahoraLocal() {
     </main>
   `,
 })
-export class NuevaConsulta {
+export class NuevaConsulta implements OnInit {
   private readonly consultas = inject(ConsultasService);
   private readonly router = inject(Router);
+  private readonly citas = inject(CitasService);
 
   readonly pacienteId = input.required<string>();
+  readonly cita = input<string>();
+  readonly fecha = input<string>();
 
   protected readonly tipos = TIPOS_CONSULTA;
   protected readonly guardando = signal(false);
   protected readonly error = signal('');
   protected readonly formulario = inject(FormBuilder).nonNullable.group({
-    fecha: [ahoraLocal(), Validators.required],
+    fecha: [paraInput(new Date()), Validators.required],
     tipo: ['Control' as TipoConsulta],
     motivo: ['', Validators.required],
   });
+
+  ngOnInit() {
+    if (this.fecha()) this.formulario.controls.fecha.setValue(this.fecha()!);
+  }
 
   protected async guardar() {
     this.guardando.set(true);
@@ -58,6 +61,7 @@ export class NuevaConsulta {
     const { fecha, tipo, motivo } = this.formulario.getRawValue();
     try {
       const id = await this.consultas.crear(this.pacienteId(), { fecha: new Date(fecha), tipo, motivo: motivo.trim() });
+      if (this.cita()) await this.citas.vincularConsulta(this.cita()!, this.pacienteId(), id);
       await this.router.navigate(['/pacientes', this.pacienteId(), 'consultas', id]);
     } catch {
       this.error.set('No se pudo abrir la consulta. Probá de nuevo.');

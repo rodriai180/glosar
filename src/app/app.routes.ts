@@ -10,6 +10,7 @@ export const routes: Routes = [
     children: [
       { path: '', loadComponent: () => import('./pacientes/lista-pacientes').then((m) => m.ListaPacientes) },
       { path: 'pacientes/nuevo', loadComponent: () => import('./pacientes/nuevo-paciente').then((m) => m.NuevoPaciente) },
+      { path: 'agenda', loadComponent: () => import('./calendario/agenda').then((m) => m.Agenda) },
       { path: 'registro', loadComponent: () => import('./registro/registro').then((m) => m.Registro) },
       { path: 'importar', loadComponent: () => import('./importar-exportar/importar-paciente').then((m) => m.ImportarPaciente) },
       { path: 'pacientes/:pacienteId', loadComponent: () => import('./pacientes/paciente').then((m) => m.PaginaPaciente) },

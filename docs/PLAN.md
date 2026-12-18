@@ -376,12 +376,20 @@ Criterios de éxito:
 
 Agregar la agenda de citas sincronizada con Google Calendar, enviando solo el nombre y la hora. Desde una cita se abre la consulta del paciente. Tests con la API de Google simulada y una prueba manual con una cuenta real.
 
-- [ ] Confirmar el sentido de la sincronización con el usuario
-- [ ] Habilitar Google Calendar API y la pantalla de consentimiento OAuth
-- [ ] Conectar la cuenta de Google de la médica con permiso de eventos
-- [ ] Agenda: vista del día y de la semana, crear, mover y cancelar citas
-- [ ] Sincronizar cada cambio con Google Calendar enviando solo nombre y hora
-- [ ] Desde una cita, abrir la consulta del paciente (o crearla)
+- [ ] Confirmar el sentido de la sincronización con el usuario (implementado: de la app a Google, en un solo sentido)
+- [ ] Habilitar Google Calendar API y la pantalla de consentimiento OAuth (pasos del usuario, ver abajo)
+- [x] Conectar la cuenta de Google de la médica con permiso de eventos
+- [x] Agenda: vista del día y de la semana, crear, mover y cancelar citas
+- [x] Sincronizar cada cambio con Google Calendar enviando solo nombre y hora
+- [x] Desde una cita, abrir la consulta del paciente (o crearla)
+
+Cómo funciona: la médica conecta Google Calendar desde la agenda con Google Identity Services, con permiso solo sobre los eventos (calendar.events). El permiso dura una hora y queda solo en la pestaña; no se guarda en el servidor. Cada evento lleva solo el nombre del paciente y la hora. Las citas agendadas sin conexión se envían al conectar; mover o cancelar una cita que ya está en Google pide conectar antes, para no dejar allá un evento viejo. Sin ID de cliente configurado, la agenda funciona sin Google.
+
+Pasos del usuario en la consola de Google Cloud (proyecto glosar-3338d):
+1. APIs y servicios > Biblioteca: habilitar Google Calendar API.
+2. Google Auth Platform > Acceso a los datos: agregar el permiso https://www.googleapis.com/auth/calendar.events. Mientras la app esté en modo de prueba, agregar la cuenta de la médica como usuaria de prueba en Público.
+3. APIs y servicios > Credenciales > ID de clientes OAuth 2.0 > "Web client (auto created by Google Service)": agregar en Orígenes autorizados de JavaScript http://localhost:4200, https://glosar-3338d.web.app y https://glosar-3338d.firebaseapp.com.
+4. Copiar el ID de cliente de ese mismo cliente en googleClientId de src/environments/environment.ts y environment.development.ts (es público).
 
 Tests:
 - Con la API simulada, crear, mover y cancelar envían la llamada correcta
