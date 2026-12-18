@@ -46,6 +46,20 @@ describe('ConsultasService contra los emuladores', () => {
     expect(lista[0].id).toBe(id);
   });
 
+  it('la historia de un paciente no incluye consultas de otro, y trae los informes', async () => {
+    const otroId = await TestBed.inject(PacientesService).crear({ nombre: 'Luis Gómez', documento: '2', fechaNacimiento: null, telefono: null });
+    await consultas.crear(otroId, { fecha: new Date(2026, 11, 1), tipo: 'Urgencia', motivo: 'Fiebre' });
+    const id = await abrir(new Date(2026, 11, 10));
+    await consultas.cerrar(pacienteId, id, { texto: 'Motivo: dolor lumbar', plantillaId: null, plantillaNombre: 'Plantilla por defecto' });
+    await abrir(new Date(2026, 11, 18));
+
+    const historia = await hasta(consultas.consultas(pacienteId), (l) => l.length === 2 && !!l[1].informe?.confirmado);
+    expect(historia.map((c) => [c.fecha.toDate().getDate(), c.motivo, c.informe?.texto ?? null])).toEqual([
+      [18, 'Dolor lumbar', null],
+      [10, 'Dolor lumbar', 'Motivo: dolor lumbar'],
+    ]);
+  });
+
   it('guarda los mensajes de la consulta en orden', async () => {
     const id = await abrir();
     await consultas.enviarMensaje(pacienteId, id, 'Dolor de una semana', false);

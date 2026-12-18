@@ -4,12 +4,13 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ConsultasService } from '../consultas/consultas.service';
 import { Chat } from '../shared/chat';
+import { Ficha } from './ficha';
 import { PacientesService } from './pacientes.service';
 
-// El paciente como proyecto: sus consultas y su chat general
+// El paciente como proyecto: sus consultas, su chat general y su ficha
 @Component({
   selector: 'app-paciente',
-  imports: [Chat, DatePipe, RouterLink],
+  imports: [Chat, DatePipe, Ficha, RouterLink],
   templateUrl: './paciente.html',
   styleUrl: './paciente.scss',
 })
@@ -19,7 +20,7 @@ export class PaginaPaciente {
 
   readonly pacienteId = input.required<string>();
 
-  protected readonly pestana = signal<'consultas' | 'chat'>('consultas');
+  protected readonly pestana = signal<'consultas' | 'chat' | 'ficha'>('consultas');
   protected readonly paciente = rxResource({ params: () => this.pacienteId(), stream: ({ params }) => this.pacientes.paciente(params) });
   protected readonly consultas = rxResource({ params: () => this.pacienteId(), stream: ({ params }) => this.consultasService.consultas(params) });
   protected readonly mensajes = rxResource({ params: () => this.pacienteId(), stream: ({ params }) => this.pacientes.mensajes(params) });

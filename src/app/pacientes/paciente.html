@@ -14,6 +14,7 @@
     <nav class="pestanas">
       <button type="button" [class.activa]="pestana() === 'consultas'" (click)="pestana.set('consultas')">Consultas</button>
       <button type="button" [class.activa]="pestana() === 'chat'" (click)="pestana.set('chat')">Chat</button>
+      <button type="button" [class.activa]="pestana() === 'ficha'" (click)="pestana.set('ficha')">Ficha</button>
     </nav>
 
     @if (pestana() === 'consultas') {
@@ -31,6 +32,8 @@
           <li class="secundario">Todavía no hay consultas.</li>
         }
       </ul>
+    } @else if (pestana() === 'ficha') {
+      <app-ficha [pacienteId]="pacienteId()" [paciente]="p" [consultas]="consultas.value() ?? []" />
     } @else {
       <app-chat [mensajes]="mensajes.value() ?? []" placeholder="Escribí sobre este paciente" (enviar)="enviarMensaje($event)" />
     }

@@ -1,0 +1,88 @@
+import { DatePipe } from '@angular/common';
+import { Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ConId, Consulta, Paciente } from '../shared/modelo';
+
+// Ficha del paciente: sus datos y la historia, con cada consulta y su informe (más recientes primero)
+@Component({
+  selector: 'app-ficha',
+  imports: [DatePipe, RouterLink],
+  template: `
+    <dl class="datos">
+      <dt>Documento</dt>
+      <dd>{{ paciente().documento }}</dd>
+      <dt>Nacimiento</dt>
+      <dd>{{ fechaNacimiento() ?? 'Sin dato' }}</dd>
+      <dt>Teléfono</dt>
+      <dd>{{ paciente().telefono ?? 'Sin dato' }}</dd>
+    </dl>
+
+    <h2>Historia</h2>
+    <ol class="historia">
+      @for (consulta of consultas(); track consulta.id) {
+        <li>
+          <details>
+            <summary>
+              <strong>{{ consulta.fecha.toDate() | date: 'dd/MM/yyyy' }} · {{ consulta.tipo }}</strong>
+              <span class="secundario">{{ consulta.motivo }}</span>
+            </summary>
+            @if (consulta.informe; as informe) {
+              <p class="secundario">Informe con {{ informe.plantillaNombre }}</p>
+              <p class="informe">{{ informe.texto }}</p>
+            } @else {
+              <p class="secundario">Consulta abierta, todavía sin informe.</p>
+            }
+            <a [routerLink]="['/pacientes', pacienteId(), 'consultas', consulta.id]">Abrir consulta</a>
+          </details>
+        </li>
+      } @empty {
+        <li class="secundario">Todavía no hay consultas.</li>
+      }
+    </ol>
+  `,
+  styles: `
+    .datos {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.25rem 1rem;
+      margin: 0 0 1rem;
+
+      dt {
+        color: var(--color-gray-text);
+      }
+      dd {
+        margin: 0;
+      }
+    }
+    .historia {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    details {
+      padding: 0.75rem 1rem;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 0.75rem;
+    }
+    summary {
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+    }
+    .informe {
+      white-space: pre-wrap;
+    }
+  `,
+})
+export class Ficha {
+  readonly pacienteId = input.required<string>();
+  readonly paciente = input.required<Paciente>();
+  readonly consultas = input.required<ConId<Consulta>[]>();
+
+  // AAAA-MM-DD a DD/MM/AAAA, sin pasar por Date para no correr el día por la zona horaria
+  protected readonly fechaNacimiento = computed(() => this.paciente().fechaNacimiento?.split('-').reverse().join('/'));
+}

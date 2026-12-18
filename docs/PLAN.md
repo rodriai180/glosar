@@ -275,9 +275,9 @@ Criterios de éxito:
 
 Pantalla del paciente con todo lo generado: informes, historia y consultas. Tests completos.
 
-- [ ] Ficha con datos del paciente, consultas ordenadas por fecha e informes
-- [ ] Abrir una consulta o un informe desde la ficha
-- [ ] Acceso a la ficha desde el chat del paciente
+- [x] Ficha con datos del paciente, consultas ordenadas por fecha e informes
+- [x] Abrir una consulta o un informe desde la ficha
+- [x] Acceso a la ficha desde el chat del paciente (pestaña "Ficha" junto a "Chat")
 
 Tests:
 - La ficha muestra todas las consultas e informes del paciente en orden
