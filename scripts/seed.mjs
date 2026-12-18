@@ -26,8 +26,62 @@ const { errors } = await getAuth().importUsers(
   }),
 );
 if (errors.length) throw errors[0].error;
+const db = getFirestore();
 for (const { email, nombre } of medicos) {
-  await getFirestore().doc(`medicos/${email}`).set({ nombre, email, plantillaPredeterminadaId: null });
+  await db.doc(`medicos/${email}`).set({ nombre, email, plantillaPredeterminadaId: null });
+  await cargarPacientes(`google-${email}`);
 }
 
 console.log(`Datos de prueba cargados en los emuladores (proyecto ${projectId})`);
+
+// Pacientes inventados de una médica, con consultas abiertas y cerradas
+async function cargarPacientes(ownerId) {
+  const haceDias = (dias, hora = 10) => {
+    const fecha = new Date();
+    fecha.setDate(fecha.getDate() - dias);
+    fecha.setHours(hora, 0, 0, 0);
+    return fecha;
+  };
+  const pacientes = [
+    {
+      datos: { nombre: 'María López', documento: '1.234.567-8', fechaNacimiento: '1980-05-10', telefono: '099 111 222' },
+      chat: ['Alérgica a la penicilina.'],
+      consultas: [
+        {
+          fecha: haceDias(28),
+          tipo: 'Control',
+          motivo: 'Control de presión arterial',
+          cerrada: true,
+          mensajes: ['Refiere cefaleas ocasionales por la tarde.', 'PA 130/85. Se indica control en un mes.'],
+          posteriores: ['Llamó para avisar que la cefalea mejoró.'],
+        },
+        { fecha: haceDias(0, 9), tipo: 'Primera vez', motivo: 'Dolor lumbar', cerrada: false, mensajes: ['Dolor lumbar de una semana, sin irradiación.'] },
+      ],
+    },
+    {
+      datos: { nombre: 'Juan Pérez', documento: '4.567.890-1', fechaNacimiento: '1975-02-03', telefono: null },
+      chat: [],
+      consultas: [{ fecha: haceDias(60), tipo: 'Primera vez', motivo: 'Chequeo general', cerrada: true, mensajes: ['Sin antecedentes relevantes.'] }],
+    },
+    { datos: { nombre: 'José Martínez', documento: '3.210.987-6', fechaNacimiento: null, telefono: null }, chat: [], consultas: [] },
+  ];
+
+  for (const { datos, chat, consultas } of pacientes) {
+    const paciente = await db.collection('pacientes').add({ ...datos, ownerId, creado: haceDias(90) });
+    for (const texto of chat) {
+      await paciente.collection('mensajes').add({ autor: 'medica', texto, creado: haceDias(90) });
+    }
+    for (const { fecha, tipo, motivo, cerrada, mensajes, posteriores = [] } of consultas) {
+      const cierre = cerrada ? new Date(fecha.getTime() + 30 * 60000) : null;
+      const consulta = await paciente
+        .collection('consultas')
+        .add({ fecha, tipo, motivo, estado: cerrada ? 'cerrada' : 'abierta', cerrada: cierre, informe: null, creado: fecha });
+      for (const [i, texto] of mensajes.entries()) {
+        await consulta.collection('mensajes').add({ autor: 'medica', origen: 'texto', texto, posterior: false, creado: new Date(fecha.getTime() + i * 60000) });
+      }
+      for (const texto of posteriores) {
+        await consulta.collection('mensajes').add({ autor: 'medica', origen: 'texto', texto, posterior: true, creado: new Date(cierre.getTime() + 86400000) });
+      }
+    }
+  }
+}

@@ -4,18 +4,10 @@ import { Component } from '@angular/core';
 @Component({
   selector: 'app-sin-acceso',
   template: `
-    <main>
+    <main class="pagina">
       <h1>Sin acceso</h1>
-      <p>Tu cuenta no está habilitada para usar Glosar. Si creés que es un error, pedí que la habiliten.</p>
+      <p class="secundario">Tu cuenta no está habilitada para usar Glosar. Si creés que es un error, pedí que la habiliten.</p>
     </main>
-  `,
-  styles: `
-    main {
-      padding: 1.5rem 1rem;
-    }
-    p {
-      color: var(--color-gray-text);
-    }
   `,
 })
 export class SinAcceso {}

@@ -3,16 +3,18 @@ header {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.75rem 1rem;
+  padding: 0.5rem 1rem;
   border-bottom: 4px solid var(--color-accent);
-  color: var(--color-gray-text);
+
+  a {
+    font-weight: 700;
+    font-size: 1.125rem;
+    color: var(--color-headings);
+    text-decoration: none;
+  }
 }
 
-button {
+.boton-secundario {
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
-  color: var(--color-primary);
-  background: none;
-  border: 1px solid var(--color-primary);
-  border-radius: 0.5rem;
 }

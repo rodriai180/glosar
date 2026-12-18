@@ -1,0 +1,40 @@
+<main class="pagina">
+  @if (paciente.value(); as p) {
+    <h1>{{ p.nombre }}</h1>
+    <p class="secundario">
+      Documento {{ p.documento }}
+      @if (fechaNacimiento()) {
+        · Nacimiento {{ fechaNacimiento() }}
+      }
+      @if (p.telefono) {
+        · Tel. {{ p.telefono }}
+      }
+    </p>
+
+    <nav class="pestanas">
+      <button type="button" [class.activa]="pestana() === 'consultas'" (click)="pestana.set('consultas')">Consultas</button>
+      <button type="button" [class.activa]="pestana() === 'chat'" (click)="pestana.set('chat')">Chat</button>
+    </nav>
+
+    @if (pestana() === 'consultas') {
+      <a class="boton" [routerLink]="['/pacientes', pacienteId(), 'consultas', 'nueva']">Nueva consulta</a>
+      <ul class="lista">
+        @for (consulta of consultas.value(); track consulta.id) {
+          <li>
+            <a [routerLink]="['/pacientes', pacienteId(), 'consultas', consulta.id]">
+              <strong>{{ consulta.fecha.toDate() | date: 'dd/MM/yyyy HH:mm' }} · {{ consulta.tipo }}</strong>
+              <span class="secundario">{{ consulta.motivo }}</span>
+              <span class="estado" [class.cerrada]="consulta.estado === 'cerrada'">{{ consulta.estado }}</span>
+            </a>
+          </li>
+        } @empty {
+          <li class="secundario">Todavía no hay consultas.</li>
+        }
+      </ul>
+    } @else {
+      <app-chat [mensajes]="mensajes.value() ?? []" placeholder="Escribí sobre este paciente" (enviar)="enviarMensaje($event)" />
+    }
+  } @else {
+    <p class="secundario">Cargando...</p>
+  }
+</main>

@@ -1,0 +1,74 @@
+import { TestBed } from '@angular/core/testing';
+import { RulesTestEnvironment } from '@firebase/rules-unit-testing';
+import { firstValueFrom } from 'rxjs';
+import { PacientesService } from '../pacientes/pacientes.service';
+import { borrarCuentas, emuladores, entornoDePrueba, habilitar, hasta } from '../testing/emuladores';
+import { ConsultasService } from './consultas.service';
+
+const { auth, providers, iniciarSesion } = emuladores('consultas-emu');
+
+describe('ConsultasService contra los emuladores', () => {
+  let env: RulesTestEnvironment;
+  let consultas: ConsultasService;
+  let pacienteId: string;
+
+  beforeAll(async () => {
+    env = await entornoDePrueba();
+  });
+
+  beforeEach(async () => {
+    await habilitar(env, 'medica@glosar.test');
+    TestBed.configureTestingModule({ providers: [providers] });
+    consultas = TestBed.inject(ConsultasService);
+    await iniciarSesion('medica@glosar.test');
+    pacienteId = await TestBed.inject(PacientesService).crear({ nombre: 'Ana Pérez', documento: '1', fechaNacimiento: null, telefono: null });
+  });
+
+  afterEach(async () => {
+    await auth.signOut();
+    await env.clearFirestore();
+    await borrarCuentas();
+  });
+
+  afterAll(() => env.cleanup());
+
+  const abrir = (fecha = new Date(2026, 11, 18, 10, 30)) => consultas.crear(pacienteId, { fecha, tipo: 'Control', motivo: 'Dolor lumbar' });
+  const mensajes = (consultaId: string, cantidad: number) =>
+    hasta(consultas.mensajes(pacienteId, consultaId), (l) => l.length === cantidad && l.every((m) => m.creado));
+
+  it('abre una consulta con fecha, tipo y motivo, y la lista con las más recientes primero', async () => {
+    await abrir(new Date(2026, 10, 1));
+    const id = await abrir(new Date(2026, 11, 18, 10, 30));
+    const consulta = await firstValueFrom(consultas.consulta(pacienteId, id));
+    expect(consulta).toMatchObject({ tipo: 'Control', motivo: 'Dolor lumbar', estado: 'abierta', informe: null });
+    expect(consulta!.fecha.toDate()).toEqual(new Date(2026, 11, 18, 10, 30));
+    const lista = await hasta(consultas.consultas(pacienteId), (l) => l.length === 2);
+    expect(lista[0].id).toBe(id);
+  });
+
+  it('guarda los mensajes de la consulta en orden', async () => {
+    const id = await abrir();
+    await consultas.enviarMensaje(pacienteId, id, 'Dolor de una semana', false);
+    await consultas.enviarMensaje(pacienteId, id, 'Sin irradiación', false);
+    expect((await mensajes(id, 2)).map((m) => [m.texto, m.origen, m.posterior])).toEqual([
+      ['Dolor de una semana', 'texto', false],
+      ['Sin irradiación', 'texto', false],
+    ]);
+  });
+
+  it('cerrada, no acepta mensajes nuevos y sí notas posteriores', async () => {
+    const id = await abrir();
+    await consultas.enviarMensaje(pacienteId, id, 'Nota de la consulta', false);
+    await consultas.cerrar(pacienteId, id);
+
+    const cerrada = await hasta(consultas.consulta(pacienteId, id), (c) => !!c?.cerrada);
+    expect(cerrada!.estado).toBe('cerrada');
+    await expect(consultas.enviarMensaje(pacienteId, id, 'Mensaje tarde', false)).rejects.toMatchObject({ code: 'permission-denied' });
+    await consultas.enviarMensaje(pacienteId, id, 'Llamó para avisar que mejoró', true);
+
+    expect((await mensajes(id, 2)).map((m) => [m.texto, m.posterior])).toEqual([
+      ['Nota de la consulta', false],
+      ['Llamó para avisar que mejoró', true],
+    ]);
+  });
+});

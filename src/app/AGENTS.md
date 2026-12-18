@@ -17,15 +17,17 @@ Una carpeta por funcionalidad, cada una con sus componentes, servicios y tests:
 - registro/: registro de accesos
 - importar-exportar/: importación de markdown y exportación a PDF
 - shared/: modelo de datos (tipos) y piezas reutilizadas por dos o más funcionalidades
+- testing/: preparación compartida de los tests contra los emuladores
 
 Crear cada carpeta recién cuando se trabaje en su parte del plan.
 
 ## Convenciones
 
 - Standalone components, signals, `inject()`, control flow (`@if`, `@for`) y rutas con carga diferida.
-- Estado con signals; Firestore con listeners en tiempo real para que la pantalla se actualice sola.
+- Estado con signals; Firestore con listeners en tiempo real para que la pantalla se actualice sola (`rxResource` con `stream` cuando depende de parámetros de la ruta, que llegan como `input()`).
+- Las llamadas a @angular/fire van dentro de un contexto de inyección (`enContexto` en cada servicio); si no, @angular/fire avisa y no registra la tarea pendiente.
 - Toda la interfaz en español. Mobile first.
-- Colores solo desde las variables de la paleta en src/styles.scss.
+- Colores solo desde las variables de la paleta en src/styles.scss. Botones, formularios, listas y páginas usan las clases globales de ahí (`.pagina`, `.boton`, `.boton-secundario`, `.formulario`, `.lista`, `.encabezado`).
 - Nada de lógica en las plantillas HTML más allá de mostrar datos.
 
 ## IA
@@ -44,5 +46,5 @@ Crear cada carpeta recién cuando se trabaje en su parte del plan.
 ## Tests
 
 - Junto al código (`*.spec.ts`), con Vitest (`ng test`).
-- Los que tocan Firebase corren contra los emuladores (`npm run test:emu`).
+- Los que tocan Firebase se llaman `*.emu.spec.ts` y corren contra los emuladores (`npm run test:emu`), de a un archivo por vez. La preparación común está en testing/emuladores.ts; `clearFirestore()` borra también `medicos`, así que hay que habilitar las médicas antes de cada test.
 - La IA y Google Calendar siempre se simulan.

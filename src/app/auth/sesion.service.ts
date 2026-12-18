@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { EnvironmentInjector, Injectable, inject, runInInjectionContext } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Auth, GoogleAuthProvider, signInWithPopup, signOut, user, User } from '@angular/fire/auth';
 import { doc, Firestore, getDoc } from '@angular/fire/firestore';
@@ -9,22 +9,29 @@ export class SesionService {
   private readonly auth = inject(Auth);
   private readonly firestore = inject(Firestore);
   private readonly router = inject(Router);
+  private readonly injector = inject(EnvironmentInjector);
 
   readonly usuario$ = user(this.auth);
   readonly usuario = toSignal(this.usuario$);
 
+  // @angular/fire espera las llamadas dentro de un contexto de inyección
+  private enContexto<T>(fn: () => T) {
+    return runInInjectionContext(this.injector, fn);
+  }
+
   async iniciarSesion() {
-    await signInWithPopup(this.auth, new GoogleAuthProvider());
+    await this.enContexto(() => signInWithPopup(this.auth, new GoogleAuthProvider()));
     await this.router.navigateByUrl('/');
   }
 
   async cerrarSesion() {
-    await signOut(this.auth);
+    await this.enContexto(() => signOut(this.auth));
     await this.router.navigateByUrl('/login');
   }
 
   // Habilitado = tiene documento en medicos/{email} (docs/MODELO_DATOS.md)
   async estaHabilitado(usuario: User) {
-    return (await getDoc(doc(this.firestore, 'medicos', usuario.email!))).exists();
+    const medico = await this.enContexto(() => getDoc(doc(this.firestore, 'medicos', usuario.email!)));
+    return medico.exists();
   }
 }

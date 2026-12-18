@@ -7,7 +7,19 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [conSesion],
-    loadComponent: () => import('./pacientes/lista-pacientes').then((m) => m.ListaPacientes),
+    children: [
+      { path: '', loadComponent: () => import('./pacientes/lista-pacientes').then((m) => m.ListaPacientes) },
+      { path: 'pacientes/nuevo', loadComponent: () => import('./pacientes/nuevo-paciente').then((m) => m.NuevoPaciente) },
+      { path: 'pacientes/:pacienteId', loadComponent: () => import('./pacientes/paciente').then((m) => m.PaginaPaciente) },
+      {
+        path: 'pacientes/:pacienteId/consultas/nueva',
+        loadComponent: () => import('./consultas/nueva-consulta').then((m) => m.NuevaConsulta),
+      },
+      {
+        path: 'pacientes/:pacienteId/consultas/:consultaId',
+        loadComponent: () => import('./consultas/consulta').then((m) => m.PaginaConsulta),
+      },
+    ],
   },
   { path: '**', redirectTo: '' },
 ];

@@ -11,20 +11,3 @@ main {
 p {
   color: var(--color-gray-text);
 }
-
-button {
-  padding: 0.875rem 1rem;
-  font-size: 1rem;
-  color: #fff;
-  background: var(--color-secondary);
-  border: 0;
-  border-radius: 0.5rem;
-
-  &:disabled {
-    opacity: 0.6;
-  }
-}
-
-.error {
-  color: var(--color-error);
-}

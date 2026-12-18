@@ -3,6 +3,9 @@ import { Timestamp } from 'firebase/firestore';
 
 export type Autor = 'medica' | 'ia';
 
+// Documento leído con su id
+export type ConId<T> = T & { id: string };
+
 export interface Medico {
   nombre: string;
   email: string;

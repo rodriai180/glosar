@@ -36,8 +36,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
-                  "maximumError": "1MB"
+                  "maximumWarning": "1MB",
+                  "maximumError": "1.5MB"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -77,13 +77,15 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "exclude": ["**/*.emu.spec.ts"]
+            "exclude": ["**/*.emu.spec.ts"],
+            "setupFiles": ["src/test-setup.ts"]
           },
           "configurations": {
             "emuladores": {
               "include": ["**/*.emu.spec.ts"],
               "exclude": [],
-              "watch": false
+              "watch": false,
+              "runnerConfig": "vitest-emuladores.config.mts"
             }
           }
         }

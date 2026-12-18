@@ -1,0 +1,19 @@
+<ol>
+  @for (mensaje of mensajes(); track mensaje.id) {
+    <li [class]="mensaje.autor">
+      @if (mensaje.posterior) {
+        <span class="etiqueta">Nota posterior</span>
+      }
+      <p>{{ mensaje.texto }}</p>
+      <time class="secundario">{{ mensaje.creado?.toDate() | date: 'dd/MM HH:mm' }}</time>
+    </li>
+  } @empty {
+    <li class="vacio secundario">Todavía no hay mensajes.</li>
+  }
+</ol>
+<div #final></div>
+
+<form (ngSubmit)="enviarTexto()">
+  <textarea name="texto" rows="2" [placeholder]="placeholder()" [ngModel]="texto()" (ngModelChange)="texto.set($event)"></textarea>
+  <button class="boton" type="submit" [disabled]="!texto().trim()">Enviar</button>
+</form>

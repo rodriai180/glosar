@@ -20,9 +20,9 @@ describe('App', () => {
     expect(crear(null).querySelector('header')).toBeNull();
   });
 
-  it('con sesión muestra el nombre y cierra la sesión', () => {
+  it('con sesión muestra el enlace al inicio y cierra la sesión', () => {
     const elemento = crear({ displayName: 'Dra. Prueba' });
-    expect(elemento.querySelector('header')?.textContent).toContain('Dra. Prueba');
+    expect(elemento.querySelector('header a')?.getAttribute('href')).toBe('/');
     elemento.querySelector('button')!.click();
     expect(cerrarSesion).toHaveBeenCalledOnce();
   });

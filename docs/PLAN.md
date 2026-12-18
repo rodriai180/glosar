@@ -136,14 +136,15 @@ Criterios de éxito:
 
 Crear pacientes, cada uno con su chat general y su lista de consultas. "Nueva consulta" abre un chat de texto con fecha, tipo y motivo, y la consulta se puede cerrar. Tests completos contra el emulador.
 
-- [ ] Lista de pacientes del dueño (pantalla de inicio)
-- [ ] Alta de paciente: nombre, documento y datos básicos
-- [ ] Pantalla del paciente con su chat general y su lista de consultas
-- [ ] "Nueva consulta": formulario con fecha, tipo y motivo
-- [ ] Chat de la consulta con mensajes de texto en tiempo real
-- [ ] Botón para cerrar la consulta (el informe se agrega en la parte 12)
-- [ ] Consulta cerrada: el chat queda de solo lectura y permite agregar notas posteriores
-- [ ] Datos de prueba de pacientes y consultas en el seed
+- [x] Lista de pacientes del dueño (pantalla de inicio)
+- [x] Alta de paciente: nombre, documento y datos básicos
+- [x] Pantalla del paciente con su chat general y su lista de consultas
+- [x] "Nueva consulta": formulario con fecha, tipo y motivo
+- [x] Chat de la consulta con mensajes de texto en tiempo real
+- [x] Botón para cerrar la consulta (el informe se agrega en la parte 12)
+- [x] Consulta cerrada: el chat queda de solo lectura y permite agregar notas posteriores
+- [x] Datos de prueba de pacientes y consultas en el seed
+- [x] Presupuesto del bundle inicial: aviso 1 MB, error 1.5 MB (el SDK de Firebase ocupa ~700 kB; Firestore incluye re2js y no se puede quitar)
 
 Tests:
 - Crear paciente y verlo en la lista

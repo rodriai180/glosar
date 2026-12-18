@@ -1,7 +1,7 @@
-@if (sesion.usuario(); as usuario) {
+@if (sesion.usuario()) {
   <header>
-    <span>{{ usuario.displayName }}</span>
-    <button type="button" (click)="sesion.cerrarSesion()">Cerrar sesión</button>
+    <a routerLink="/">Glosar</a>
+    <button class="boton-secundario" type="button" (click)="sesion.cerrarSesion()">Cerrar sesión</button>
   </header>
 }
 <router-outlet />

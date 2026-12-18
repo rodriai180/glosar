@@ -1,13 +1,37 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { PacientesService } from './pacientes.service';
 
-// Pantalla de inicio. La lista real de pacientes llega en la parte 6.
+// Pantalla de inicio: los pacientes de la médica
 @Component({
   selector: 'app-lista-pacientes',
-  template: `<main><h1>Pacientes</h1></main>`,
-  styles: `
-    main {
-      padding: 1.5rem 1rem;
-    }
+  imports: [RouterLink],
+  template: `
+    <main class="pagina">
+      <div class="encabezado">
+        <h1>Pacientes</h1>
+        <a class="boton" routerLink="/pacientes/nuevo">Nuevo paciente</a>
+      </div>
+      @if (pacientes(); as lista) {
+        <ul class="lista">
+          @for (paciente of lista; track paciente.id) {
+            <li>
+              <a [routerLink]="['/pacientes', paciente.id]">
+                <strong>{{ paciente.nombre }}</strong>
+                <span class="secundario">{{ paciente.documento }}</span>
+              </a>
+            </li>
+          } @empty {
+            <li class="secundario">Todavía no hay pacientes.</li>
+          }
+        </ul>
+      } @else {
+        <p class="secundario">Cargando...</p>
+      }
+    </main>
   `,
 })
-export class ListaPacientes {}
+export class ListaPacientes {
+  protected readonly pacientes = toSignal(inject(PacientesService).pacientes());
+}
