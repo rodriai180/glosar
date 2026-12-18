@@ -1,5 +1,6 @@
 import { Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { HistoriaService } from '../pacientes/historia.service';
+import { RegistroService } from '../registro/registro.service';
 import { bloquesDelPaciente } from './exportar';
 import { generarPdf } from './pdf';
 
@@ -36,6 +37,7 @@ export class ExportarPdf {
   readonly pacienteId = input.required<string>();
 
   private readonly historia = inject(HistoriaService);
+  private readonly registro = inject(RegistroService);
   protected readonly archivo = signal<File | null>(null);
   protected readonly url = signal('');
   protected readonly puedeCompartir = signal(false);
@@ -55,6 +57,7 @@ export class ExportarPdf {
       const archivo = new File([pdf], `Historia de ${paciente.nombre.replace(/[\\/:*?"<>|]/g, '')}.pdf`, { type: 'application/pdf' });
       this.url.set(URL.createObjectURL(archivo));
       this.puedeCompartir.set(!!navigator.canShare?.({ files: [archivo] }));
+      await this.registro.registrar('exportar', 'paciente', this.pacienteId(), this.pacienteId());
       this.archivo.set(archivo);
     } catch {
       this.error.set('No se pudo generar el PDF. Probá de nuevo.');

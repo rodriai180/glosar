@@ -357,10 +357,12 @@ Criterios de éxito:
 
 Registrar quién vio o cambió qué y cuándo, y mostrarlo a la médica. Tests completos contra el emulador.
 
-- [ ] Servicio de registro: usuario, acción (ver, crear, editar, cerrar, exportar), entidad y fecha del servidor
-- [ ] Registrar al abrir un paciente o una consulta y en cada cambio
-- [ ] Pantalla del registro, filtrable por paciente
-- [ ] Anotar en docs/DEUDA_TECNICA.md que el registro se escribe desde el cliente
+- [x] Servicio de registro: usuario, acción (ver, crear, editar, cerrar, exportar), entidad y fecha del servidor
+- [x] Registrar al abrir un paciente o una consulta y en cada cambio
+- [x] Pantalla del registro, filtrable por paciente
+- [x] Anotar en docs/DEUDA_TECNICA.md que el registro se escribe desde el cliente
+
+Qué se registra: abrir un paciente o una consulta (ver), crear pacientes, consultas y plantillas, los mensajes del chat general y de las consultas (editar), cerrar una consulta, editar, borrar o elegir plantillas, importar y exportar. Cada cambio se guarda en el mismo lote de escritura que su entrada, así no hay cambios sin registrar. Las consultas importadas no tienen entrada propia: queda la de la importación.
 
 Tests:
 - Ver un paciente crea una entrada

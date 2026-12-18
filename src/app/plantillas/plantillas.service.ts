@@ -1,20 +1,18 @@
 import { EnvironmentInjector, Injectable, inject, runInInjectionContext } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
 import {
-  addDoc,
   collection,
   collectionData,
-  deleteDoc,
   doc,
   docData,
   Firestore,
   orderBy,
   query,
   serverTimestamp,
-  updateDoc,
   where,
 } from '@angular/fire/firestore';
 import { map, Observable, of } from 'rxjs';
+import { RegistroService } from '../registro/registro.service';
 import { ConId, Medico, Plantilla } from '../shared/modelo';
 
 export type DatosPlantilla = Pick<Plantilla, 'nombre' | 'contenido'>;
@@ -39,6 +37,7 @@ export class PlantillasService {
   private readonly firestore = inject(Firestore);
   private readonly auth = inject(Auth);
   private readonly injector = inject(EnvironmentInjector);
+  private readonly registro = inject(RegistroService);
 
   // @angular/fire espera las llamadas dentro de un contexto de inyección
   private enContexto<T>(fn: () => T) {
@@ -65,18 +64,20 @@ export class PlantillasService {
   }
 
   async crear(datos: DatosPlantilla) {
-    const ref = await this.enContexto(() =>
-      addDoc(collection(this.firestore, 'plantillas'), { ...datos, ownerId: this.auth.currentUser!.uid, creado: serverTimestamp() }),
-    );
+    const ref = this.enContexto(() => doc(collection(this.firestore, 'plantillas')));
+    const plantilla = { ...datos, ownerId: this.auth.currentUser!.uid, creado: serverTimestamp() };
+    await this.registro.guardar((lote) => lote.set(ref, plantilla), 'crear', 'plantilla', ref.id, null);
     return ref.id;
   }
 
   async actualizar(id: string, datos: DatosPlantilla) {
-    await this.enContexto(() => updateDoc(doc(this.firestore, 'plantillas', id), { ...datos }));
+    const ref = this.enContexto(() => doc(this.firestore, 'plantillas', id));
+    await this.registro.guardar((lote) => lote.update(ref, { ...datos }), 'editar', 'plantilla', id, null);
   }
 
   async borrar(id: string) {
-    await this.enContexto(() => deleteDoc(doc(this.firestore, 'plantillas', id)));
+    const ref = this.enContexto(() => doc(this.firestore, 'plantillas', id));
+    await this.registro.guardar((lote) => lote.delete(ref), 'borrar', 'plantilla', id, null);
   }
 
   // Id de la plantilla para los informes nuevos; en Firestore null significa la de por defecto
@@ -87,6 +88,8 @@ export class PlantillasService {
   }
 
   async elegirPredeterminada(id: string) {
-    await this.enContexto(() => updateDoc(this.medico(), { plantillaPredeterminadaId: id === PLANTILLA_POR_DEFECTO.id ? null : id }));
+    const medico = this.enContexto(() => this.medico());
+    const cambio = { plantillaPredeterminadaId: id === PLANTILLA_POR_DEFECTO.id ? null : id };
+    await this.registro.guardar((lote) => lote.update(medico, cambio), 'editar', 'plantilla', id, null);
   }
 }

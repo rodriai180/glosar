@@ -81,7 +81,7 @@ export interface UsoIa {
 export interface EntradaRegistro {
   ownerId: string;
   usuarioId: string;
-  accion: 'ver' | 'crear' | 'editar' | 'cerrar' | 'exportar' | 'importar';
+  accion: 'ver' | 'crear' | 'editar' | 'cerrar' | 'borrar' | 'exportar' | 'importar';
   entidad: 'paciente' | 'consulta' | 'cita' | 'plantilla';
   entidadId: string;
   pacienteId: string | null;

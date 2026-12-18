@@ -1,8 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, effect, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { NotaTranscripta } from '../ia/ia.service';
+import { RegistroService } from '../registro/registro.service';
 import { Chat } from '../shared/chat';
 import { NotaDeVoz } from '../voz/nota-de-voz';
 import { ConsultasService } from './consultas.service';
@@ -70,6 +71,11 @@ export class PaginaConsulta {
   protected readonly consulta = rxResource({ params: this.ids, stream: ({ params }) => this.consultas.consulta(params.pacienteId, params.consultaId) });
   protected readonly mensajes = rxResource({ params: this.ids, stream: ({ params }) => this.consultas.mensajes(params.pacienteId, params.consultaId) });
   protected readonly cerrada = computed(() => this.consulta.value()?.estado === 'cerrada');
+
+  constructor() {
+    const registro = inject(RegistroService);
+    effect(() => void registro.registrar('ver', 'consulta', this.ids().consultaId, this.ids().pacienteId));
+  }
 
   protected enviar(texto: string, origen: 'texto' | 'voz' = 'texto') {
     return this.consultas.enviarMensaje(this.pacienteId(), this.consultaId(), texto, this.cerrada(), origen);

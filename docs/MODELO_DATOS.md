@@ -122,7 +122,7 @@ Un documento por médico y día. `fecha` es `AAAA-MM-DD` en hora del Pacífico, 
 | --- | --- | --- |
 | ownerId | string | dueño de los datos accedidos |
 | usuarioId | string | quién hizo la acción (en el MVP, el mismo médico) |
-| accion | `ver`, `crear`, `editar`, `cerrar`, `exportar` o `importar` | |
+| accion | `ver`, `crear`, `editar`, `cerrar`, `borrar`, `exportar` o `importar` | cada cambio se guarda en el mismo lote que su entrada |
 | entidad | `paciente`, `consulta`, `cita` o `plantilla` | |
 | entidadId | string | |
 | pacienteId | string o null | para filtrar el registro por paciente |

@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { Timestamp } from 'firebase/firestore';
 import { of } from 'rxjs';
 import { IaService } from '../ia/ia.service';
+import { RegistroService } from '../registro/registro.service';
 import { NotaDeVoz } from '../voz/nota-de-voz';
 import { PaginaConsulta } from './consulta';
 import { ConsultasService } from './consultas.service';
@@ -11,11 +12,12 @@ import { ConsultasService } from './consultas.service';
 describe('PaginaConsulta', () => {
   const fecha = Timestamp.fromDate(new Date(2026, 11, 18, 10, 30));
   const consultas = { consulta: vi.fn(), mensajes: () => of([]), enviarMensaje: vi.fn() };
+  const registro = { registrar: vi.fn() };
 
   async function abrir(estado: 'abierta' | 'cerrada', informe: unknown = null) {
     consultas.consulta.mockReturnValue(of({ fecha, tipo: 'Control', motivo: 'Dolor lumbar', estado, cerrada: estado === 'cerrada' ? fecha : null, informe }));
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: ConsultasService, useValue: consultas }, { provide: IaService, useValue: {} }],
+      providers: [provideRouter([]), { provide: ConsultasService, useValue: consultas }, { provide: IaService, useValue: {} }, { provide: RegistroService, useValue: registro }],
     });
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(PaginaConsulta);
@@ -29,7 +31,15 @@ describe('PaginaConsulta', () => {
     return { elemento: fixture.nativeElement as HTMLElement, dictar, navegar };
   }
 
-  beforeEach(() => consultas.enviarMensaje.mockReset().mockResolvedValue(undefined));
+  beforeEach(() => {
+    consultas.enviarMensaje.mockReset().mockResolvedValue(undefined);
+    registro.registrar.mockReset().mockResolvedValue(undefined);
+  });
+
+  it('abrir la consulta queda en el registro de accesos', async () => {
+    await abrir('abierta');
+    expect(registro.registrar).toHaveBeenCalledExactlyOnceWith('ver', 'consulta', 'co', 'pa');
+  });
 
   it('una nota normal se guarda como mensaje de voz y no dispara el cierre', async () => {
     const { dictar, navegar } = await abrir('abierta');

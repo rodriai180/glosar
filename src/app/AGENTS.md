@@ -42,6 +42,7 @@ Crear cada carpeta recién cuando se trabaje en su parte del plan.
 - Cada paciente guarda su `ownerId`. Toda consulta filtra por el dueño actual.
 - Una consulta cerrada no se modifica: solo se agregan notas posteriores.
 - A Google Calendar solo se envían el nombre del paciente y la hora.
+- Todo cambio se guarda con `RegistroService.guardar` (registro/), que lo escribe en un lote junto con su entrada del registro de accesos. Abrir un paciente o una consulta se registra con `registrar`.
 
 ## Tests
 

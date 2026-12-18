@@ -1,7 +1,8 @@
 import { EnvironmentInjector, Injectable, inject, runInInjectionContext } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
-import { addDoc, collection, collectionData, doc, docData, Firestore, orderBy, query, serverTimestamp, where } from '@angular/fire/firestore';
+import { collection, collectionData, doc, docData, Firestore, orderBy, query, serverTimestamp, where } from '@angular/fire/firestore';
 import { Observable } from 'rxjs';
+import { RegistroService } from '../registro/registro.service';
 import { Autor, ConId, MensajePaciente, Paciente } from '../shared/modelo';
 
 export type DatosPaciente = Pick<Paciente, 'nombre' | 'documento' | 'fechaNacimiento' | 'telefono'>;
@@ -11,6 +12,7 @@ export class PacientesService {
   private readonly firestore = inject(Firestore);
   private readonly auth = inject(Auth);
   private readonly injector = inject(EnvironmentInjector);
+  private readonly registro = inject(RegistroService);
 
   // @angular/fire espera las llamadas dentro de un contexto de inyección
   private enContexto<T>(fn: () => T) {
@@ -31,9 +33,9 @@ export class PacientesService {
   }
 
   async crear(datos: DatosPaciente) {
-    const ref = await this.enContexto(() =>
-      addDoc(collection(this.firestore, 'pacientes'), { ...datos, ownerId: this.auth.currentUser!.uid, creado: serverTimestamp() }),
-    );
+    const ref = this.enContexto(() => doc(collection(this.firestore, 'pacientes')));
+    const paciente = { ...datos, ownerId: this.auth.currentUser!.uid, creado: serverTimestamp() };
+    await this.registro.guardar((lote) => lote.set(ref, paciente), 'crear', 'paciente', ref.id, ref.id);
     return ref.id;
   }
 
@@ -47,6 +49,7 @@ export class PacientesService {
   }
 
   async enviarMensaje(pacienteId: string, texto: string, autor: Autor = 'medica') {
-    await this.enContexto(() => addDoc(collection(this.firestore, 'pacientes', pacienteId, 'mensajes'), { autor, texto, creado: serverTimestamp() }));
+    const ref = this.enContexto(() => doc(collection(this.firestore, 'pacientes', pacienteId, 'mensajes')));
+    await this.registro.guardar((lote) => lote.set(ref, { autor, texto, creado: serverTimestamp() }), 'editar', 'paciente', pacienteId, pacienteId);
   }
 }

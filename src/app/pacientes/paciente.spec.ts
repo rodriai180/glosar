@@ -5,6 +5,7 @@ import { Timestamp } from 'firebase/firestore';
 import { of } from 'rxjs';
 import { ConsultasService } from '../consultas/consultas.service';
 import { ErrorIa, IaService, MENSAJE_AGOTADO } from '../ia/ia.service';
+import { RegistroService } from '../registro/registro.service';
 import { Chat } from '../shared/chat';
 import { HistoriaService } from './historia.service';
 import { PaginaPaciente } from './paciente';
@@ -15,6 +16,7 @@ describe('PaginaPaciente: chat general', () => {
   const pacientes = { paciente: () => of(paciente), mensajes: () => of([]), enviarMensaje: vi.fn() };
   const historia = { historia: vi.fn() };
   const ia = { preguntar: vi.fn() };
+  const registro = { registrar: vi.fn() };
 
   async function abrirChat() {
     TestBed.configureTestingModule({
@@ -24,6 +26,7 @@ describe('PaginaPaciente: chat general', () => {
         { provide: ConsultasService, useValue: { consultas: () => of([]) } },
         { provide: HistoriaService, useValue: historia },
         { provide: IaService, useValue: ia },
+        { provide: RegistroService, useValue: registro },
       ],
     });
     const fixture = TestBed.createComponent(PaginaPaciente);
@@ -43,6 +46,12 @@ describe('PaginaPaciente: chat general', () => {
     pacientes.enviarMensaje.mockReset().mockResolvedValue(undefined);
     historia.historia.mockReset().mockResolvedValue('HISTORIA COMPLETA');
     ia.preguntar.mockReset().mockResolvedValue('## Resumen\n**Ana Pérez**: control el 02/12/2026.');
+    registro.registrar.mockReset().mockResolvedValue(undefined);
+  });
+
+  it('abrir el paciente queda en el registro de accesos', async () => {
+    await abrirChat();
+    expect(registro.registrar).toHaveBeenCalledExactlyOnceWith('ver', 'paciente', 'pa', 'pa');
   });
 
   it('"resumime este paciente" manda la historia completa a la IA y guarda el resumen en texto plano', async () => {

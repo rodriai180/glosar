@@ -1,14 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { HistoriaService } from '../pacientes/historia.service';
+import { RegistroService } from '../registro/registro.service';
 import { textoDelPdf } from '../testing/pdf';
 import { ExportarPdf } from './exportar-pdf';
 
 describe('ExportarPdf', () => {
   const paciente = { nombre: 'Ana Pérez', documento: '1', fechaNacimiento: null, telefono: null };
   const historia = { datos: vi.fn() };
+  const registro = { registrar: vi.fn() };
 
   async function mostrar() {
-    TestBed.configureTestingModule({ providers: [{ provide: HistoriaService, useValue: historia }] });
+    TestBed.configureTestingModule({ providers: [{ provide: HistoriaService, useValue: historia }, { provide: RegistroService, useValue: registro }] });
     const fixture = TestBed.createComponent(ExportarPdf);
     fixture.componentRef.setInput('pacienteId', 'pa');
     await fixture.whenStable();
@@ -23,6 +25,7 @@ describe('ExportarPdf', () => {
 
   beforeEach(() => {
     historia.datos.mockReset().mockResolvedValue({ paciente, consultas: [], chatGeneral: [] });
+    registro.registrar.mockReset().mockResolvedValue(undefined);
     URL.createObjectURL = vi.fn(() => 'blob:pdf');
     URL.revokeObjectURL = vi.fn();
   });
@@ -33,6 +36,7 @@ describe('ExportarPdf', () => {
     const { fixture, elemento, tocar } = await mostrar();
     await tocar('Exportar PDF');
     expect(historia.datos).toHaveBeenCalledWith('pa');
+    expect(registro.registrar).toHaveBeenCalledWith('exportar', 'paciente', 'pa', 'pa');
     const enlace = elemento.querySelector('a')!;
     expect(enlace.textContent).toBe('Descargar PDF');
     expect(enlace.getAttribute('href')).toBe('blob:pdf');
