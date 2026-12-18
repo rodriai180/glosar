@@ -19,6 +19,6 @@ npm run test:emu   # tests de integración (levanta sus propios emuladores)
 npm run build      # build de producción en dist/glosar/browser
 ```
 
-En los emuladores, el login de Google muestra una ventana simulada: elegí la cuenta de prueba medica@glosar.test. Los datos de los emuladores se guardan en .emulator-data al cerrarlos con Ctrl+C.
+En los emuladores, el login de Google muestra una ventana simulada: elegí la cuenta de prueba medica@glosar.test, o una de las cuentas listadas en scripts/medicos.local.json (ver scripts/AGENTS.md). Los datos de los emuladores se guardan en .emulator-data al cerrarlos con Ctrl+C.
 
 El service worker solo se activa en el build de producción. Para probar la instalación como app, servir dist/glosar/browser (por ejemplo con `npx http-server dist/glosar/browser`) y abrirlo en Chrome.

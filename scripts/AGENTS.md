@@ -11,3 +11,4 @@ Scripts de desarrollo: iniciar los emuladores, cargar datos de prueba y correr l
 - Los datos de prueba son inventados: nunca datos reales de pacientes.
 - El seed es idempotente: correrlo dos veces deja el mismo estado.
 - Los datos exportados del emulador no se suben a git.
+- Para habilitar cuentas reales en los emuladores, listarlas en `scripts/medicos.local.json` (`[{ "email", "nombre" }]`, ignorado por git); el seed las carga.

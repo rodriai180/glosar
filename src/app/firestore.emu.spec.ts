@@ -22,7 +22,7 @@ describe('Firestore en el emulador', () => {
     });
   });
 
-  it('las reglas iniciales rechazan escrituras de un cliente', async () => {
+  it('las reglas rechazan colecciones que no están en el modelo', async () => {
     const firestore = env.authenticatedContext('alguien').firestore();
     await assertFails(setDoc(doc(firestore, 'pruebas/conexion'), { mensaje: 'hola' }));
   });

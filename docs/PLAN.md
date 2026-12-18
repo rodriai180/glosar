@@ -110,16 +110,17 @@ Criterios de éxito:
 
 Proponer el esquema de Firestore (pacientes, consultas, mensajes, informes, plantillas, citas, registro de accesos, uso de IA), con dueño por paciente, y las reglas de seguridad. Documentarlo en docs/ y obtener la aprobación del usuario antes de seguir.
 
-- [ ] docs/MODELO_DATOS.md: colecciones, campos, tipos, índices y ejemplos
-- [ ] Lista de médicos habilitados (`medicos/{uid}`, cargada a mano): las reglas solo dan acceso a esos usuarios, porque cualquier cuenta de Google puede iniciar sesión
-- [ ] Pantalla "Sin acceso" para usuarios que inician sesión y no están habilitados
-- [ ] Campo `ownerId` en cada paciente; las subcolecciones heredan el acceso del paciente
-- [ ] Consulta con estado abierta/cerrada; una cerrada no admite cambios, solo notas posteriores
-- [ ] Registro de accesos solo de alta (sin editar ni borrar)
-- [ ] Documento de uso de IA por dueño y día (fecha en hora del Pacífico)
-- [ ] Escribir firestore.rules según el modelo
-- [ ] Tipos TypeScript del modelo en src/app
-- [ ] Aprobación del usuario
+- [x] docs/MODELO_DATOS.md: colecciones, campos, tipos, índices y reglas
+- [x] Lista de médicos habilitados (`medicos/{email}`, cargada a mano): las reglas solo dan acceso a esos usuarios, porque cualquier cuenta de Google puede iniciar sesión
+- [x] Habilitar en producción las cuentas de Google que indique el usuario (por ahora, la del usuario; reglas e índices ya publicados)
+- [x] Pantalla "Sin acceso" para usuarios que inician sesión y no están habilitados
+- [x] Campo `ownerId` en cada paciente; las subcolecciones heredan el acceso del paciente
+- [x] Consulta con estado abierta/cerrada; una cerrada no admite cambios, solo notas posteriores
+- [x] Registro de accesos solo de alta (sin editar ni borrar)
+- [x] Documento de uso de IA por dueño y día (fecha en hora del Pacífico)
+- [x] Escribir firestore.rules según el modelo
+- [x] Tipos TypeScript del modelo en src/app
+- [x] Aprobación del usuario
 
 Tests (con @firebase/rules-unit-testing contra el emulador):
 - Un usuario no puede leer ni escribir pacientes de otro dueño
