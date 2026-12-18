@@ -53,6 +53,7 @@ async function cargarPacientes(ownerId) {
           motivo: 'Control de presión arterial',
           cerrada: true,
           mensajes: ['Refiere cefaleas ocasionales por la tarde.', 'PA 130/85. Se indica control en un mes.'],
+          informe: 'Motivo de consulta: Control de presión arterial.\nEnfermedad actual: Cefaleas ocasionales por la tarde.\nExamen físico: PA 130/85.\nIndicaciones: Control en un mes.',
           posteriores: ['Llamó para avisar que la cefalea mejoró.'],
         },
         { fecha: haceDias(0, 9), tipo: 'Primera vez', motivo: 'Dolor lumbar', cerrada: false, mensajes: ['Dolor lumbar de una semana, sin irradiación.'] },
@@ -61,7 +62,16 @@ async function cargarPacientes(ownerId) {
     {
       datos: { nombre: 'Juan Pérez', documento: '4.567.890-1', fechaNacimiento: '1975-02-03', telefono: null },
       chat: [],
-      consultas: [{ fecha: haceDias(60), tipo: 'Primera vez', motivo: 'Chequeo general', cerrada: true, mensajes: ['Sin antecedentes relevantes.'] }],
+      consultas: [
+        {
+          fecha: haceDias(60),
+          tipo: 'Primera vez',
+          motivo: 'Chequeo general',
+          cerrada: true,
+          mensajes: ['Sin antecedentes relevantes.'],
+          informe: 'Motivo de consulta: Chequeo general.\nAntecedentes relevantes: Sin antecedentes relevantes.',
+        },
+      ],
     },
     { datos: { nombre: 'José Martínez', documento: '3.210.987-6', fechaNacimiento: null, telefono: null }, chat: [], consultas: [] },
   ];
@@ -71,11 +81,18 @@ async function cargarPacientes(ownerId) {
     for (const texto of chat) {
       await paciente.collection('mensajes').add({ autor: 'medica', texto, creado: haceDias(90) });
     }
-    for (const { fecha, tipo, motivo, cerrada, mensajes, posteriores = [] } of consultas) {
+    // Las cerradas tienen su informe confirmado, como las que cierra la médica (parte 12)
+    for (const { fecha, tipo, motivo, cerrada, mensajes, posteriores = [], informe } of consultas) {
       const cierre = cerrada ? new Date(fecha.getTime() + 30 * 60000) : null;
-      const consulta = await paciente
-        .collection('consultas')
-        .add({ fecha, tipo, motivo, estado: cerrada ? 'cerrada' : 'abierta', cerrada: cierre, informe: null, creado: fecha });
+      const consulta = await paciente.collection('consultas').add({
+        fecha,
+        tipo,
+        motivo,
+        estado: cerrada ? 'cerrada' : 'abierta',
+        cerrada: cierre,
+        informe: cerrada ? { texto: informe, plantillaId: null, plantillaNombre: 'Plantilla por defecto', confirmado: cierre } : null,
+        creado: fecha,
+      });
       for (const [i, texto] of mensajes.entries()) {
         await consulta.collection('mensajes').add({ autor: 'medica', origen: 'texto', texto, posterior: false, creado: new Date(fecha.getTime() + i * 60000) });
       }

@@ -35,7 +35,12 @@
     } @else if (pestana() === 'ficha') {
       <app-ficha [pacienteId]="pacienteId()" [paciente]="p" [consultas]="consultas.value() ?? []" />
     } @else {
-      <app-chat [mensajes]="mensajes.value() ?? []" placeholder="Escribí sobre este paciente" (enviar)="enviarMensaje($event)" />
+      <app-chat
+        [mensajes]="mensajes.value() ?? []"
+        placeholder="Escribí sobre este paciente o pedí un resumen"
+        [aviso]="aviso()"
+        (enviar)="enviarMensaje($event)"
+      />
     }
   } @else {
     <p class="secundario">Cargando...</p>

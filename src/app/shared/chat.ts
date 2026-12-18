@@ -22,6 +22,8 @@ export interface MensajeChat {
 export class Chat {
   readonly mensajes = input.required<MensajeChat[]>();
   readonly placeholder = input('Escribí un mensaje');
+  // Estado o error que se muestra arriba de la caja de texto (por ejemplo, la IA respondiendo)
+  readonly aviso = input('');
   readonly enviar = output<string>();
 
   protected readonly texto = signal('');

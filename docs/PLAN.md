@@ -290,9 +290,9 @@ Criterios de éxito:
 
 En el chat del paciente, la médica pide un resumen y lo recibe en texto plano, generado a partir de su historia. Tests con la IA simulada.
 
-- [ ] Armar el contexto con los datos del paciente, consultas e informes
-- [ ] Detectar el pedido de resumen ("resumime este paciente") y responder en texto plano
-- [ ] Guardar la respuesta como mensaje del chat general
+- [x] Armar el contexto con los datos del paciente, consultas e informes (y las notas de la médica en el chat general)
+- [x] Detectar el pedido de resumen ("resumime este paciente") y responder en texto plano
+- [x] Guardar la respuesta como mensaje del chat general
 
 Tests:
 - Con la IA simulada, el pedido de resumen envía la historia completa en el contexto

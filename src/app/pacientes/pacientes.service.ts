@@ -2,7 +2,7 @@ import { EnvironmentInjector, Injectable, inject, runInInjectionContext } from '
 import { Auth } from '@angular/fire/auth';
 import { addDoc, collection, collectionData, doc, docData, Firestore, orderBy, query, serverTimestamp, where } from '@angular/fire/firestore';
 import { Observable } from 'rxjs';
-import { ConId, MensajePaciente, Paciente } from '../shared/modelo';
+import { Autor, ConId, MensajePaciente, Paciente } from '../shared/modelo';
 
 export type DatosPaciente = Pick<Paciente, 'nombre' | 'documento' | 'fechaNacimiento' | 'telefono'>;
 
@@ -46,9 +46,7 @@ export class PacientesService {
     );
   }
 
-  async enviarMensaje(pacienteId: string, texto: string) {
-    await this.enContexto(() =>
-      addDoc(collection(this.firestore, 'pacientes', pacienteId, 'mensajes'), { autor: 'medica', texto, creado: serverTimestamp() }),
-    );
+  async enviarMensaje(pacienteId: string, texto: string, autor: Autor = 'medica') {
+    await this.enContexto(() => addDoc(collection(this.firestore, 'pacientes', pacienteId, 'mensajes'), { autor, texto, creado: serverTimestamp() }));
   }
 }

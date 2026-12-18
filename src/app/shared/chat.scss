@@ -68,3 +68,12 @@ form {
     resize: none;
   }
 }
+
+// Encima de la caja de texto, sin moverla
+.aviso {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin: 0;
+  font-size: 0.875rem;
+}
