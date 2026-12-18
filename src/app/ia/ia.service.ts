@@ -1,5 +1,5 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
-import { AI, AIError, GenerativeModel, getGenerativeModel, Schema } from '@angular/fire/ai';
+import { AI, AIError, GenerateContentRequest, GenerativeModel, getGenerativeModel, Schema } from '@angular/fire/ai';
 import { firstValueFrom } from 'rxjs';
 import { LIMITE_DIARIO } from './uso-ia';
 import { UsoIaService } from './uso-ia.service';
@@ -63,14 +63,25 @@ export class IaService {
     return { texto: texto.trim(), cerrar };
   }
 
+  // Un turno de una conversación con herramientas (function calling). El contenido del modelo se devuelve tal cual,
+  // para mandarlo de vuelta en el historial: Gemini exige recibir otra vez su turno completo (con su firma de razonamiento)
+  async conversar(pedido: GenerateContentRequest) {
+    const respuesta = await this.llamar(pedido);
+    const funciones = respuesta.functionCalls() ?? [];
+    return { contenido: respuesta.candidates![0].content, funciones, texto: funciones.length ? '' : respuesta.text() };
+  }
+
   private async generar(pedido: Parameters<GenerativeModel['generateContent']>[0]) {
+    return (await this.llamar(pedido)).text();
+  }
+
+  private async llamar(pedido: Parameters<GenerativeModel['generateContent']>[0]) {
     if ((await firstValueFrom(this.uso.llamadasHoy())) >= LIMITE_DIARIO) {
       throw new ErrorIa(MENSAJE_AGOTADO);
     }
     await this.uso.registrar();
     try {
-      const resultado = await this.modelo.generateContent(pedido);
-      return resultado.response.text();
+      return (await this.modelo.generateContent(pedido)).response;
     } catch (error) {
       console.error(error);
       throw new ErrorIa(mensajeDeError(error));

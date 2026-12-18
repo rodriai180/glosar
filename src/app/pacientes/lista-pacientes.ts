@@ -14,7 +14,7 @@ import { PacientesService } from './pacientes.service';
         <h1>Pacientes</h1>
         <a class="boton" routerLink="/pacientes/nuevo">Nuevo paciente</a>
       </div>
-      <p><a routerLink="/agenda">Agenda</a> · <a routerLink="/plantillas">Plantillas de informe</a> · <a routerLink="/importar">Importar paciente</a> · <a routerLink="/registro">Registro de accesos</a></p>
+      <p><a routerLink="/asistente">Asistente</a> · <a routerLink="/agenda">Agenda</a> · <a routerLink="/plantillas">Plantillas de informe</a> · <a routerLink="/importar">Importar paciente</a> · <a routerLink="/registro">Registro de accesos</a></p>
       <input
         type="search"
         placeholder="Buscar por nombre o documento"

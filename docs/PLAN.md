@@ -403,12 +403,16 @@ Criterios de éxito:
 
 Agregar el chat de órdenes, fuera de los pacientes, donde la IA usa function calling para crear citas, abrir consultas y listar las citas del día. Si la IA cambia datos, la pantalla se actualiza sola. Tests completos con la IA simulada.
 
-- [ ] Pantalla del asistente, accesible desde el inicio
-- [ ] Funciones: crear cita, abrir consulta nueva, listar citas del día, buscar paciente
-- [ ] Ejecutar la función pedida y devolver el resultado a la IA para la respuesta final
-- [ ] Si el paciente es ambiguo o no existe, preguntar antes de actuar
-- [ ] Las pantallas usan listeners en tiempo real para reflejar los cambios
-- [ ] Notas de voz también en este chat
+- [x] Pantalla del asistente, accesible desde el inicio
+- [x] Funciones: crear cita, abrir consulta nueva, listar citas del día, buscar paciente
+- [x] Ejecutar la función pedida y devolver el resultado a la IA para la respuesta final
+- [x] Si el paciente es ambiguo o no existe, preguntar antes de actuar
+- [x] Las pantallas usan listeners en tiempo real para reflejar los cambios
+- [x] Notas de voz también en este chat
+
+Cómo funciona: cuatro funciones (buscar_paciente, crear_cita, abrir_consulta_nueva y citas_del_dia). La instrucción le da a la IA el día y la hora actuales y le pide buscar al paciente antes de actuar y preguntar si no aparece o hay más de uno; además, crear_cita y abrir_consulta_nueva rechazan un id de paciente que no existe. Abrir una consulta lleva al formulario de consulta nueva (con el motivo, si se dijo) para que la médica la confirme. Cada orden usa entre dos y tres llamadas a la IA (15 a 20 segundos con la cuota gratuita). La conversación vive en memoria: se pierde al recargar la app.
+
+Prueba manual con la IA real (18/12/2026): "agendame a María el martes a las 10" agendó a María López el 22/12 a las 10:00, "¿a quién veo hoy?" respondió con la cita del día, "abrí una consulta nueva para Juan" abrió el formulario de Juan Pérez y "agendame a Pedro mañana a las 9" (no existe) preguntó sin agendar.
 
 Tests:
 - Con la IA simulada, cada orden llama a la función correcta con los argumentos correctos

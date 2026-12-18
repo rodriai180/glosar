@@ -24,7 +24,9 @@ describe('ImportarPaciente', () => {
     return { elemento, elegir, navegar };
   }
 
-  beforeEach(() => importador.importar.mockReset().mockResolvedValue('nuevo'));
+  beforeEach(() => {
+    importador.importar.mockReset().mockResolvedValue('nuevo');
+  });
 
   it('muestra la vista previa con los datos del archivo e importa al confirmar', async () => {
     const { elemento, elegir, navegar } = await abrir();

@@ -37,11 +37,9 @@ describe('Registro', () => {
     return { elemento: fixture.nativeElement as HTMLElement, navegar };
   }
 
-  beforeEach(() =>
-    registro.entradas
-      .mockReset()
-      .mockReturnValue(of([entrada('e1', 'ver', 'paciente', 'pa'), entrada('e2', 'cerrar', 'consulta', 'pa', 'otro'), entrada('e3', 'crear', 'plantilla', null)])),
-  );
+  beforeEach(() => {
+    registro.entradas.mockReset().mockReturnValue(of([entrada('e1', 'ver', 'paciente', 'pa'), entrada('e2', 'cerrar', 'consulta', 'pa', 'otro'), entrada('e3', 'crear', 'plantilla', null)]));
+  });
 
   it('describe cada acción', () => {
     expect(descripcion({ accion: 'ver', entidad: 'paciente' })).toBe('Abrió el paciente');

@@ -4,15 +4,10 @@ import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PacientesService } from '../pacientes/pacientes.service';
-import { paraInput } from '../shared/fechas';
+import { inicioDelDia, inicioDeSemana, paraInput, sumarDias } from '../shared/fechas';
 import { Cita, ConId } from '../shared/modelo';
 import { CitasService } from './citas.service';
 import { GoogleCalendarService } from './google-calendar.service';
-
-export const inicioDelDia = (fecha: Date) => new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
-export const sumarDias = (fecha: Date, dias: number) => new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + dias);
-// La semana empieza el lunes
-export const inicioDeSemana = (fecha: Date) => sumarDias(inicioDelDia(fecha), -((fecha.getDay() + 6) % 7));
 
 const DURACIONES = [15, 30, 45, 60];
 

@@ -3,7 +3,8 @@ import { provideRouter, Router } from '@angular/router';
 import { Timestamp } from 'firebase/firestore';
 import { of } from 'rxjs';
 import { PacientesService } from '../pacientes/pacientes.service';
-import { Agenda, inicioDeSemana, sumarDias } from './agenda';
+import { inicioDeSemana, sumarDias } from '../shared/fechas';
+import { Agenda } from './agenda';
 import { CitasService } from './citas.service';
 import { GoogleCalendarService } from './google-calendar.service';
 

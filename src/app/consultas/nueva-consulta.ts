@@ -6,7 +6,8 @@ import { paraInput } from '../shared/fechas';
 import { TIPOS_CONSULTA, TipoConsulta } from '../shared/modelo';
 import { ConsultasService } from './consultas.service';
 
-// Desde la agenda llega con la cita (?cita=id&fecha=...): la fecha viene de la cita y la consulta queda vinculada a ella
+// Desde la agenda llega con la cita (?cita=id&fecha=...): la fecha viene de la cita y la consulta queda vinculada a ella.
+// Desde el asistente puede llegar con el motivo (?motivo=...)
 @Component({
   selector: 'app-nueva-consulta',
   imports: [ReactiveFormsModule, RouterLink],
@@ -41,6 +42,7 @@ export class NuevaConsulta implements OnInit {
   readonly pacienteId = input.required<string>();
   readonly cita = input<string>();
   readonly fecha = input<string>();
+  readonly motivo = input<string>();
 
   protected readonly tipos = TIPOS_CONSULTA;
   protected readonly guardando = signal(false);
@@ -53,6 +55,7 @@ export class NuevaConsulta implements OnInit {
 
   ngOnInit() {
     if (this.fecha()) this.formulario.controls.fecha.setValue(this.fecha()!);
+    if (this.motivo()) this.formulario.controls.motivo.setValue(this.motivo()!);
   }
 
   protected async guardar() {
