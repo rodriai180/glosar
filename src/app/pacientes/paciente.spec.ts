@@ -56,7 +56,17 @@ describe('PaginaPaciente: chat general', () => {
     ]);
   });
 
-  it('un mensaje que no pide resumen solo se guarda', async () => {
+  it('una pregunta se responde con la historia y la respuesta queda en el chat', async () => {
+    ia.preguntar.mockResolvedValue('La última consulta fue el 18/12/2026.');
+    const { escribir } = await abrirChat();
+    await escribir('¿cuándo fue la última consulta?');
+    const pedido = ia.preguntar.mock.calls[0][0] as string;
+    expect(pedido).toContain('Pregunta: ¿cuándo fue la última consulta?');
+    expect(pedido).toContain('HISTORIA COMPLETA');
+    expect(pacientes.enviarMensaje).toHaveBeenLastCalledWith('pa', 'La última consulta fue el 18/12/2026.', 'ia');
+  });
+
+  it('una nota (sin pregunta ni pedido de resumen) solo se guarda', async () => {
     const { escribir } = await abrirChat();
     await escribir('Alérgica a la penicilina');
     expect(ia.preguntar).not.toHaveBeenCalled();

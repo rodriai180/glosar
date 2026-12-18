@@ -305,9 +305,9 @@ Criterios de éxito:
 
 Responder en el chat general del paciente preguntas sobre su historia, usando las fechas de cada consulta. Tests con la IA simulada.
 
-- [ ] Reusar el contexto de la parte 14, con la fecha de cada consulta
-- [ ] Instrucción: responder solo con lo que está en la historia y decir cuando no hay datos
-- [ ] Responder cualquier pregunta enviada en el chat general
+- [x] Reusar el contexto de la parte 14, con la fecha de cada consulta
+- [x] Instrucción: responder solo con lo que está en la historia y decir cuando no hay datos
+- [x] Responder cualquier pregunta enviada en el chat general (con signos de pregunta o palabra interrogativa al inicio; las notas no gastan IA)
 
 Tests:
 - El contexto incluye la fecha de cada consulta

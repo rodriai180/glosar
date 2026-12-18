@@ -6,7 +6,7 @@ import { ConsultasService } from '../consultas/consultas.service';
 import { ErrorIa, IaService } from '../ia/ia.service';
 import { Chat } from '../shared/chat';
 import { Ficha } from './ficha';
-import { pedidoDeResumen, pideResumen, sinMarkdown } from './historia';
+import { esPregunta, pedidoDePregunta, pedidoDeResumen, pideResumen, sinMarkdown } from './historia';
 import { HistoriaService } from './historia.service';
 import { PacientesService } from './pacientes.service';
 
@@ -34,19 +34,22 @@ export class PaginaPaciente {
   // AAAA-MM-DD a DD/MM/AAAA, sin pasar por Date para no correr el día por la zona horaria
   protected readonly fechaNacimiento = computed(() => this.paciente.value()?.fechaNacimiento?.split('-').reverse().join('/'));
 
-  // Si la médica pide un resumen, la IA lo arma con la historia guardada y lo deja en el chat
+  // Si la médica pide un resumen o hace una pregunta, la IA responde con la historia guardada y lo deja en el chat.
+  // Las notas (sin pregunta) solo se guardan.
   protected async enviarMensaje(texto: string) {
     const pacienteId = this.pacienteId();
     this.aviso.set('');
     await this.pacientes.enviarMensaje(pacienteId, texto);
-    if (!pideResumen(texto)) return;
-    this.aviso.set('La IA está preparando el resumen...');
+    const resumen = pideResumen(texto);
+    if (!resumen && !esPregunta(texto)) return;
+    this.aviso.set(resumen ? 'La IA está preparando el resumen...' : 'La IA está respondiendo...');
     try {
-      const respuesta = await this.ia.preguntar(pedidoDeResumen(await this.historia.historia(pacienteId)));
+      const historia = await this.historia.historia(pacienteId);
+      const respuesta = await this.ia.preguntar(resumen ? pedidoDeResumen(historia) : pedidoDePregunta(historia, texto));
       await this.pacientes.enviarMensaje(pacienteId, sinMarkdown(respuesta), 'ia');
       this.aviso.set('');
     } catch (error) {
-      this.aviso.set(error instanceof ErrorIa ? error.message : 'No se pudo armar el resumen. Probá de nuevo.');
+      this.aviso.set(error instanceof ErrorIa ? error.message : 'No se pudo obtener la respuesta. Probá de nuevo.');
     }
   }
 }

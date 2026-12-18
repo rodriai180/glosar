@@ -1,6 +1,6 @@
 import { Timestamp } from 'firebase/firestore';
 import { Consulta, MensajeConsulta } from '../shared/modelo';
-import { historiaDelPaciente, pedidoDeResumen, pideResumen, sinMarkdown } from './historia';
+import { esPregunta, historiaDelPaciente, pedidoDePregunta, pedidoDeResumen, pideResumen, sinMarkdown } from './historia';
 
 describe('historia del paciente', () => {
   const momento = (dia: number, mes = 11) => Timestamp.fromDate(new Date(2026, mes, dia, 10, 0));
@@ -52,6 +52,20 @@ describe('historia del paciente', () => {
   it('reconoce los pedidos de resumen', () => {
     for (const texto of ['resumime este paciente', 'Resumí la historia', 'Hacé un RESUMEN', 'resúmeme al paciente']) expect(pideResumen(texto)).toBe(true);
     for (const texto of ['Alérgica a la penicilina', '¿cuándo fue la última consulta?']) expect(pideResumen(texto)).toBe(false);
+  });
+
+  it('reconoce las preguntas y deja pasar las notas', () => {
+    for (const texto of ['¿cuándo fue la última consulta?', 'cuando fue la ultima consulta', 'Qué presión tenía en noviembre', 'tiene alergias?', 'Por qué vino la primera vez'])
+      expect(esPregunta(texto)).toBe(true);
+    for (const texto of ['Alérgica a la penicilina', 'Tiene alergia a la penicilina', 'Control en un mes', 'Cuadro gripal resuelto']) expect(esPregunta(texto)).toBe(false);
+  });
+
+  it('el pedido de pregunta lleva la pregunta y la historia con fechas, y pide decir cuando no hay datos', () => {
+    const historia = historiaDelPaciente(paciente, [{ consulta: consulta(2, 'Control de presión', 'PA 130/85.'), notas: [] }]);
+    const pedido = pedidoDePregunta(historia, '¿Cuándo fue la última consulta?');
+    expect(pedido).toContain('Pregunta: ¿Cuándo fue la última consulta?');
+    expect(pedido).toContain('Consulta del 02/12/2026');
+    expect(pedido).toContain('no hay información sobre eso');
   });
 
   it('saca el markdown de la respuesta', () => {

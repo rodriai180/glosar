@@ -47,6 +47,25 @@ export function pideResumen(texto: string) {
   return /\bresum/.test(normalizar(texto));
 }
 
+// Preguntas: con signos de pregunta o empezando con una palabra interrogativa. Las notas no gastan una llamada a la IA
+const INTERROGATIVAS = ['que', 'cual', 'cuales', 'cuando', 'cuanto', 'cuanta', 'cuantos', 'cuantas', 'como', 'donde', 'quien', 'quienes', 'por que'];
+export function esPregunta(texto: string) {
+  const normalizado = normalizar(texto).trim();
+  return /[?¿]/.test(texto) || INTERROGATIVAS.some((palabra) => normalizado.startsWith(palabra + ' '));
+}
+
+export function pedidoDePregunta(historia: string, pregunta: string) {
+  return `Respondé la pregunta de la médica sobre este paciente.
+- Respondé solo con lo que está en la historia, con las fechas de las consultas cuando sirvan.
+- Si la historia no tiene el dato, decí que no hay información sobre eso en la historia. No supongas nada.
+- No agregues diagnósticos, tratamientos ni interpretaciones propias.
+- Respuesta breve, en texto plano, sin markdown.
+
+Pregunta: ${pregunta}
+
+${historia}`;
+}
+
 export function pedidoDeResumen(historia: string) {
   return `Resumí la historia de este paciente para la médica.
 - Mencioná cada consulta con su fecha y lo más importante de su informe o sus notas.

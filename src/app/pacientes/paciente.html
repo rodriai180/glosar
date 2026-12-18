@@ -37,7 +37,7 @@
     } @else {
       <app-chat
         [mensajes]="mensajes.value() ?? []"
-        placeholder="Escribí sobre este paciente o pedí un resumen"
+        placeholder="Anotá algo, preguntá o pedí un resumen"
         [aviso]="aviso()"
         (enviar)="enviarMensaje($event)"
       />
