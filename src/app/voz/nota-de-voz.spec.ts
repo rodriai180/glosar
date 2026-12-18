@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ErrorIa, IaService, MENSAJE_AGOTADO } from '../ia/ia.service';
+import { ErrorIa, IaService, MENSAJE_AGOTADO, NotaTranscripta } from '../ia/ia.service';
 import { Grabadora } from './grabadora';
 import { NotaDeVoz } from './nota-de-voz';
 
@@ -16,7 +16,7 @@ describe('NotaDeVoz', () => {
       ],
     });
     const fixture = TestBed.createComponent(NotaDeVoz);
-    const transcriptas: string[] = [];
+    const transcriptas: NotaTranscripta[] = [];
     fixture.componentInstance.transcripta.subscribe((texto) => transcriptas.push(texto));
     await fixture.whenStable();
     const elemento = fixture.nativeElement as HTMLElement;
@@ -31,7 +31,7 @@ describe('NotaDeVoz', () => {
   beforeEach(() => {
     grabadora.iniciar.mockReset().mockResolvedValue(undefined);
     grabadora.detener.mockReset().mockResolvedValue(audio);
-    ia.transcribir.mockReset().mockResolvedValue('  Dolor lumbar hace tres días.  ');
+    ia.transcribir.mockReset().mockResolvedValue({ texto: 'Dolor lumbar hace tres días.', cerrar: false });
   });
 
   it('graba, transcribe y emite solo el texto', async () => {
@@ -43,19 +43,19 @@ describe('NotaDeVoz', () => {
 
     await tocar();
     expect(ia.transcribir).toHaveBeenCalledWith(audio);
-    expect(transcriptas).toEqual(['Dolor lumbar hace tres días.']);
+    expect(transcriptas).toEqual([{ texto: 'Dolor lumbar hace tres días.', cerrar: false }]);
     expect(ver()).toEqual({ boton: 'Grabar', aviso: undefined });
   });
 
   it('muestra que está transcribiendo mientras espera a la IA', async () => {
-    let responder!: (texto: string) => void;
+    let responder!: (nota: NotaTranscripta) => void;
     ia.transcribir.mockReturnValue(new Promise((resolve) => (responder = resolve)));
     const { tocar, ver } = await crear();
     await tocar();
     const detener = tocar();
     await new Promise((resolve) => setTimeout(resolve));
     expect(ver()).toEqual({ boton: 'Transcribiendo...', aviso: 'Transcribiendo la nota de voz...' });
-    responder('Listo');
+    responder({ texto: 'Listo', cerrar: false });
     await detener;
   });
 
@@ -76,7 +76,7 @@ describe('NotaDeVoz', () => {
   });
 
   it('si no se entendió nada no emite un mensaje vacío', async () => {
-    ia.transcribir.mockResolvedValue('  ');
+    ia.transcribir.mockResolvedValue({ texto: '', cerrar: false });
     const { tocar, ver, transcriptas } = await crear();
     await tocar();
     await tocar();

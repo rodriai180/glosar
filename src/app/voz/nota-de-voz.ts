@@ -1,8 +1,8 @@
 import { Component, inject, output, signal } from '@angular/core';
-import { ErrorIa, IaService } from '../ia/ia.service';
+import { ErrorIa, IaService, NotaTranscripta } from '../ia/ia.service';
 import { Grabadora } from './grabadora';
 
-// Botón para dictar una nota: graba, la IA la transcribe y se emite solo el texto (el audio se descarta)
+// Botón para dictar una nota: graba, la IA la transcribe y se emite solo el texto y si pidió cerrar (el audio se descarta)
 @Component({
   selector: 'app-nota-de-voz',
   template: `
@@ -46,7 +46,7 @@ export class NotaDeVoz {
   private readonly grabadora = inject(Grabadora);
   private readonly ia = inject(IaService);
 
-  readonly transcripta = output<string>();
+  readonly transcripta = output<NotaTranscripta>();
 
   protected readonly estado = signal<'inactiva' | 'grabando' | 'transcribiendo'>('inactiva');
   protected readonly aviso = signal('');
@@ -70,9 +70,9 @@ export class NotaDeVoz {
     this.estado.set('transcribiendo');
     this.aviso.set('Transcribiendo la nota de voz...');
     try {
-      const texto = (await this.ia.transcribir(await this.grabadora.detener())).trim();
-      if (!texto) throw new ErrorIa('No se entendió el audio. Probá de nuevo.');
-      this.transcripta.emit(texto);
+      const nota = await this.ia.transcribir(await this.grabadora.detener());
+      if (!nota.texto && !nota.cerrar) throw new ErrorIa('No se entendió el audio. Probá de nuevo.');
+      this.transcripta.emit(nota);
       this.aviso.set('');
     } catch (error) {
       this.aviso.set(error instanceof ErrorIa ? error.message : 'No se pudo transcribir la nota de voz.');

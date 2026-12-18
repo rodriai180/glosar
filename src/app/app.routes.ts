@@ -24,6 +24,10 @@ export const routes: Routes = [
         path: 'pacientes/:pacienteId/consultas/:consultaId',
         loadComponent: () => import('./consultas/consulta').then((m) => m.PaginaConsulta),
       },
+      {
+        path: 'pacientes/:pacienteId/consultas/:consultaId/cerrar',
+        loadComponent: () => import('./consultas/cerrar-consulta').then((m) => m.CerrarConsulta),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

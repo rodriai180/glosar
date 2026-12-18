@@ -64,10 +64,21 @@ describe('ConsultasService contra los emuladores', () => {
     expect(mensaje).toMatchObject({ autor: 'medica', origen: 'voz', texto: 'Dolor lumbar hace tres días' });
   });
 
+  it('cerrar guarda el informe confirmado y la consulta queda cerrada', async () => {
+    const id = await abrir();
+    await consultas.cerrar(pacienteId, id, { texto: 'Motivo: dolor lumbar', plantillaId: null, plantillaNombre: 'Plantilla por defecto' });
+    const cerrada = await hasta(consultas.consulta(pacienteId, id), (c) => !!c?.informe?.confirmado);
+    expect(cerrada).toMatchObject({ estado: 'cerrada', informe: { texto: 'Motivo: dolor lumbar', plantillaId: null, plantillaNombre: 'Plantilla por defecto' } });
+    expect(cerrada!.cerrada).not.toBeNull();
+    await expect(
+      consultas.cerrar(pacienteId, id, { texto: 'Otro informe', plantillaId: null, plantillaNombre: 'Plantilla por defecto' }),
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
   it('cerrada, no acepta mensajes nuevos y sí notas posteriores', async () => {
     const id = await abrir();
     await consultas.enviarMensaje(pacienteId, id, 'Nota de la consulta', false);
-    await consultas.cerrar(pacienteId, id);
+    await consultas.cerrar(pacienteId, id, { texto: 'Informe', plantillaId: null, plantillaNombre: 'Plantilla por defecto' });
 
     const cerrada = await hasta(consultas.consulta(pacienteId, id), (c) => !!c?.cerrada);
     expect(cerrada!.estado).toBe('cerrada');

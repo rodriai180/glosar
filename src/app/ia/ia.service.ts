@@ -1,5 +1,5 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
-import { AI, AIError, GenerativeModel, getGenerativeModel } from '@angular/fire/ai';
+import { AI, AIError, GenerativeModel, getGenerativeModel, Schema } from '@angular/fire/ai';
 import { firstValueFrom } from 'rxjs';
 import { LIMITE_DIARIO } from './uso-ia';
 import { UsoIaService } from './uso-ia.service';
@@ -11,8 +11,17 @@ export const INSTRUCCION_SISTEMA = `Sos el asistente de una médica. Transcribí
 Nunca diagnosticás, nunca sugerís tratamientos y nunca interpretás imágenes: eso lo hace la médica.
 Respondés en español, en texto plano y sin inventar datos.`;
 
-export const INSTRUCCION_TRANSCRIBIR = `Transcribí literalmente esta nota de voz de la médica, en español.
-Devolvé solo el texto dicho, sin títulos, comentarios, correcciones ni interpretaciones. Si no se entiende nada, devolvé un texto vacío.`;
+export const INSTRUCCION_TRANSCRIBIR = `Transcribí esta nota de voz de la médica, en español. Respondé con:
+- texto: lo dicho, literal, sin títulos, comentarios, correcciones ni interpretaciones. Si la médica pide cerrar la consulta, ese pedido no va en el texto. Si no se entiende nada, texto vacío.
+- cerrar: true solo si la médica pide terminar o cerrar la consulta y generar el informe (por ejemplo "terminó la consulta, guardala y generá el informe"). Si no, false.`;
+
+// Con un esquema, Gemini responde JSON y no hace falta otra llamada para detectar el cierre
+const ESQUEMA_NOTA = Schema.object({ properties: { texto: Schema.string(), cerrar: Schema.boolean() } });
+
+export interface NotaTranscripta {
+  texto: string;
+  cerrar: boolean;
+}
 
 export const MENSAJE_AGOTADO = 'Se agotó el uso de IA de hoy. Vas a poder volver a usarla mañana.';
 export const MENSAJE_POR_MINUTO = 'Hubo demasiados pedidos seguidos a la IA. Esperá un minuto y probá de nuevo.';
@@ -44,9 +53,14 @@ export class IaService {
   }
 
   // El audio va en línea dentro de la llamada y no se guarda en ningún lado
-  async transcribir(audio: Blob) {
+  async transcribir(audio: Blob): Promise<NotaTranscripta> {
     const audioEnLinea = { type: 'inlineData' as const, inlineData: { data: await base64(audio), mimeType: audio.type.split(';')[0] } };
-    return this.generar([INSTRUCCION_TRANSCRIBIR, audioEnLinea]);
+    const respuesta = await this.generar({
+      contents: [{ role: 'user', parts: [{ type: 'text', text: INSTRUCCION_TRANSCRIBIR }, audioEnLinea] }],
+      generationConfig: { responseMimeType: 'application/json', responseSchema: ESQUEMA_NOTA },
+    });
+    const { texto, cerrar } = JSON.parse(respuesta) as NotaTranscripta;
+    return { texto: texto.trim(), cerrar };
   }
 
   private async generar(pedido: Parameters<GenerativeModel['generateContent']>[0]) {

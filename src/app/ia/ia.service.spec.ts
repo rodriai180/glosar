@@ -38,13 +38,24 @@ describe('IaService', () => {
     expect(respuesta).toBe('4');
   });
 
-  it('transcribe el audio en línea, con el tipo sin parámetros, y cuenta la llamada', async () => {
-    generateContent.mockResolvedValue({ response: { text: () => 'Dolor lumbar' } });
+  it('transcribe el audio en línea, con el tipo sin parámetros, pide JSON y cuenta la llamada', async () => {
+    generateContent.mockResolvedValue({ response: { text: () => '{"texto":" Dolor lumbar ","cerrar":false}' } });
     const audio = new Blob(['hola'], { type: 'audio/webm;codecs=opus' });
 
-    expect(await crear(3).transcribir(audio)).toBe('Dolor lumbar');
-    expect(generateContent).toHaveBeenCalledWith([INSTRUCCION_TRANSCRIBIR, { type: 'inlineData', inlineData: { data: btoa('hola'), mimeType: 'audio/webm' } }]);
+    expect(await crear(3).transcribir(audio)).toEqual({ texto: 'Dolor lumbar', cerrar: false });
+    const pedido = generateContent.mock.calls[0][0];
+    expect(pedido.contents[0].parts).toEqual([
+      { type: 'text', text: INSTRUCCION_TRANSCRIBIR },
+      { type: 'inlineData', inlineData: { data: btoa('hola'), mimeType: 'audio/webm' } },
+    ]);
+    expect(pedido.generationConfig.responseMimeType).toBe('application/json');
     expect(registrar).toHaveBeenCalledOnce();
+  });
+
+  it('la orden de cierre llega en la misma respuesta de la transcripción', async () => {
+    generateContent.mockResolvedValue({ response: { text: () => '{"texto":"","cerrar":true}' } });
+    expect(await crear(3).transcribir(new Blob(['x'], { type: 'audio/mp4' }))).toEqual({ texto: '', cerrar: true });
+    expect(generateContent).toHaveBeenCalledOnce();
   });
 
   it('con el límite alcanzado no llama a la IA y avisa que se agotó', async () => {

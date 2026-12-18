@@ -254,12 +254,12 @@ Criterios de éxito:
 
 Al cerrar la consulta, con el botón o por voz, generar el informe con la plantilla elegida, dejar que la médica lo revise y archivar la consulta. Las consultas cerradas solo admiten notas posteriores. Tests completos con la IA simulada.
 
-- [ ] Al cerrar: elegir plantilla (preseleccionada la predeterminada)
-- [ ] Generar el informe con la IA a partir de los mensajes de la consulta y la plantilla
-- [ ] Pantalla de revisión: la médica edita y confirma el informe
-- [ ] Al confirmar: se guarda el informe y la consulta queda cerrada y archivada
-- [ ] Cierre por voz: la transcripción de la nota detecta la orden de cierre en la misma llamada (sin gastar otra llamada) y abre la revisión
-- [ ] Notas posteriores en consultas cerradas
+- [x] Al cerrar: elegir plantilla (preseleccionada la predeterminada)
+- [x] Generar el informe con la IA a partir de los mensajes de la consulta y la plantilla
+- [x] Pantalla de revisión: la médica edita y confirma el informe
+- [x] Al confirmar: se guarda el informe y la consulta queda cerrada y archivada
+- [x] Cierre por voz: la transcripción de la nota detecta la orden de cierre en la misma llamada (sin gastar otra llamada) y abre la revisión
+- [x] Notas posteriores en consultas cerradas
 
 Tests:
 - Con la IA simulada, cerrar genera un informe con las secciones de la plantilla

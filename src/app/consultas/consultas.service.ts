@@ -13,7 +13,9 @@ import {
   updateDoc,
 } from '@angular/fire/firestore';
 import { Observable } from 'rxjs';
-import { ConId, Consulta, MensajeConsulta, TipoConsulta } from '../shared/modelo';
+import { ConId, Consulta, Informe, MensajeConsulta, TipoConsulta } from '../shared/modelo';
+
+export type DatosInforme = Omit<Informe, 'confirmado'>;
 
 export interface DatosConsulta {
   fecha: Date;
@@ -66,9 +68,15 @@ export class ConsultasService {
     return ref.id;
   }
 
-  // El informe se agrega en la parte 12
-  async cerrar(pacienteId: string, consultaId: string) {
-    await this.enContexto(() => updateDoc(doc(this.consultasDe(pacienteId), consultaId), { estado: 'cerrada', cerrada: serverTimestamp() }));
+  // Solo se llama cuando la médica confirma el informe: se guarda junto con el cierre, en una sola escritura
+  async cerrar(pacienteId: string, consultaId: string, informe: DatosInforme) {
+    await this.enContexto(() =>
+      updateDoc(doc(this.consultasDe(pacienteId), consultaId), {
+        estado: 'cerrada',
+        cerrada: serverTimestamp(),
+        informe: { ...informe, confirmado: serverTimestamp() },
+      }),
+    );
   }
 
   mensajes(pacienteId: string, consultaId: string) {
