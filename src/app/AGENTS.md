@@ -1,0 +1,48 @@
+# src/app/
+
+Código de la app Angular.
+
+## Estructura
+
+Una carpeta por funcionalidad, cada una con sus componentes, servicios y tests:
+
+- auth/: login, cierre de sesión y guard
+- pacientes/: lista, buscador, alta, chat general y ficha
+- consultas/: chat de la consulta, cierre, notas posteriores e informes
+- plantillas/: plantilla por defecto y plantillas propias
+- ia/: servicio único de IA y contador de uso
+- voz/: grabación de notas de voz
+- calendario/: agenda y sincronización con Google Calendar
+- asistente/: chat de órdenes con function calling
+- registro/: registro de accesos
+- importar-exportar/: importación de markdown y exportación a PDF
+- shared/: modelo de datos (tipos) y piezas reutilizadas por dos o más funcionalidades
+
+Crear cada carpeta recién cuando se trabaje en su parte del plan.
+
+## Convenciones
+
+- Standalone components, signals, `inject()`, control flow (`@if`, `@for`) y rutas con carga diferida.
+- Estado con signals; Firestore con listeners en tiempo real para que la pantalla se actualice sola.
+- Toda la interfaz en español. Mobile first.
+- Colores solo desde las variables de la paleta en src/styles.scss.
+- Nada de lógica en las plantillas HTML más allá de mostrar datos.
+
+## IA
+
+- Toda llamada a Gemini pasa por el servicio de ia/, que cuenta el uso y respeta el límite diario.
+- La IA transcribe, ordena y resume. Nunca diagnostica ni interpreta imágenes.
+- Nunca poner API keys de Gemini en el código. La configuración web de Firebase sí es pública por diseño.
+- Los audios se envían en línea a Gemini y se descartan; se guarda solo el texto.
+
+## Datos
+
+- Cada paciente guarda su `ownerId`. Toda consulta filtra por el dueño actual.
+- Una consulta cerrada no se modifica: solo se agregan notas posteriores.
+- A Google Calendar solo se envían el nombre del paciente y la hora.
+
+## Tests
+
+- Junto al código (`*.spec.ts`), con Vitest (`ng test`).
+- Los que tocan Firebase corren contra los emuladores (`npm run test:emu`).
+- La IA y Google Calendar siempre se simulan.

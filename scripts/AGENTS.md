@@ -1,0 +1,13 @@
+# scripts/
+
+Scripts de desarrollo: iniciar los emuladores, cargar datos de prueba y correr los tests contra los emuladores.
+
+## Reglas
+
+- Scripts Node (`.mjs`), sin bash ni PowerShell, para que funcionen en Windows, macOS y Linux.
+- Exponerlos como scripts npm en package.json (`emulators`, `seed`, `test:emu`).
+- Nunca tocar el proyecto de producción. Los scripts que escriben datos solo corren si detectan el emulador (`FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST`).
+- Los tests usan el projectId `demo-glosar`, que no puede llegar a producción.
+- Los datos de prueba son inventados: nunca datos reales de pacientes.
+- El seed es idempotente: correrlo dos veces deja el mismo estado.
+- Los datos exportados del emulador no se suben a git.

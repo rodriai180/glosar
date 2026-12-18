@@ -1,1 +1,12 @@
-export const environment = {};
+// src/environments/environment.development.ts
+export const environment = {
+  firebase: {
+    apiKey: 'AIzaSyB02bV1j1q9To97Lju1x9X_m9bRgrkCk0Q',
+    authDomain: 'glosar-3338d.firebaseapp.com',
+    projectId: 'glosar-3338d',
+    storageBucket: 'glosar-3338d.firebasestorage.app',
+    messagingSenderId: '492452280602',
+    appId: '1:492452280602:web:d691044e371a5777f314a3',
+  },
+  useEmulators: true,
+};

@@ -1,1 +1,35 @@
-/* You can add global styles to this file, and also import other style files */
+// Paleta provisoria hasta que el usuario defina la definitiva (ver AGENTS.md, Color Scheme)
+:root {
+  --color-accent: #2bb3a3;
+  --color-primary: #0e7c86;
+  --color-secondary: #0b5d66;
+  --color-headings: #0f2a33;
+  --color-gray-text: #5b6b73;
+  --color-background: #f7fafa;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--color-headings);
+  background: var(--color-background);
+}
+
+h1,
+h2,
+h3 {
+  color: var(--color-headings);
+  line-height: 1.2;
+}
+
+a {
+  color: var(--color-primary);
+}
