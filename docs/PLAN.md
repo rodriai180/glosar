@@ -159,10 +159,10 @@ Criterios de éxito:
 
 Buscar pacientes por nombre o documento. Tests de búsqueda con datos de prueba.
 
-- [ ] Campo de búsqueda en la lista de pacientes
-- [ ] Filtro sobre la lista ya cargada del dueño, sin distinguir mayúsculas ni tildes
-- [ ] Búsqueda por documento ignorando puntos y guiones
-- [ ] Mensaje "Sin resultados"
+- [x] Campo de búsqueda en la lista de pacientes
+- [x] Filtro sobre la lista ya cargada del dueño, sin distinguir mayúsculas ni tildes
+- [x] Búsqueda por documento ignorando puntos y guiones
+- [x] Mensaje "Sin resultados"
 
 Tests:
 - "jose" encuentra a "José"; "maria lopez" encuentra a "María López"
