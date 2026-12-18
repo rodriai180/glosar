@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Timestamp } from 'firebase/firestore';
 import { HistoriaService } from '../pacientes/historia.service';
 import { RegistroService } from '../registro/registro.service';
 import { textoDelPdf } from '../testing/pdf';
@@ -46,6 +47,25 @@ describe('ExportarPdf', () => {
     expect(elemento.textContent).not.toContain('Compartir');
     fixture.destroy();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:pdf');
+  });
+
+  it('con consultaId arma el PDF de esa consulta sola', async () => {
+    const consulta = (id: string, dia: number, informe: string) => ({
+      consulta: { id, fecha: Timestamp.fromDate(new Date(2026, 11, dia)), tipo: 'Control', motivo: `Motivo ${id}`, estado: 'cerrada', informe: { texto: informe, plantillaNombre: 'Plantilla por defecto' } },
+      notas: [],
+    });
+    const chatGeneral = [{ autor: 'medica', texto: 'Nota general', creado: Timestamp.now() }];
+    historia.datos.mockResolvedValue({ paciente, consultas: [consulta('c2', 10, 'Informe dos'), consulta('c1', 3, 'Informe uno')], chatGeneral });
+    const { fixture, elemento, tocar } = await mostrar();
+    fixture.componentRef.setInput('consultaId', 'c1');
+    await fixture.whenStable();
+    await tocar('PDF de esta consulta');
+    expect(registro.registrar).toHaveBeenCalledWith('exportar', 'consulta', 'c1', 'pa');
+    expect(elemento.querySelector('a')!.getAttribute('download')).toBe('Consulta del 03-12-2026 de Ana Pérez.pdf');
+    const texto = (await textoDelPdf(vi.mocked(URL.createObjectURL).mock.calls[0][0] as File)).join('\n');
+    expect(texto).toContain('Informe uno');
+    expect(texto).not.toContain('Informe dos');
+    expect(texto).not.toContain('Nota general');
   });
 
   it('en el celular ofrece compartirlo', async () => {

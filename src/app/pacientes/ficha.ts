@@ -36,6 +36,7 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
               <p class="secundario">Consulta abierta, todavía sin informe.</p>
             }
             <a [routerLink]="['/pacientes', pacienteId(), 'consultas', consulta.id]">Abrir consulta</a>
+            <app-exportar-pdf [pacienteId]="pacienteId()" [consultaId]="consulta.id" />
           </details>
         </li>
       } @empty {
@@ -78,6 +79,10 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
     }
     .informe {
       white-space: pre-wrap;
+    }
+    details app-exportar-pdf {
+      display: block;
+      margin-top: 0.75rem;
     }
   `,
 })

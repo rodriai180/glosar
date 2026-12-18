@@ -1,3 +1,4 @@
+import { formatDate } from '@angular/common';
 import { Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { HistoriaService } from '../pacientes/historia.service';
 import { RegistroService } from '../registro/registro.service';
@@ -5,7 +6,8 @@ import { bloquesDelPaciente } from './exportar';
 import { generarPdf } from './pdf';
 
 // En dos pasos: primero se arma el PDF (lee todo el paciente) y después se descarga o se comparte.
-// Compartir tiene que salir directo de un toque de la médica, por eso no va en el mismo paso que la lectura
+// Compartir tiene que salir directo de un toque de la médica, por eso no va en el mismo paso que la lectura.
+// Con consultaId, el PDF lleva solo esa consulta
 @Component({
   selector: 'app-exportar-pdf',
   template: `
@@ -18,7 +20,7 @@ import { generarPdf } from './pdf';
       </div>
     } @else {
       <button class="boton-secundario" type="button" [disabled]="generando()" (click)="generar()">
-        {{ generando() ? 'Generando PDF...' : 'Exportar PDF' }}
+        {{ generando() ? 'Generando PDF...' : consultaId() ? 'PDF de esta consulta' : 'Exportar PDF' }}
       </button>
     }
     @if (error()) {
@@ -35,6 +37,7 @@ import { generarPdf } from './pdf';
 })
 export class ExportarPdf {
   readonly pacienteId = input.required<string>();
+  readonly consultaId = input<string>();
 
   private readonly historia = inject(HistoriaService);
   private readonly registro = inject(RegistroService);
@@ -53,11 +56,14 @@ export class ExportarPdf {
     this.error.set('');
     try {
       const { paciente, consultas, chatGeneral } = await this.historia.datos(this.pacienteId());
-      const pdf = generarPdf(bloquesDelPaciente(paciente, consultas, chatGeneral, new Date()));
-      const archivo = new File([pdf], `Historia de ${paciente.nombre.replace(/[\\/:*?"<>|]/g, '')}.pdf`, { type: 'application/pdf' });
+      const consulta = consultas.find((c) => c.consulta.id === this.consultaId());
+      const nombre = paciente.nombre.replace(/[\\/:*?"<>|]/g, '');
+      const pdf = generarPdf(bloquesDelPaciente(paciente, consulta ? [consulta] : consultas, consulta ? [] : chatGeneral, new Date()));
+      const titulo = consulta ? `Consulta del ${formatDate(consulta.consulta.fecha.toDate(), 'dd-MM-yyyy', 'en-US')} de ${nombre}` : `Historia de ${nombre}`;
+      const archivo = new File([pdf], `${titulo}.pdf`, { type: 'application/pdf' });
       this.url.set(URL.createObjectURL(archivo));
       this.puedeCompartir.set(!!navigator.canShare?.({ files: [archivo] }));
-      await this.registro.registrar('exportar', 'paciente', this.pacienteId(), this.pacienteId());
+      await this.registro.registrar('exportar', consulta ? 'consulta' : 'paciente', consulta?.consulta.id ?? this.pacienteId(), this.pacienteId());
       this.archivo.set(archivo);
     } catch (error) {
       console.error(error);
