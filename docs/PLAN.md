@@ -15,7 +15,7 @@
 
 Se resuelven en la parte indicada, preguntando al usuario:
 
-- Método de login (parte 4). Propuesta: Google, porque el calendario ya necesita la cuenta de Google. Alternativa: email y contraseña.
+- Método de login (parte 4). Decidido: Google.
 - Paleta de colores (parte 2). Hasta definirla, colores provisorios en variables SCSS.
 - Límite diario de IA (parte 9). Valor configurable; se fija según la cuota vigente de Gemini Flash-Lite.
 - Sincronización del calendario (parte 19). Propuesta: una dirección, de la app hacia Google.
@@ -49,7 +49,7 @@ Revisar lo ya creado y completar: agregar la PWA con @angular/pwa, verificar que
 - [x] Variables de la paleta (provisorias) en src/styles.scss y estilos base mobile first
 - [x] Ajustar app.spec.ts al nuevo contenido
 - [x] README mínimo en español (requisitos, levantar, testear)
-- [ ] Actualizar Node a 24 o superior en la máquina de desarrollo (Firebase 13 y Capacitor 9 lo requieren)
+- [x] Actualizar Node a 24 o superior en la máquina de desarrollo (instalado Node 26 LTS, npm 11 y Java 25)
 - [ ] Íconos propios de la app (hoy son los de Angular)
 
 Tests:
@@ -64,17 +64,17 @@ Criterios de éxito:
 
 Configurar el proyecto de Firebase y la Emulator Suite (Auth, Firestore, Storage, Hosting), con los scripts de inicio y de datos de prueba en scripts/. Probar una lectura y una escritura contra el emulador de Firestore.
 
-- [ ] Instalar firebase-tools y firebase-admin como devDependencies
-- [ ] Verificar Java instalado (lo requiere el emulador de Firestore)
-- [ ] `firebase init`: firebase.json, .firebaserc, firestore.rules, firestore.indexes.json, storage.rules; Hosting apuntando a dist/glosar/browser con rewrite a index.html
-- [ ] Reglas iniciales cerradas (todo denegado) hasta la parte 5
-- [ ] Proveer Firebase en app.config.ts con @angular/fire usando environment.firebase
-- [ ] Conectar a los emuladores cuando `environment.useEmulators` es true
-- [ ] scripts/emulators.mjs: inicia los emuladores con import/export de datos locales
-- [ ] scripts/seed.mjs: carga datos de prueba en el emulador (falla si no detecta el emulador)
-- [ ] scripts/test-emulators.mjs (o script npm): corre los tests con `firebase emulators:exec`
-- [ ] Scripts npm: `emulators`, `seed`, `test:emu`
-- [ ] Ignorar en git la carpeta de datos exportados del emulador
+- [x] Instalar firebase-tools, firebase-admin y @firebase/rules-unit-testing como devDependencies
+- [x] Verificar Java instalado (lo requiere el emulador de Firestore)
+- [x] firebase.json, .firebaserc, firestore.rules, firestore.indexes.json, storage.rules; Hosting apuntando a dist/glosar/browser con rewrite a index.html
+- [x] Reglas iniciales cerradas (todo denegado) hasta la parte 5
+- [x] Proveer Firebase (Auth y Firestore) en app.config.ts con @angular/fire usando environment.firebase
+- [x] Conectar a los emuladores cuando `environment.useEmulators` es true
+- [x] scripts/emulators.mjs: inicia los emuladores con import/export de datos locales
+- [x] scripts/seed.mjs: borra los emuladores y carga datos de prueba (por ahora, el usuario de prueba); apunta siempre a los emuladores
+- [x] Tests de integración en `*.emu.spec.ts`, separados de `ng test` por la configuración `emuladores` de angular.json
+- [x] Scripts npm: `emulators`, `seed`, `test:emu` (este último con `firebase emulators:exec --project demo-glosar`)
+- [x] Ignorar en git la carpeta de datos exportados del emulador y los logs
 
 Tests:
 - Test de integración: escribe un documento en Firestore y lo lee de vuelta, contra el emulador
@@ -88,16 +88,17 @@ Criterios de éxito:
 
 Agregar el inicio y cierre de sesión con Firebase Auth. Sin sesión iniciada solo se ve el login. Tests completos contra el emulador.
 
-- [ ] Confirmar el método de login con el usuario
-- [ ] Habilitar el proveedor en Firebase Auth (consola y emulador)
-- [ ] Servicio de sesión con el usuario actual como signal
-- [ ] Pantalla de login en español
-- [ ] Guard de rutas: sin sesión redirige a /login; con sesión, /login redirige al inicio
-- [ ] Botón de cerrar sesión
-- [ ] Usuario de prueba en el seed
+- [x] Confirmar el método de login con el usuario (Google)
+- [x] Habilitar el proveedor en Firebase Auth (consola, hecho por el usuario; el emulador lo soporta sin configuración)
+- [x] Servicio de sesión con el usuario actual como signal
+- [x] Pantalla de login en español
+- [x] Guard de rutas: sin sesión redirige a /login; con sesión, /login redirige al inicio
+- [x] Botón de cerrar sesión
+- [x] Cuenta de Google de prueba en el seed
+- [ ] Prueba manual: login con Google real en el navegador
 
 Tests:
-- Login correcto e incorrecto contra el emulador de Auth
+- Login con una cuenta de Google simulada contra el emulador de Auth; un login fallido muestra un mensaje y cerrar la ventana de Google no
 - El guard bloquea rutas sin sesión y las permite con sesión
 - Cerrar sesión vuelve al login
 
@@ -110,6 +111,8 @@ Criterios de éxito:
 Proponer el esquema de Firestore (pacientes, consultas, mensajes, informes, plantillas, citas, registro de accesos, uso de IA), con dueño por paciente, y las reglas de seguridad. Documentarlo en docs/ y obtener la aprobación del usuario antes de seguir.
 
 - [ ] docs/MODELO_DATOS.md: colecciones, campos, tipos, índices y ejemplos
+- [ ] Lista de médicos habilitados (`medicos/{uid}`, cargada a mano): las reglas solo dan acceso a esos usuarios, porque cualquier cuenta de Google puede iniciar sesión
+- [ ] Pantalla "Sin acceso" para usuarios que inician sesión y no están habilitados
 - [ ] Campo `ownerId` en cada paciente; las subcolecciones heredan el acceso del paciente
 - [ ] Consulta con estado abierta/cerrada; una cerrada no admite cambios, solo notas posteriores
 - [ ] Registro de accesos solo de alta (sin editar ni borrar)
@@ -120,7 +123,7 @@ Proponer el esquema de Firestore (pacientes, consultas, mensajes, informes, plan
 
 Tests (con @firebase/rules-unit-testing contra el emulador):
 - Un usuario no puede leer ni escribir pacientes de otro dueño
-- Sin sesión no se puede leer nada
+- Sin sesión, o con sesión de un usuario no habilitado, no se puede leer ni escribir nada
 - No se pueden modificar mensajes de una consulta cerrada, pero sí agregar notas posteriores
 - No se puede editar ni borrar el registro de accesos
 
@@ -425,6 +428,7 @@ Publicar la PWA en Firebase Hosting y desplegar las reglas de seguridad. Prueba 
 - [ ] Desplegar firestore.rules, storage.rules e índices
 - [ ] Desplegar Hosting
 - [ ] Registrar el dominio de Hosting en App Check, Auth y OAuth de Google
+- [ ] Usar el dominio de Hosting como `authDomain` y probar el login de Google en la PWA instalada en iOS
 - [ ] Instalar la PWA en el celular de la médica
 - [ ] Actualizar el README con los pasos de deploy
 

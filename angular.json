@@ -75,7 +75,17 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "exclude": ["**/*.emu.spec.ts"]
+          },
+          "configurations": {
+            "emuladores": {
+              "include": ["**/*.emu.spec.ts"],
+              "exclude": [],
+              "watch": false
+            }
+          }
         }
       }
     }

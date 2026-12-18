@@ -1,0 +1,10 @@
+rules_version = '2';
+
+// El MVP no sube archivos: todo cerrado
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
