@@ -23,7 +23,7 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
     <h2>Historia</h2>
     <ol class="historia">
       @for (consulta of consultas(); track consulta.id) {
-        <li>
+        <li class="consulta">
           <details>
             <summary>
               <strong>{{ consulta.fecha.toDate() | date: 'dd/MM/yyyy' }} · {{ consulta.tipo }}</strong>
@@ -36,8 +36,8 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
               <p class="secundario">Consulta abierta, todavía sin informe.</p>
             }
             <a [routerLink]="['/pacientes', pacienteId(), 'consultas', consulta.id]">Abrir consulta</a>
-            <app-exportar-pdf [pacienteId]="pacienteId()" [consultaId]="consulta.id" />
           </details>
+          <app-exportar-pdf [pacienteId]="pacienteId()" [consultaId]="consulta.id" />
         </li>
       } @empty {
         <li class="secundario">Todavía no hay consultas.</li>
@@ -66,7 +66,10 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
       flex-direction: column;
       gap: 0.75rem;
     }
-    details {
+    .consulta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
       padding: 0.75rem 1rem;
       background: var(--color-surface);
       border: 1px solid var(--color-border);
@@ -79,10 +82,6 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
     }
     .informe {
       white-space: pre-wrap;
-    }
-    details app-exportar-pdf {
-      display: block;
-      margin-top: 0.75rem;
     }
   `,
 })
