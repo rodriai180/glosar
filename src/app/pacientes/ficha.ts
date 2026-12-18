@@ -1,12 +1,13 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ExportarPdf } from '../importar-exportar/exportar-pdf';
 import { ConId, Consulta, Paciente } from '../shared/modelo';
 
 // Ficha del paciente: sus datos y la historia, con cada consulta y su informe (más recientes primero)
 @Component({
   selector: 'app-ficha',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, ExportarPdf],
   template: `
     <dl class="datos">
       <dt>Documento</dt>
@@ -16,6 +17,7 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
       <dt>Teléfono</dt>
       <dd>{{ paciente().telefono ?? 'Sin dato' }}</dd>
     </dl>
+    <app-exportar-pdf [pacienteId]="pacienteId()" />
 
     <h2>Historia</h2>
     <ol class="historia">
@@ -27,7 +29,7 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
               <span class="secundario">{{ consulta.motivo }}</span>
             </summary>
             @if (consulta.informe; as informe) {
-              <p class="secundario">Informe con {{ informe.plantillaNombre }}</p>
+              <p class="secundario">Informe ({{ informe.plantillaNombre }})</p>
               <p class="informe">{{ informe.texto }}</p>
             } @else {
               <p class="secundario">Consulta abierta, todavía sin informe.</p>

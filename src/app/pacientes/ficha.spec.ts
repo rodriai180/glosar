@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { Timestamp } from 'firebase/firestore';
 import { ConId, Consulta, Paciente } from '../shared/modelo';
 import { Ficha } from './ficha';
+import { HistoriaService } from './historia.service';
 
 describe('Ficha', () => {
   const momento = (dia: number) => Timestamp.fromDate(new Date(2026, 11, dia, 10, 0));
@@ -19,7 +20,7 @@ describe('Ficha', () => {
   });
 
   function mostrar(consultas: ConId<Consulta>[]) {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: HistoriaService, useValue: {} }] });
     const fixture = TestBed.createComponent(Ficha);
     fixture.componentRef.setInput('pacienteId', 'pa');
     fixture.componentRef.setInput('paciente', paciente);

@@ -339,10 +339,12 @@ Criterios de éxito:
 
 Exportar a un PDF todo lo de un paciente (historia e informes). Tests de generación del archivo.
 
-- [ ] Confirmar la librería de PDF con el usuario
-- [ ] Generar el PDF en el cliente: datos del paciente, consultas por fecha e informes
-- [ ] Botón "Exportar PDF" en la ficha
-- [ ] Descarga en navegador y compartir en el celular
+- [ ] Confirmar la librería de PDF con el usuario (pendiente: ver abajo)
+- [x] Generar el PDF en el cliente: datos del paciente, consultas por fecha e informes
+- [x] Botón "Exportar PDF" en la ficha
+- [x] Descarga en navegador y compartir en el celular
+
+Sin librería por ahora: jsPDF (30 MB instalado, con dependencias opcionales como core-js y html2canvas) y pdfmake (12 MB) son dependencias pesadas, y imprimir a PDF desde el navegador no deja un archivo para compartir ni funciona en la app de Android. importar-exportar/pdf.ts genera un PDF de solo texto con Helvetica (fuente estándar, no se incrusta), que cubre tildes y eñes; si se prefiere una librería, se cambia solo ese archivo. Compartir usa la Web Share API (navigator.share con archivos), que no está en todos los navegadores: ahí solo aparece Descargar.
 
 Tests:
 - El PDF generado incluye el nombre del paciente y cada informe
