@@ -1,0 +1,82 @@
+import { Component, inject, output, signal } from '@angular/core';
+import { ErrorIa, IaService } from '../ia/ia.service';
+import { Grabadora } from './grabadora';
+
+// Botón para dictar una nota: graba, la IA la transcribe y se emite solo el texto (el audio se descarta)
+@Component({
+  selector: 'app-nota-de-voz',
+  template: `
+    @switch (estado()) {
+      @case ('grabando') {
+        <button class="boton grabando" type="button" (click)="detener()">Detener</button>
+      }
+      @case ('transcribiendo') {
+        <button class="boton-secundario" type="button" disabled>Transcribiendo...</button>
+      }
+      @default {
+        <button class="boton-secundario" type="button" (click)="grabar()">Grabar</button>
+      }
+    }
+    @if (aviso(); as texto) {
+      <p role="status" [class.error]="estado() === 'inactiva'">{{ texto }}</p>
+    }
+  `,
+  styles: `
+    button {
+      white-space: nowrap;
+    }
+    .grabando {
+      background: var(--color-error);
+    }
+    // El aviso aparece justo encima de la caja de texto
+    p {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--color-gray-text);
+    }
+    .error {
+      color: var(--color-error);
+    }
+  `,
+})
+export class NotaDeVoz {
+  private readonly grabadora = inject(Grabadora);
+  private readonly ia = inject(IaService);
+
+  readonly transcripta = output<string>();
+
+  protected readonly estado = signal<'inactiva' | 'grabando' | 'transcribiendo'>('inactiva');
+  protected readonly aviso = signal('');
+
+  protected async grabar() {
+    this.aviso.set('');
+    try {
+      await this.grabadora.iniciar();
+      this.estado.set('grabando');
+      this.aviso.set('Grabando... Tocá Detener cuando termines.');
+    } catch (error) {
+      this.aviso.set(
+        (error as DOMException).name === 'NotAllowedError'
+          ? 'No hay permiso para usar el micrófono. Habilitalo en la configuración del navegador.'
+          : 'No se pudo usar el micrófono.',
+      );
+    }
+  }
+
+  protected async detener() {
+    this.estado.set('transcribiendo');
+    this.aviso.set('Transcribiendo la nota de voz...');
+    try {
+      const texto = (await this.ia.transcribir(await this.grabadora.detener())).trim();
+      if (!texto) throw new ErrorIa('No se entendió el audio. Probá de nuevo.');
+      this.transcripta.emit(texto);
+      this.aviso.set('');
+    } catch (error) {
+      this.aviso.set(error instanceof ErrorIa ? error.message : 'No se pudo transcribir la nota de voz.');
+    }
+    this.estado.set('inactiva');
+  }
+}

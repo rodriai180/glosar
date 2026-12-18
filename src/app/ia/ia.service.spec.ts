@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AIError } from '@angular/fire/ai';
 import { of } from 'rxjs';
-import { ErrorIa, IaService, MENSAJE_AGOTADO, MENSAJE_ERROR, MENSAJE_POR_MINUTO, MODELO_IA } from './ia.service';
+import { ErrorIa, IaService, INSTRUCCION_TRANSCRIBIR, MENSAJE_AGOTADO, MENSAJE_ERROR, MENSAJE_POR_MINUTO, MODELO_IA } from './ia.service';
 import { LIMITE_DIARIO } from './uso-ia';
 import { UsoIaService } from './uso-ia.service';
 
@@ -36,6 +36,15 @@ describe('IaService', () => {
     expect(generateContent).toHaveBeenCalledWith('2+2');
     expect(registrar).toHaveBeenCalledOnce();
     expect(respuesta).toBe('4');
+  });
+
+  it('transcribe el audio en línea, con el tipo sin parámetros, y cuenta la llamada', async () => {
+    generateContent.mockResolvedValue({ response: { text: () => 'Dolor lumbar' } });
+    const audio = new Blob(['hola'], { type: 'audio/webm;codecs=opus' });
+
+    expect(await crear(3).transcribir(audio)).toBe('Dolor lumbar');
+    expect(generateContent).toHaveBeenCalledWith([INSTRUCCION_TRANSCRIBIR, { type: 'inlineData', inlineData: { data: btoa('hola'), mimeType: 'audio/webm' } }]);
+    expect(registrar).toHaveBeenCalledOnce();
   });
 
   it('con el límite alcanzado no llama a la IA y avisa que se agotó', async () => {

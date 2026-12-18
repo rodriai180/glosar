@@ -15,5 +15,7 @@
 
 <form (ngSubmit)="enviarTexto()">
   <textarea name="texto" rows="2" [placeholder]="placeholder()" [ngModel]="texto()" (ngModelChange)="texto.set($event)"></textarea>
+  <!-- Acciones extra de cada chat, como la nota de voz de la consulta -->
+  <ng-content />
   <button class="boton" type="submit" [disabled]="!texto().trim()">Enviar</button>
 </form>

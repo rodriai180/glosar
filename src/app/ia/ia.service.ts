@@ -1,5 +1,5 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
-import { AI, AIError, getGenerativeModel } from '@angular/fire/ai';
+import { AI, AIError, GenerativeModel, getGenerativeModel } from '@angular/fire/ai';
 import { firstValueFrom } from 'rxjs';
 import { LIMITE_DIARIO } from './uso-ia';
 import { UsoIaService } from './uso-ia.service';
@@ -10,6 +10,9 @@ export const MODELO = 'gemini-3.5-flash-lite';
 export const INSTRUCCION_SISTEMA = `Sos el asistente de una médica. Transcribís, ordenás y resumís lo que ella dicta o lo que ya está guardado.
 Nunca diagnosticás, nunca sugerís tratamientos y nunca interpretás imágenes: eso lo hace la médica.
 Respondés en español, en texto plano y sin inventar datos.`;
+
+export const INSTRUCCION_TRANSCRIBIR = `Transcribí literalmente esta nota de voz de la médica, en español.
+Devolvé solo el texto dicho, sin títulos, comentarios, correcciones ni interpretaciones. Si no se entiende nada, devolvé un texto vacío.`;
 
 export const MENSAJE_AGOTADO = 'Se agotó el uso de IA de hoy. Vas a poder volver a usarla mañana.';
 export const MENSAJE_POR_MINUTO = 'Hubo demasiados pedidos seguidos a la IA. Esperá un minuto y probá de nuevo.';
@@ -36,17 +39,36 @@ export class IaService {
   private readonly modelo = inject(MODELO_IA);
   private readonly uso = inject(UsoIaService);
 
-  async preguntar(texto: string) {
+  preguntar(texto: string) {
+    return this.generar(texto);
+  }
+
+  // El audio va en línea dentro de la llamada y no se guarda en ningún lado
+  async transcribir(audio: Blob) {
+    const audioEnLinea = { type: 'inlineData' as const, inlineData: { data: await base64(audio), mimeType: audio.type.split(';')[0] } };
+    return this.generar([INSTRUCCION_TRANSCRIBIR, audioEnLinea]);
+  }
+
+  private async generar(pedido: Parameters<GenerativeModel['generateContent']>[0]) {
     if ((await firstValueFrom(this.uso.llamadasHoy())) >= LIMITE_DIARIO) {
       throw new ErrorIa(MENSAJE_AGOTADO);
     }
     await this.uso.registrar();
     try {
-      const resultado = await this.modelo.generateContent(texto);
+      const resultado = await this.modelo.generateContent(pedido);
       return resultado.response.text();
     } catch (error) {
       console.error(error);
       throw new ErrorIa(mensajeDeError(error));
     }
   }
+}
+
+function base64(audio: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const lector = new FileReader();
+    lector.onload = () => resolve((lector.result as string).split(',')[1]);
+    lector.onerror = () => reject(lector.error);
+    lector.readAsDataURL(audio);
+  });
 }

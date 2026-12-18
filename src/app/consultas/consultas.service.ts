@@ -80,10 +80,10 @@ export class ConsultasService {
     );
   }
 
-  // En una consulta cerrada solo se agregan notas posteriores
-  async enviarMensaje(pacienteId: string, consultaId: string, texto: string, posterior: boolean) {
+  // En una consulta cerrada solo se agregan notas posteriores. De una nota de voz se guarda solo el texto
+  async enviarMensaje(pacienteId: string, consultaId: string, texto: string, posterior: boolean, origen: MensajeConsulta['origen'] = 'texto') {
     await this.enContexto(() =>
-      addDoc(this.mensajesDe(pacienteId, consultaId), { autor: 'medica', origen: 'texto', texto, posterior, creado: serverTimestamp() }),
+      addDoc(this.mensajesDe(pacienteId, consultaId), { autor: 'medica', origen, texto, posterior, creado: serverTimestamp() }),
     );
   }
 }

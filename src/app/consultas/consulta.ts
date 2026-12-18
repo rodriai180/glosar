@@ -3,12 +3,13 @@ import { Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Chat } from '../shared/chat';
+import { NotaDeVoz } from '../voz/nota-de-voz';
 import { ConsultasService } from './consultas.service';
 
 // Chat de una consulta. Abierta: mensajes y cierre. Cerrada: solo notas posteriores.
 @Component({
   selector: 'app-consulta',
-  imports: [Chat, DatePipe, RouterLink],
+  imports: [Chat, DatePipe, NotaDeVoz, RouterLink],
   template: `
     <main class="pagina">
       <a [routerLink]="['/pacientes', pacienteId()]">Volver al paciente</a>
@@ -29,7 +30,9 @@ import { ConsultasService } from './consultas.service';
           [mensajes]="mensajes.value() ?? []"
           [placeholder]="cerrada() ? 'Agregá una nota posterior' : 'Escribí una nota de la consulta'"
           (enviar)="enviar($event)"
-        />
+        >
+          <app-nota-de-voz (transcripta)="enviar($event, 'voz')" />
+        </app-chat>
       } @else {
         <p class="secundario">Cargando...</p>
       }
@@ -47,8 +50,8 @@ export class PaginaConsulta {
   protected readonly mensajes = rxResource({ params: this.ids, stream: ({ params }) => this.consultas.mensajes(params.pacienteId, params.consultaId) });
   protected readonly cerrada = computed(() => this.consulta.value()?.estado === 'cerrada');
 
-  protected enviar(texto: string) {
-    this.consultas.enviarMensaje(this.pacienteId(), this.consultaId(), texto, this.cerrada());
+  protected enviar(texto: string, origen: 'texto' | 'voz' = 'texto') {
+    this.consultas.enviarMensaje(this.pacienteId(), this.consultaId(), texto, this.cerrada(), origen);
   }
 
   protected cerrar() {

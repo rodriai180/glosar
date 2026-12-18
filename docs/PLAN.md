@@ -218,12 +218,12 @@ Criterios de éxito:
 
 Grabar notas de voz en el chat de la consulta y enviarlas a Gemini para transcribirlas; guardar solo el texto. Tests con la IA simulada y una prueba manual en el celular.
 
-- [ ] Botón de grabar en el chat de la consulta (MediaRecorder)
-- [ ] Verificar el formato de audio que graba cada navegador (Chrome, Safari iOS) y que Gemini lo acepte
-- [ ] Enviar el audio en línea a Gemini con instrucción de transcribir literal
-- [ ] Guardar solo el texto como mensaje; el audio se descarta (no va a Storage)
-- [ ] Estados visibles: grabando, transcribiendo, error
-- [ ] Manejo del permiso de micrófono denegado
+- [x] Botón de grabar en el chat de la consulta (MediaRecorder)
+- [ ] Verificar el formato de audio que graba cada navegador (Chrome, Safari iOS) y que Gemini lo acepte (Chrome: audio/webm, verificado; Safari iOS: audio/mp4, falta probar en el celular)
+- [x] Enviar el audio en línea a Gemini con instrucción de transcribir literal
+- [x] Guardar solo el texto como mensaje; el audio se descarta (no va a Storage)
+- [x] Estados visibles: grabando, transcribiendo, error
+- [x] Manejo del permiso de micrófono denegado
 
 Tests:
 - Con la IA simulada, una nota de voz termina como mensaje de texto

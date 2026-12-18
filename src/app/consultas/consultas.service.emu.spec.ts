@@ -56,6 +56,14 @@ describe('ConsultasService contra los emuladores', () => {
     ]);
   });
 
+  it('de una nota de voz guarda solo el texto, marcado como voz', async () => {
+    const id = await abrir();
+    await consultas.enviarMensaje(pacienteId, id, 'Dolor lumbar hace tres días', false, 'voz');
+    const [mensaje] = await mensajes(id, 1);
+    expect(Object.keys(mensaje).sort()).toEqual(['autor', 'creado', 'id', 'origen', 'posterior', 'texto']);
+    expect(mensaje).toMatchObject({ autor: 'medica', origen: 'voz', texto: 'Dolor lumbar hace tres días' });
+  });
+
   it('cerrada, no acepta mensajes nuevos y sí notas posteriores', async () => {
     const id = await abrir();
     await consultas.enviarMensaje(pacienteId, id, 'Nota de la consulta', false);
