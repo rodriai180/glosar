@@ -44,6 +44,11 @@ describe('Seudonimos', () => {
     expect(jose.ocultarTodo({ lista: [{ nombre: 'José Rodríguez', n: 3 }], ok: true })).toEqual({ lista: [{ nombre: '[PACIENTE_1] [PACIENTE_3]', n: 3 }], ok: true });
   });
 
+  it('no toca objetos que no son planos, como las fechas', () => {
+    const fecha = new Date(2026, 11, 21);
+    expect(jose.mostrarTodo({ texto: '[PACIENTE_1]', fecha }).fecha).toBe(fecha);
+  });
+
   it('sin datos no cambia nada', () => {
     expect(new Seudonimos().ocultar('José 12.345.678-9')).toBe('José 12.345.678-9');
   });

@@ -3,6 +3,7 @@ import { ConsultaConNotas } from '../pacientes/historia';
 import { fechaNacimientoLegible } from '../shared/fechas';
 import { MensajePaciente, Paciente } from '../shared/modelo';
 import { Bloque } from './pdf';
+import { seccionComoTexto } from '../consultas/secciones';
 
 const dia = (fecha: Date) => formatDate(fecha, 'dd/MM/yyyy', 'en-US');
 
@@ -31,7 +32,10 @@ export function bloquesDelPaciente(
   for (const { consulta, notas } of consultas) {
     bloques.push({ estilo: 'subtitulo', texto: `${dia(consulta.fecha.toDate())} · ${consulta.tipo}` }, { estilo: 'texto', texto: `Motivo: ${consulta.motivo}` });
     if (consulta.informe) {
-      bloques.push({ estilo: 'secundario', texto: `Informe (${consulta.informe.plantillaNombre})` }, { estilo: 'texto', texto: consulta.informe.texto });
+      bloques.push({ estilo: 'secundario', texto: `Informe (${consulta.informe.plantillaNombre})` });
+      // Una sección por bloque; un informe de la v1 es un solo bloque de texto
+      const textos = consulta.informe.secciones?.map(seccionComoTexto) ?? [consulta.informe.texto ?? ''];
+      for (const texto of textos) bloques.push({ estilo: 'texto', texto });
     } else {
       const delDia = notas.filter((n) => !n.posterior).map((n) => `- ${n.texto}`);
       bloques.push(

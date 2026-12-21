@@ -47,6 +47,7 @@ Crear cada carpeta recién cuando se trabaje en su parte del plan.
 - A Google Calendar solo se envían las iniciales del paciente y la hora.
 - Lo que identifica al paciente (nombre, documento, contacto) se guarda cifrado con la clave de la médica: se cifra y descifra solo en PacientesService. Las demás pantallas usan el `Paciente` ya descifrado. La app pide desbloquear (guard `conClave`) antes de cualquier pantalla con datos.
 - En los tests contra los emuladores, `emuladores()` provee una clave ya desbloqueada; la ClaveService real se prueba en cifrado/.
+- Plantillas (parte 24): las de los tipos de historia viven en plantillas/tipos.ts; las escalas (ítems, opciones y rangos) en plantillas/escalas.ts. La consulta guarda una copia de la plantilla al abrirse. El informe se pide en JSON (claves s0, s1... y c0, c1...) y se arma con consultas/secciones.ts, que también lo pasa a texto para la historia y el PDF. El puntaje de una escala siempre lo calcula el código.
 - Todo cambio se guarda con `RegistroService.guardar` (registro/), que lo escribe en un lote junto con su entrada del registro de accesos. Abrir un paciente o una consulta se registra con `registrar`.
 
 ## Tests

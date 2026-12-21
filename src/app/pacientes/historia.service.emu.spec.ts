@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { ConsultasService } from '../consultas/consultas.service';
-import { borrarCuentas, emuladores, entornoDePrueba, habilitar, hasta } from '../testing/emuladores';
+import { borrarCuentas, emuladores, entornoDePrueba, habilitar, hasta, informeDeTexto, nuevaConsulta } from '../testing/emuladores';
 import { HistoriaService } from './historia.service';
 import { PacientesService } from './pacientes.service';
 
@@ -34,10 +34,10 @@ describe('Historia del paciente contra los emuladores', () => {
     const pacienteId = await pacientes.crear({ nombre: 'Ana Pérez', documento: '1.234.567-8', fechaNacimiento: '1980-03-05', telefono: null, email: null, direccion: null });
     await pacientes.enviarMensaje(pacienteId, 'Alérgica a la penicilina');
     await hasta(pacientes.mensajes(pacienteId), (l) => l.length === 1 && !!l[0].creado);
-    const cerrada = await consultas.crear(pacienteId, { fecha: new Date(2026, 11, 2, 10), tipo: 'Control', motivo: 'Presión arterial' });
-    await consultas.cerrar(pacienteId, cerrada, { texto: 'PA 130/85. Control en un mes.', plantillaId: null, plantillaNombre: 'Plantilla por defecto' });
+    const cerrada = await consultas.crear(pacienteId, nuevaConsulta(new Date(2026, 11, 2, 10), 'Presión arterial'));
+    await consultas.cerrar(pacienteId, cerrada, informeDeTexto('PA 130/85. Control en un mes.'));
     await consultas.enviarMensaje(pacienteId, cerrada, 'Mejoró la cefalea', true);
-    const abierta = await consultas.crear(pacienteId, { fecha: new Date(2026, 11, 18, 10), tipo: 'Primera vez', motivo: 'Dolor lumbar' });
+    const abierta = await consultas.crear(pacienteId, nuevaConsulta(new Date(2026, 11, 18, 10), 'Dolor lumbar', 'Primera vez'));
     await consultas.enviarMensaje(pacienteId, abierta, 'Dolor de una semana', false);
     await hasta(consultas.mensajes(pacienteId, abierta), (l) => l.every((m) => m.creado));
 
@@ -45,7 +45,7 @@ describe('Historia del paciente contra los emuladores', () => {
     expect(historia).toMatch(/^Paciente: \[PACIENTE\]\. Edad: \d+ años\./);
     expect(historia).not.toMatch(/Ana|1\.234\.567-8/);
     expect(historia).toContain('Consulta del 18/12/2026 (Primera vez). Motivo: Dolor lumbar.\nConsulta abierta, sin informe. Notas:\n- Dolor de una semana');
-    expect(historia).toContain('Consulta del 02/12/2026 (Control). Motivo: Presión arterial.\nInforme:\nPA 130/85. Control en un mes.');
+    expect(historia).toContain('Consulta del 02/12/2026 (Control). Motivo: Presión arterial.\nInforme:\nPlan: PA 130/85. Control en un mes.');
     expect(historia).toContain('Mejoró la cefalea');
     expect(historia).toContain('Alérgica a la penicilina');
   });

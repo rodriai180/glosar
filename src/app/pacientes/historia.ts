@@ -2,6 +2,7 @@ import { formatDate } from '@angular/common';
 import { edad } from '../shared/fechas';
 import { Consulta, MensajeConsulta, MensajePaciente, Paciente } from '../shared/modelo';
 import { normalizar } from '../shared/texto';
+import { informeComoTexto } from '../consultas/secciones';
 
 export interface ConsultaConNotas {
   consulta: Consulta;
@@ -24,7 +25,7 @@ export function historiaDelPaciente(
   const partes = consultas.map(({ consulta, notas }) => {
     const lineas = [`Consulta del ${fecha(consulta.fecha.toDate())} (${consulta.tipo}). Motivo: ${consulta.motivo}.`];
     if (consulta.informe) {
-      lineas.push(`Informe:\n${consulta.informe.texto}`);
+      lineas.push(`Informe:\n${informeComoTexto(consulta.informe)}`);
     } else {
       const delDia = notas.filter((nota) => !nota.posterior).map((nota) => `- ${nota.texto}`);
       const estado = consulta.estado === 'abierta' ? 'Consulta abierta, sin informe' : 'Sin informe';

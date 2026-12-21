@@ -24,7 +24,8 @@ Se resuelven en la parte indicada, preguntando al usuario:
 - Duración de los tramos del modo en vivo (parte 28). Propuesta: 60 segundos.
 - Plantillas de Medicina interna y Emergencia (parte 24): las pasa la médica; hasta entonces, provisorias.
 - Guías clínicas a cargar (parte 29): las indica la médica.
-- Umbral de Pfeiffer para pasar a Yesavage (parte 24): confirmar con la médica si son errores o aciertos.
+- Umbral de Pfeiffer para pasar a Yesavage (parte 24): confirmar con la médica si son errores o aciertos. Por ahora la app no lo aplica: muestra las dos escalas y la médica decide.
+- Escalas (parte 24), provisorio hasta confirmar con la médica: rangos de Pfeiffer por errores (0-2 normal, 3-4 leve, 5-7 moderado, 8-10 importante; la plantilla VGI no los trae); Yesavage "mayor a 10" tomado como 10 o más (depresión establecida); Lawton con cada actividad en 1 (lo hace) o 0 (no lo hace o necesita ayuda).
 - Notas de voz (parte 23): la IA escribe [NOMBRE] en lugar de cualquier nombre de persona y así se ve en el chat. Confirmar con la médica si le sirve o prefiere otra cosa.
 
 ---
@@ -512,15 +513,16 @@ Criterios de éxito:
 
 La médica elige el tipo de historia al abrir la consulta y la IA completa la plantilla de ese tipo.
 
-- [ ] Tipos iniciales: Geriatría (VGI), Seguimiento geriátrico, Medicina interna, Emergencia
-- [ ] Plantilla estructurada: secciones con campos (texto, lista o escala) y una instrucción por sección
-- [ ] Plantilla VGI cargada desde docs/ejemplos/VGI_Anamnesis.md (7 secciones)
-- [ ] Medicina interna y Emergencia provisorias (antecedentes, motivo de consulta, medicación habitual, enfermedad actual, examen, plan) hasta recibir las de la médica
-- [ ] "Nueva consulta" pide el tipo, preseleccionado con el último usado para ese paciente; la plantilla se elige al abrir, no al cerrar
-- [ ] El informe se genera por secciones con salida JSON y se revisa por secciones
-- [ ] Escalas con puntaje calculado por código, no por la IA: Lawton y Brody, Barthel, Pfeiffer, Yesavage, con sus rangos de interpretación
-- [ ] Editor de plantillas (parte 11) adaptado a secciones; las plantillas de texto existentes pasan a una sola sección
-- [ ] El PDF (parte 17) respeta las secciones
+- [x] Tipos iniciales: Geriatría (VGI), Seguimiento geriátrico, Medicina interna, Emergencia
+- [x] Plantilla estructurada: secciones con campos (texto, lista o escala) y una instrucción por sección
+- [x] Plantilla VGI cargada desde docs/ejemplos/VGI_Anamnesis.md (7 secciones)
+- [x] Medicina interna y Emergencia provisorias (antecedentes, motivo de consulta, medicación habitual, enfermedad actual, examen, plan) hasta recibir las de la médica. Seguimiento geriátrico, también provisoria
+- [x] "Nueva consulta" pide el tipo, preseleccionado con el último usado para ese paciente; la plantilla se elige al abrir, no al cerrar
+- [x] El informe se genera por secciones con salida JSON y se revisa por secciones
+- [x] Escalas con puntaje calculado por código, no por la IA: Lawton y Brody, Barthel, Pfeiffer, Yesavage, con sus rangos de interpretación
+- [x] Editor de plantillas (parte 11) adaptado a secciones; las plantillas de texto existentes pasan a una sola sección
+- [x] El PDF (parte 17) respeta las secciones
+- [ ] Probar en producción una consulta VGI real (esquema JSON con 7 secciones y escalas) dictada sin decir el tipo. Pendiente: necesita la cuenta de la médica y Gemini real
 
 Tests:
 - Con la IA simulada, una consulta VGI produce un informe con las 7 secciones

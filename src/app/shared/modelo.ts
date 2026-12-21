@@ -101,9 +101,9 @@ export interface InformeSeccion {
   campos: InformeCampo[];
 }
 
-// v1: texto; v2: secciones
+// v1 (y los importados): texto; v2: secciones
 export interface Informe {
-  texto: string;
+  texto?: string;
   secciones?: InformeSeccion[];
   plantillaId: string | null;
   plantillaNombre: string;
@@ -195,7 +195,8 @@ export interface Plantilla {
   nombre: string;
   tipoHistoria?: TipoHistoria | null;
   secciones?: Seccion[];
-  contenido: string;
+  // Solo en plantillas de la v1: se abren como una sección y al guardarlas pasan a secciones
+  contenido?: string;
   creado: Timestamp;
 }
 

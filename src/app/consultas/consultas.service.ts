@@ -16,21 +16,27 @@ import { ConsultaImportada } from '../importar-exportar/markdown';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { RegistroService } from '../registro/registro.service';
 import { enContexto } from '../shared/contexto';
-import { ConId, Consulta, Informe, MensajeConsulta, TipoConsulta } from '../shared/modelo';
+import { ConId, Consulta, InformeSeccion, MensajeConsulta, PlantillaCopia, TipoConsulta, TipoHistoria } from '../shared/modelo';
 import { Seudonimos } from '../shared/seudonimos';
 
-export type DatosInforme = Omit<Informe, 'confirmado'>;
+export interface DatosInforme {
+  secciones: InformeSeccion[];
+  plantillaId: string | null;
+  plantillaNombre: string;
+}
 
+// La plantilla se copia al abrir: editarla después no cambia una consulta en curso
 export interface DatosConsulta {
   fecha: Date;
   tipo: TipoConsulta;
+  tipoHistoria: TipoHistoria;
+  plantilla: PlantillaCopia;
   motivo: string;
 }
 
 // El texto clínico (motivo, notas, informe) se guarda seudonimizado y se lee con los datos reales del paciente (parte 23)
 function mostrarConsulta<T extends Consulta>(consulta: T, seudonimos: Seudonimos): T {
-  const informe = consulta.informe && { ...consulta.informe, texto: seudonimos.mostrar(consulta.informe.texto) };
-  return { ...consulta, motivo: seudonimos.mostrar(consulta.motivo), informe };
+  return { ...consulta, motivo: seudonimos.mostrar(consulta.motivo), informe: consulta.informe && seudonimos.mostrarTodo(consulta.informe) };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -85,7 +91,7 @@ export class ConsultasService {
   async cerrar(pacienteId: string, consultaId: string, informe: DatosInforme) {
     const seudonimos = await this.seudonimos(pacienteId);
     const ref = enContexto(this.injector, () => doc(this.consultasDe(pacienteId), consultaId));
-    const cierre = { estado: 'cerrada', cerrada: serverTimestamp(), informe: { ...informe, texto: seudonimos.ocultar(informe.texto), confirmado: serverTimestamp() } };
+    const cierre = { estado: 'cerrada', cerrada: serverTimestamp(), informe: { ...informe, secciones: seudonimos.ocultarTodo(informe.secciones), confirmado: serverTimestamp() } };
     await this.registro.guardar((lote) => lote.update(ref, cierre), 'cerrar', 'consulta', consultaId, pacienteId);
   }
 

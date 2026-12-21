@@ -42,7 +42,7 @@ describe('Ficha', () => {
     const items = [...elemento.querySelectorAll('.historia > li')];
     expect(items.map((li) => li.querySelector('summary strong')!.textContent)).toEqual(['18/12/2026 · Control', '10/12/2026 · Control', '02/12/2026 · Control']);
     expect(items[0].textContent).toContain('todavía sin informe');
-    expect(items[1].querySelector('.informe')!.textContent).toBe('Motivo: control\nIndicaciones: reposo');
+    expect(items[1].querySelector('app-vista-informe .texto')!.textContent!.trim()).toBe('Motivo: control\nIndicaciones: reposo');
     expect(items[2].querySelector('a')!.getAttribute('href')).toBe('/pacientes/pa/consultas/c1');
   });
 

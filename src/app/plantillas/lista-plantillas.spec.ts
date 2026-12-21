@@ -2,33 +2,25 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ListaPlantillas } from './lista-plantillas';
-import { PLANTILLA_POR_DEFECTO, PlantillasService } from './plantillas.service';
+import { PlantillasService } from './plantillas.service';
+import { DE_TIPO } from './tipos';
 
 describe('ListaPlantillas', () => {
-  function mostrar(predeterminada: string) {
+  it('muestra las de los tipos de historia y las propias, y marca la que se propone para cada tipo', () => {
+    const propia = { id: 'p1', nombre: 'VGI corta', tipoHistoria: 'Geriatría (VGI)', secciones: [] };
+    const porTipo = { ...Object.fromEntries(DE_TIPO.map((p) => [p.tipoHistoria, p.id])), 'Geriatría (VGI)': 'p1' };
     TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        {
-          provide: PlantillasService,
-          useValue: {
-            plantillas: () => of([PLANTILLA_POR_DEFECTO, { id: 'p1', nombre: 'Control', contenido: 'Motivo:' }]),
-            predeterminada: () => of(predeterminada),
-          },
-        },
-      ],
+      providers: [provideRouter([]), { provide: PlantillasService, useValue: { plantillas: () => of([...DE_TIPO, propia]), porTipo: () => of(porTipo) } }],
     });
     const fixture = TestBed.createComponent(ListaPlantillas);
     fixture.detectChanges();
-    return [...(fixture.nativeElement as HTMLElement).querySelectorAll('li a')].map((a) => [a.getAttribute('href'), a.textContent!.trim()]);
-  }
-
-  it('muestra la de por defecto y las propias, y marca la predeterminada', () => {
-    expect(mostrar('p1')).toEqual([
-      ['/plantillas/por-defecto', 'Plantilla por defecto'],
-      ['/plantillas/p1', 'ControlPredeterminada'],
+    const filas = [...(fixture.nativeElement as HTMLElement).querySelectorAll('li a')].map((a) => [a.getAttribute('href'), a.textContent!.trim()]);
+    expect(filas).toEqual([
+      ['/plantillas/tipo-vgi', 'VGI - Historia clínica geriátricaGeriatría (VGI)'],
+      ['/plantillas/tipo-seguimiento', 'Seguimiento geriátrico (provisoria)Seguimiento geriátrico · Se propone'],
+      ['/plantillas/tipo-medicina-interna', 'Medicina interna (provisoria)Medicina interna · Se propone'],
+      ['/plantillas/tipo-emergencia', 'Emergencia (provisoria)Emergencia · Se propone'],
+      ['/plantillas/p1', 'VGI cortaGeriatría (VGI) · Se propone'],
     ]);
-    TestBed.resetTestingModule();
-    expect(mostrar('por-defecto')[0][1]).toBe('Plantilla por defectoPredeterminada');
   });
 });

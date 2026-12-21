@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { firstValueFrom } from 'rxjs';
 import { PacientesService } from '../pacientes/pacientes.service';
-import { borrarCuentas, emuladores, entornoDePrueba, habilitar, hasta } from '../testing/emuladores';
+import { borrarCuentas, emuladores, entornoDePrueba, habilitar, hasta, informeDeTexto, nuevaConsulta } from '../testing/emuladores';
 import { ConsultasService } from './consultas.service';
 
 const { auth, providers, iniciarSesion } = emuladores('consultas-emu');
@@ -32,7 +32,7 @@ describe('ConsultasService contra los emuladores', () => {
 
   afterAll(() => env.cleanup());
 
-  const abrir = (fecha = new Date(2026, 11, 18, 10, 30)) => consultas.crear(pacienteId, { fecha, tipo: 'Control', motivo: 'Dolor lumbar' });
+  const abrir = (fecha = new Date(2026, 11, 18, 10, 30)) => consultas.crear(pacienteId, nuevaConsulta(fecha, 'Dolor lumbar'));
   const mensajes = (consultaId: string, cantidad: number) =>
     hasta(consultas.mensajes(pacienteId, consultaId), (l) => l.length === cantidad && l.every((m) => m.creado));
 
@@ -40,7 +40,7 @@ describe('ConsultasService contra los emuladores', () => {
     await abrir(new Date(2026, 10, 1));
     const id = await abrir(new Date(2026, 11, 18, 10, 30));
     const consulta = await firstValueFrom(consultas.consulta(pacienteId, id));
-    expect(consulta).toMatchObject({ tipo: 'Control', motivo: 'Dolor lumbar', estado: 'abierta', informe: null });
+    expect(consulta).toMatchObject({ tipo: 'Control', tipoHistoria: 'Medicina interna', plantilla: { id: 'tipo-medicina-interna' }, motivo: 'Dolor lumbar', estado: 'abierta', informe: null });
     expect(consulta!.fecha.toDate()).toEqual(new Date(2026, 11, 18, 10, 30));
     const lista = await hasta(consultas.consultas(pacienteId), (l) => l.length === 2);
     expect(lista[0].id).toBe(id);
@@ -48,13 +48,13 @@ describe('ConsultasService contra los emuladores', () => {
 
   it('la historia de un paciente no incluye consultas de otro, y trae los informes', async () => {
     const otroId = await TestBed.inject(PacientesService).crear({ nombre: 'Luis Gómez', documento: '2', fechaNacimiento: null, telefono: null, email: null, direccion: null });
-    await consultas.crear(otroId, { fecha: new Date(2026, 11, 1), tipo: 'Urgencia', motivo: 'Fiebre' });
+    await consultas.crear(otroId, nuevaConsulta(new Date(2026, 11, 1), 'Fiebre', 'Urgencia'));
     const id = await abrir(new Date(2026, 11, 10));
-    await consultas.cerrar(pacienteId, id, { texto: 'Motivo: dolor lumbar', plantillaId: null, plantillaNombre: 'Plantilla por defecto' });
+    await consultas.cerrar(pacienteId, id, informeDeTexto('Motivo: dolor lumbar'));
     await abrir(new Date(2026, 11, 18));
 
     const historia = await hasta(consultas.consultas(pacienteId), (l) => l.length === 2 && !!l[1].informe?.confirmado);
-    expect(historia.map((c) => [c.fecha.toDate().getDate(), c.motivo, c.informe?.texto ?? null])).toEqual([
+    expect(historia.map((c) => [c.fecha.toDate().getDate(), c.motivo, c.informe?.secciones?.[0].campos[0].valor ?? null])).toEqual([
       [18, 'Dolor lumbar', null],
       [10, 'Dolor lumbar', 'Motivo: dolor lumbar'],
     ]);
@@ -80,19 +80,19 @@ describe('ConsultasService contra los emuladores', () => {
 
   it('cerrar guarda el informe confirmado y la consulta queda cerrada', async () => {
     const id = await abrir();
-    await consultas.cerrar(pacienteId, id, { texto: 'Motivo: dolor lumbar', plantillaId: null, plantillaNombre: 'Plantilla por defecto' });
+    await consultas.cerrar(pacienteId, id, informeDeTexto('Motivo: dolor lumbar'));
     const cerrada = await hasta(consultas.consulta(pacienteId, id), (c) => !!c?.informe?.confirmado);
-    expect(cerrada).toMatchObject({ estado: 'cerrada', informe: { texto: 'Motivo: dolor lumbar', plantillaId: null, plantillaNombre: 'Plantilla por defecto' } });
+    expect(cerrada).toMatchObject({ estado: 'cerrada', informe: informeDeTexto('Motivo: dolor lumbar') });
     expect(cerrada!.cerrada).not.toBeNull();
     await expect(
-      consultas.cerrar(pacienteId, id, { texto: 'Otro informe', plantillaId: null, plantillaNombre: 'Plantilla por defecto' }),
+      consultas.cerrar(pacienteId, id, informeDeTexto('Otro informe')),
     ).rejects.toMatchObject({ code: 'permission-denied' });
   });
 
   it('cerrada, no acepta mensajes nuevos y sí notas posteriores', async () => {
     const id = await abrir();
     await consultas.enviarMensaje(pacienteId, id, 'Nota de la consulta', false);
-    await consultas.cerrar(pacienteId, id, { texto: 'Informe', plantillaId: null, plantillaNombre: 'Plantilla por defecto' });
+    await consultas.cerrar(pacienteId, id, informeDeTexto('Informe'));
 
     const cerrada = await hasta(consultas.consulta(pacienteId, id), (c) => !!c?.cerrada);
     expect(cerrada!.estado).toBe('cerrada');

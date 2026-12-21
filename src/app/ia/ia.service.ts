@@ -1,5 +1,5 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
-import { AI, AIError, Content, GenerateContentRequest, GenerativeModel, getGenerativeModel, Schema } from '@angular/fire/ai';
+import { AI, AIError, Content, GenerateContentRequest, GenerativeModel, getGenerativeModel, ObjectSchema, Schema } from '@angular/fire/ai';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Seudonimos } from '../shared/seudonimos';
@@ -55,6 +55,15 @@ export class IaService {
 
   async preguntar(texto: string, seudonimos: Seudonimos) {
     return seudonimos.mostrar((await this.llamar(seudonimos.ocultar(texto))).text());
+  }
+
+  // Respuesta en JSON con el esquema dado (por ejemplo, un informe por secciones). Los textos vuelven con los datos reales
+  async extraer<T>(texto: string, esquema: ObjectSchema, seudonimos: Seudonimos): Promise<T> {
+    const respuesta = await this.llamar({
+      contents: [{ role: 'user', parts: [{ type: 'text', text: seudonimos.ocultar(texto) }] }],
+      generationConfig: { responseMimeType: 'application/json', responseSchema: esquema },
+    });
+    return seudonimos.mostrarTodo(JSON.parse(respuesta.text()) as T);
   }
 
   // El audio va en línea dentro de la llamada y no se guarda en ningún lado. La IA escribe [NOMBRE] en lugar de los

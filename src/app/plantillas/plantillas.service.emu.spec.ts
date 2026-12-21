@@ -1,15 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, getDoc } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { Seccion } from '../shared/modelo';
 import { borrarCuentas, emuladores, entornoDePrueba, habilitar, hasta } from '../testing/emuladores';
-import { PLANTILLA_POR_DEFECTO, PlantillasService } from './plantillas.service';
+import { PlantillasService } from './plantillas.service';
+import { DE_TIPO, PLANTILLAS_DE_TIPO } from './tipos';
 
 const { auth, providers, iniciarSesion } = emuladores('plantillas-emu');
 
 describe('PlantillasService contra los emuladores', () => {
   let env: RulesTestEnvironment;
   let plantillas: PlantillasService;
+  const secciones: Seccion[] = [{ titulo: 'Motivo', instruccion: 'Por qué consulta', campos: [{ nombre: 'ABVD', tipo: 'escala', escala: 'barthel' }] }];
 
   beforeAll(async () => {
     env = await entornoDePrueba();
@@ -30,44 +33,58 @@ describe('PlantillasService contra los emuladores', () => {
 
   afterAll(() => env.cleanup());
 
-  const nombres = (cantidad: number) => hasta(plantillas.plantillas(), (l) => l.length === cantidad);
+  const lista = (cantidad: number) => hasta(plantillas.plantillas(), (l) => l.length === cantidad);
 
-  it('la plantilla por defecto siempre está disponible, primera de la lista', async () => {
-    expect(await nombres(1)).toEqual([PLANTILLA_POR_DEFECTO]);
-    await plantillas.crear({ nombre: 'Control pediátrico', contenido: 'Peso:\nTalla:' });
-    expect((await nombres(2)).map((p) => p.nombre)).toEqual(['Plantilla por defecto', 'Control pediátrico']);
+  it('las de los tipos de historia siempre están, primeras de la lista', async () => {
+    expect(await lista(4)).toEqual(DE_TIPO);
+    await plantillas.crear({ nombre: 'Control pediátrico', tipoHistoria: null, secciones });
+    expect((await lista(5)).map((p) => p.nombre).at(-1)).toBe('Control pediátrico');
   });
 
-  it('crea, edita y borra una plantilla propia', async () => {
-    const id = await plantillas.crear({ nombre: 'Control', contenido: 'Motivo:' });
-    expect((await nombres(2))[1]).toMatchObject({ id, nombre: 'Control', contenido: 'Motivo:' });
+  it('crea, edita y borra una plantilla propia por secciones', async () => {
+    const id = await plantillas.crear({ nombre: 'Control', tipoHistoria: 'Medicina interna', secciones });
+    expect((await lista(5))[4]).toEqual({ id, nombre: 'Control', tipoHistoria: 'Medicina interna', secciones });
 
-    await plantillas.actualizar(id, { nombre: 'Control anual', contenido: 'Motivo:\nPlan:' });
-    expect(await hasta(plantillas.plantilla(id), (p) => p?.nombre === 'Control anual')).toMatchObject({ contenido: 'Motivo:\nPlan:' });
+    await plantillas.actualizar(id, { nombre: 'Control anual', tipoHistoria: null, secciones: [] });
+    expect(await hasta(plantillas.plantilla(id), (p) => p?.nombre === 'Control anual')).toMatchObject({ tipoHistoria: null, secciones: [] });
 
     await plantillas.borrar(id);
-    expect(await nombres(1)).toEqual([PLANTILLA_POR_DEFECTO]);
+    expect(await lista(4)).toEqual(DE_TIPO);
+  });
+
+  it('una plantilla de texto de la v1 se abre como una sección y al guardarla pasa a secciones', async () => {
+    let id = '';
+    await env.withSecurityRulesDisabled(async (c) => {
+      id = (await addDoc(collection(c.firestore(), 'plantillas'), { ownerId: auth.currentUser!.uid, nombre: 'Vieja', contenido: 'Peso:\nTalla:', creado: serverTimestamp() })).id;
+    });
+    expect(await hasta(plantillas.plantilla(id), (p) => !!p)).toEqual({ id, nombre: 'Vieja', tipoHistoria: null, secciones: [{ titulo: 'Informe', instruccion: 'Peso:\nTalla:', campos: [] }] });
+
+    await plantillas.actualizar(id, { nombre: 'Vieja', tipoHistoria: null, secciones });
+    await env.withSecurityRulesDisabled(async (c) => {
+      const guardada = (await getDoc(doc(c.firestore(), 'plantillas', id))).data()!;
+      expect(guardada['contenido']).toBeUndefined();
+      expect(guardada['secciones']).toEqual(secciones);
+    });
   });
 
   it('otra médica no ve las plantillas ajenas', async () => {
-    await plantillas.crear({ nombre: 'Mía', contenido: 'Motivo:' });
+    await plantillas.crear({ nombre: 'Mía', tipoHistoria: null, secciones });
     await auth.signOut();
     await iniciarSesion('otra@glosar.test');
-    expect(await nombres(1)).toEqual([PLANTILLA_POR_DEFECTO]);
+    expect(await lista(4)).toEqual(DE_TIPO);
   });
 
-  it('elige la predeterminada; la de por defecto se guarda como null', async () => {
-    expect(await hasta(plantillas.predeterminada(), () => true)).toBe(PLANTILLA_POR_DEFECTO.id);
-    const id = await plantillas.crear({ nombre: 'Control', contenido: 'Motivo:' });
+  it('elige la plantilla que se propone para un tipo; sin elegir, la del código', async () => {
+    const vgi = PLANTILLAS_DE_TIPO['Geriatría (VGI)'].id;
+    expect((await hasta(plantillas.porTipo(), () => true))['Geriatría (VGI)']).toBe(vgi);
+    const id = await plantillas.crear({ nombre: 'VGI corta', tipoHistoria: 'Geriatría (VGI)', secciones });
 
-    await plantillas.elegirPredeterminada(id);
-    expect(await hasta(plantillas.predeterminada(), (p) => p === id)).toBe(id);
-
-    await plantillas.elegirPredeterminada(PLANTILLA_POR_DEFECTO.id);
-    expect(await hasta(plantillas.predeterminada(), (p) => p === PLANTILLA_POR_DEFECTO.id)).toBe(PLANTILLA_POR_DEFECTO.id);
-    await env.withSecurityRulesDisabled(async (contexto) => {
-      const medico = await getDoc(doc(contexto.firestore(), 'medicos', 'medica@glosar.test'));
-      expect(medico.data()?.['plantillaPredeterminadaId']).toBeNull();
+    await plantillas.elegirParaTipo('Geriatría (VGI)', id);
+    const porTipo = await hasta(plantillas.porTipo(), (p) => p['Geriatría (VGI)'] === id);
+    expect(porTipo['Medicina interna']).toBe(PLANTILLAS_DE_TIPO['Medicina interna'].id);
+    await env.withSecurityRulesDisabled(async (c) => {
+      const medico = await getDoc(doc(c.firestore(), 'medicos', 'medica@glosar.test'));
+      expect(medico.data()?.['plantillasPorTipo']).toEqual({ 'Geriatría (VGI)': id });
     });
   });
 });

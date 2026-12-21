@@ -4,18 +4,26 @@ import { Timestamp } from 'firebase/firestore';
 import { of } from 'rxjs';
 import { ErrorIa, IaService, MENSAJE_AGOTADO } from '../ia/ia.service';
 import { PacientesService } from '../pacientes/pacientes.service';
-import { PLANTILLA_POR_DEFECTO, PlantillasService } from '../plantillas/plantillas.service';
+import { PLANTILLAS_DE_TIPO } from '../plantillas/tipos';
+import { PlantillaCopia } from '../shared/modelo';
 import { seudonimosDe } from '../shared/seudonimos';
 import { CerrarConsulta } from './cerrar-consulta';
 import { ConsultasService } from './consultas.service';
 
 describe('CerrarConsulta', () => {
   const fecha = Timestamp.fromDate(new Date(2026, 11, 18, 10, 30));
-  const consulta = { fecha, tipo: 'Control', motivo: 'Dolor lumbar', estado: 'abierta' };
+  const plantilla: PlantillaCopia = {
+    id: 'p1',
+    nombre: 'Control pediátrico',
+    secciones: [
+      { titulo: 'Crecimiento', instruccion: 'Peso y talla', campos: [{ nombre: 'Peso', tipo: 'texto' }, { nombre: 'Talla', tipo: 'texto' }] },
+      { titulo: 'Plan', instruccion: 'Indicaciones', campos: [] },
+    ],
+  };
+  const consulta = { fecha, tipo: 'Control', tipoHistoria: 'Medicina interna', plantilla, motivo: 'Dolor lumbar', estado: 'abierta' };
   const mensajes = [{ autor: 'medica', origen: 'voz', texto: 'Dolor desde hace tres días', posterior: false, creado: fecha }];
-  const propia = { id: 'p1', nombre: 'Control pediátrico', contenido: 'Peso:\nTalla:' };
   const consultas = { consulta: vi.fn(), mensajes: () => of(mensajes), cerrar: vi.fn() };
-  const ia = { preguntar: vi.fn() };
+  const ia = { extraer: vi.fn() };
 
   async function abrir(generar?: string) {
     TestBed.configureTestingModule({
@@ -24,7 +32,6 @@ describe('CerrarConsulta', () => {
         { provide: ConsultasService, useValue: consultas },
         { provide: IaService, useValue: ia },
         { provide: PacientesService, useValue: { seudonimos: () => of(seudonimosDe({ nombre: 'Ana Pérez', documento: '1.234.567-8', telefono: null, email: null, direccion: null })) } },
-        { provide: PlantillasService, useValue: { plantillas: () => of([PLANTILLA_POR_DEFECTO, propia]), predeterminada: () => of('p1') } },
       ],
     });
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
@@ -39,75 +46,99 @@ describe('CerrarConsulta', () => {
       boton(texto).click();
       await fixture.whenStable();
     };
-    return { fixture, elemento, boton, tocar, navegar };
+    const textos = () => [...elemento.querySelectorAll('textarea')].map((t) => t.value);
+    return { fixture, elemento, boton, tocar, navegar, textos };
   }
 
   beforeEach(() => {
     consultas.consulta.mockReset().mockReturnValue(of(consulta));
     consultas.cerrar.mockReset().mockResolvedValue(undefined);
-    ia.preguntar.mockReset().mockResolvedValue('Peso: 20 kg\nTalla: Sin datos');
+    ia.extraer.mockReset().mockResolvedValue({ s0: { c0: '20 kg' }, s1: { c0: 'Control en un mes' } });
   });
 
-  it('propone la plantilla predeterminada y no guarda nada hasta confirmar', async () => {
-    const { elemento, tocar } = await abrir();
-    expect(elemento.querySelector('select')!.value).toBe('p1');
+  it('usa la plantilla copiada al abrir la consulta y no guarda nada hasta confirmar', async () => {
+    const { elemento, tocar, textos } = await abrir();
+    expect(elemento.textContent).toContain('Plantilla: Control pediátrico');
     expect(elemento.querySelector('textarea')).toBeNull();
 
     await tocar('Generar informe');
-    const pedido = ia.preguntar.mock.calls[0][0] as string;
-    expect(pedido).toContain('Peso:\nTalla:');
+    const [pedido, esquema, seudonimos] = ia.extraer.mock.calls[0];
+    expect(pedido).toContain('s0: Crecimiento. Buscá: Peso y talla.');
     expect(pedido).toContain('Dolor desde hace tres días');
+    expect(Object.keys(esquema.properties)).toEqual(['s0', 's1', 'otros']);
     // La IA recibe los seudónimos del paciente: el servicio de IA los aplica antes de mandar el pedido
-    expect(ia.preguntar.mock.calls[0][1].ocultar('Ana Pérez')).toBe('[PACIENTE]');
-    expect(elemento.querySelector('textarea')!.value).toBe('Peso: 20 kg\nTalla: Sin datos');
+    expect(seudonimos.ocultar('Ana Pérez')).toBe('[PACIENTE]');
+    expect(textos()).toEqual(['20 kg', '', 'Control en un mes']);
     expect(consultas.cerrar).not.toHaveBeenCalled();
   });
 
-  it('guarda el informe corregido por la médica al confirmar y vuelve a la consulta', async () => {
+  it('guarda el informe por secciones, corregido por la médica, y vuelve a la consulta', async () => {
     const { fixture, elemento, tocar, navegar } = await abrir();
     await tocar('Generar informe');
-    const textarea = elemento.querySelector('textarea')!;
-    textarea.value = 'Peso: 21 kg\nTalla: Sin datos';
-    textarea.dispatchEvent(new Event('input'));
+    const talla = elemento.querySelectorAll('textarea')[1];
+    talla.value = ' 110 cm ';
+    talla.dispatchEvent(new Event('input'));
     await fixture.whenStable();
 
     await tocar('Confirmar y cerrar');
-    expect(consultas.cerrar).toHaveBeenCalledWith('pa', 'co', { texto: 'Peso: 21 kg\nTalla: Sin datos', plantillaId: 'p1', plantillaNombre: 'Control pediátrico' });
+    expect(consultas.cerrar).toHaveBeenCalledWith('pa', 'co', {
+      secciones: [
+        { titulo: 'Crecimiento', campos: [{ nombre: 'Peso', tipo: 'texto', valor: '20 kg' }, { nombre: 'Talla', tipo: 'texto', valor: '110 cm' }] },
+        { titulo: 'Plan', campos: [{ nombre: 'Plan', tipo: 'texto', valor: 'Control en un mes' }] },
+      ],
+      plantillaId: 'p1',
+      plantillaNombre: 'Control pediátrico',
+    });
     expect(navegar).toHaveBeenCalledWith(['/pacientes', 'pa', 'consultas', 'co']);
   });
 
-  it('con la plantilla por defecto guarda plantillaId en null', async () => {
+  it('una escala se revisa ítem por ítem y el puntaje lo calcula la app', async () => {
+    const vgi = PLANTILLAS_DE_TIPO['Geriatría (VGI)'];
+    consultas.consulta.mockReturnValue(of({ ...consulta, plantilla: vgi }));
+    ia.extraer.mockResolvedValue({ s3: { c2: [10, 5, 10, 5, 10, 10, 10, 15, 15, 10], puntaje: 40 } });
     const { fixture, elemento, tocar } = await abrir();
-    const select = elemento.querySelector('select')!;
-    select.value = PLANTILLA_POR_DEFECTO.id;
-    select.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
     await tocar('Generar informe');
-    expect(ia.preguntar.mock.calls[0][0]).toContain(PLANTILLA_POR_DEFECTO.contenido);
-    await tocar('Confirmar y cerrar');
-    expect(consultas.cerrar.mock.calls[0][2]).toMatchObject({ plantillaId: null, plantillaNombre: 'Plantilla por defecto' });
+    expect(elemento.querySelectorAll('fieldset')).toHaveLength(7);
+    const barthel = [...elemento.querySelectorAll('summary')].find((s) => s.textContent!.includes('ABVD'))!;
+    expect(barthel.textContent).toContain('Barthel: 100 de 100, independiente');
+
+    const escalones = barthel.parentElement!.querySelectorAll('select')[9];
+    escalones.value = '0';
+    escalones.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(barthel.textContent).toContain('Barthel: 90 de 100, dependencia leve');
   });
 
   it('desde el cierre por voz genera el informe sin tocar nada', async () => {
-    const { elemento } = await abrir('1');
-    expect(ia.preguntar).toHaveBeenCalledOnce();
-    expect(elemento.querySelector('textarea')!.value).toBe('Peso: 20 kg\nTalla: Sin datos');
+    const { textos } = await abrir('1');
+    expect(ia.extraer).toHaveBeenCalledOnce();
+    expect(textos()[0]).toBe('20 kg');
     expect(consultas.cerrar).not.toHaveBeenCalled();
   });
 
-  it('si la IA falla muestra el mensaje y no cierra', async () => {
-    ia.preguntar.mockRejectedValue(new ErrorIa(MENSAJE_AGOTADO));
-    const { elemento, tocar } = await abrir();
+  it('si la IA falla muestra el mensaje, no cierra y deja completarlo a mano', async () => {
+    ia.extraer.mockRejectedValue(new ErrorIa(MENSAJE_AGOTADO));
+    const { elemento, tocar, textos } = await abrir();
     await tocar('Generar informe');
     expect(elemento.querySelector('[role=alert]')!.textContent).toContain(MENSAJE_AGOTADO);
     expect(elemento.querySelector('textarea')).toBeNull();
+    await tocar('Completar sin la IA');
+    expect(textos()).toEqual(['', '', '']);
+    const confirmar = [...elemento.querySelectorAll('button')].find((b) => b.textContent!.includes('Confirmar y cerrar'))!;
+    expect(confirmar.disabled).toBe(true);
     expect(consultas.cerrar).not.toHaveBeenCalled();
+  });
+
+  it('una consulta de la v1, sin plantilla, se cierra con la de Medicina interna', async () => {
+    consultas.consulta.mockReturnValue(of({ fecha, tipo: 'Control', motivo: 'Dolor lumbar', estado: 'abierta' }));
+    const { elemento } = await abrir();
+    expect(elemento.textContent).toContain('Plantilla: Medicina interna (provisoria)');
   });
 
   it('una consulta ya cerrada no se vuelve a cerrar', async () => {
     consultas.consulta.mockReturnValue(of({ ...consulta, estado: 'cerrada' }));
     const { elemento } = await abrir('1');
     expect(elemento.textContent).toContain('Esta consulta ya está cerrada.');
-    expect(ia.preguntar).not.toHaveBeenCalled();
+    expect(ia.extraer).not.toHaveBeenCalled();
   });
 });

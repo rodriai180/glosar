@@ -9,6 +9,9 @@ import { connectFirestoreEmulator, doc, getFirestore, setDoc } from 'firebase/fi
 import { filter, firstValueFrom, Observable } from 'rxjs';
 import { nuevaClave } from '../cifrado/cifrado';
 import { ClaveService } from '../cifrado/clave.service';
+import { DatosConsulta, DatosInforme } from '../consultas/consultas.service';
+import { PLANTILLAS_DE_TIPO } from '../plantillas/tipos';
+import { TipoConsulta } from '../shared/modelo';
 
 export const projectId = 'demo-glosar';
 
@@ -61,4 +64,16 @@ export function borrarCuentas() {
 // Primer valor que cumple la condición (los listeners de Firestore emiten varias veces)
 export function hasta<T>(observable: Observable<T>, condicion: (valor: T) => boolean) {
   return firstValueFrom(observable.pipe(filter(condicion)));
+}
+
+// Datos de una consulta nueva con la plantilla de Medicina interna (como la abre "Nueva consulta")
+export function nuevaConsulta(fecha: Date, motivo: string, tipo: TipoConsulta = 'Control'): DatosConsulta {
+  const { id, nombre, secciones } = PLANTILLAS_DE_TIPO['Medicina interna'];
+  return { fecha, tipo, tipoHistoria: 'Medicina interna', plantilla: { id, nombre, secciones }, motivo };
+}
+
+// Un informe por secciones con una sola sección de texto
+export function informeDeTexto(texto: string): DatosInforme {
+  const plantilla = PLANTILLAS_DE_TIPO['Medicina interna'];
+  return { secciones: [{ titulo: 'Plan', campos: [{ nombre: 'Plan', tipo: 'texto', valor: texto }] }], plantillaId: plantilla.id, plantillaNombre: plantilla.nombre };
 }

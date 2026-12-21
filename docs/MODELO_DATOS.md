@@ -207,7 +207,7 @@ Preguntas o tareas para la próxima consulta, creadas por la médica o por la IA
 
 ### plantillas/{plantillaId}
 
-Plantillas propias. Las plantillas de los tipos de historia viven en el código y no se guardan en Firestore. VGI sale de docs/ejemplos/VGI_Anamnesis.md; Seguimiento geriátrico, Medicina interna y Emergencia son provisorias.
+Plantillas propias. Las plantillas de los tipos de historia viven en el código (src/app/plantillas/tipos.ts, ids `tipo-vgi`, `tipo-seguimiento`, `tipo-medicina-interna`, `tipo-emergencia`) y no se guardan en Firestore; esos ids pueden aparecer en `plantillasPorTipo`, en `PlantillaCopia.id` y en `Informe.plantillaId`. VGI sale de docs/ejemplos/VGI_Anamnesis.md; Seguimiento geriátrico, Medicina interna y Emergencia son provisorias.
 
 | Campo | Tipo | Notas | Parte |
 | --- | --- | --- | --- |

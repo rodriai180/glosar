@@ -6,10 +6,11 @@ import { AsistenteService } from '../asistente/asistente.service';
 import { GoogleCalendarService } from '../calendario/google-calendar.service';
 import { ConsultasService } from '../consultas/consultas.service';
 import { pedidoDeInforme } from '../consultas/informe';
+import { esquemaDeInforme, informeDesdeRespuesta } from '../consultas/secciones';
 import { pedidoDePregunta, pedidoDeResumen } from '../pacientes/historia';
 import { HistoriaService } from '../pacientes/historia.service';
 import { PacientesService } from '../pacientes/pacientes.service';
-import { borrarCuentas, emuladores, entornoDePrueba, habilitar, hasta } from '../testing/emuladores';
+import { borrarCuentas, emuladores, entornoDePrueba, habilitar, hasta, nuevaConsulta } from '../testing/emuladores';
 import { IaService, MODELO_IA } from './ia.service';
 import { UsoIaService } from './uso-ia.service';
 
@@ -65,7 +66,7 @@ describe('Seudonimización contra los emuladores', () => {
 
     // Chat general, consulta y notas escritas con los datos del paciente
     await pacientes.enviarMensaje(pacienteId, 'José es alérgico a la penicilina. CI 12345678-9, tel 099123456.');
-    const consultaId = await consultas.crear(pacienteId, { fecha: new Date(2026, 11, 21, 10), tipo: 'Control', motivo: 'Control de Rodríguez' });
+    const consultaId = await consultas.crear(pacienteId, nuevaConsulta(new Date(2026, 11, 21, 10), 'Control de Rodríguez'));
     await consultas.enviarMensaje(pacienteId, consultaId, 'Rodríguez refiere dos caídas en el mes.', false);
 
     // Nota de voz: la IA escribió el nombre igual; se guarda seudonimizado
@@ -76,10 +77,12 @@ describe('Seudonimización contra los emuladores', () => {
     // Informe: la respuesta vuelve con el nombre real para revisarla, y al confirmar se guarda con el marcador
     const consulta = await hasta(consultas.consulta(pacienteId, consultaId), (c) => !!c);
     const notas = await hasta(consultas.mensajes(pacienteId, consultaId), (l) => l.length === 2 && l.every((m) => m.creado));
-    generateContent.mockResolvedValueOnce(texto('Motivo de consulta: control de [PACIENTE]. Enfermedad actual: caídas y mareos.'));
-    const informe = await ia.preguntar(pedidoDeInforme(consulta!, notas, 'Motivo de consulta:\nEnfermedad actual:'), seudonimos);
-    expect(informe).toBe('Motivo de consulta: control de José María Rodríguez. Enfermedad actual: caídas y mareos.');
-    await consultas.cerrar(pacienteId, consultaId, { texto: informe, plantillaId: null, plantillaNombre: 'Plantilla por defecto' });
+    const { secciones } = consulta!.plantilla!;
+    generateContent.mockResolvedValueOnce(texto('{"s1":{"c0":"Control de [PACIENTE]."},"s3":{"c0":"Caídas y mareos."}}'));
+    const respuesta = await ia.extraer<Record<string, unknown>>(pedidoDeInforme(consulta!, notas, secciones), esquemaDeInforme(secciones), seudonimos);
+    const informe = informeDesdeRespuesta(secciones, respuesta);
+    expect(informe[1].campos[0].valor).toBe('Control de José María Rodríguez.');
+    await consultas.cerrar(pacienteId, consultaId, { secciones: informe, plantillaId: consulta!.plantilla!.id, plantillaNombre: consulta!.plantilla!.nombre });
 
     // Resumen y pregunta sobre la historia
     const historia = await TestBed.inject(HistoriaService).historia(pacienteId);
@@ -119,7 +122,7 @@ describe('Seudonimización contra los emuladores', () => {
     });
     const enFirestore = JSON.stringify(guardado);
     expect(enFirestore).not.toMatch(IDENTIFICADORES);
-    for (const esperado of ['[PACIENTE_1] es alérgico', 'CI [DOCUMENTO], tel [TELEFONO]', 'Control de [PACIENTE_3]', '[PACIENTE_1] refiere mareos', 'control de [PACIENTE].']) {
+    for (const esperado of ['[PACIENTE_1] es alérgico', 'CI [DOCUMENTO], tel [TELEFONO]', 'Control de [PACIENTE_3]', '[PACIENTE_1] refiere mareos', 'Control de [PACIENTE].']) {
       expect(enFirestore).toContain(esperado);
     }
 
@@ -128,6 +131,6 @@ describe('Seudonimización contra los emuladores', () => {
     expect(mensajes[0].texto).toBe('José es alérgico a la penicilina. CI 12.345.678-9, tel 099 123 456.');
     const cerrada = await hasta(consultas.consulta(pacienteId, consultaId), (c) => c?.estado === 'cerrada');
     expect(cerrada!.motivo).toBe('Control de Rodríguez');
-    expect(cerrada!.informe!.texto).toContain('control de José María Rodríguez.');
+    expect(cerrada!.informe!.secciones![1].campos[0].valor).toBe('Control de José María Rodríguez.');
   });
 });

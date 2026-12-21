@@ -7,11 +7,12 @@ import { RegistroService } from '../registro/registro.service';
 import { Chat } from '../shared/chat';
 import { NotaDeVoz } from '../voz/nota-de-voz';
 import { ConsultasService } from './consultas.service';
+import { VistaInforme } from './vista-informe';
 
 // Chat de una consulta. Abierta: mensajes y cierre. Cerrada: el informe y solo notas posteriores.
 @Component({
   selector: 'app-consulta',
-  imports: [Chat, DatePipe, NotaDeVoz, RouterLink],
+  imports: [Chat, DatePipe, NotaDeVoz, RouterLink, VistaInforme],
   template: `
     <main class="pagina">
       <a [routerLink]="['/pacientes', pacienteId()]">Volver al paciente</a>
@@ -22,7 +23,7 @@ import { ConsultasService } from './consultas.service';
             <a class="boton-secundario" routerLink="cerrar">Cerrar consulta</a>
           }
         </div>
-        <p class="secundario">{{ c.motivo }}</p>
+        <p class="secundario">{{ c.tipoHistoria ? c.tipoHistoria + ' · ' : '' }}{{ c.motivo }}</p>
         @if (cerrada()) {
           <p class="secundario" role="status">
             Consulta cerrada el {{ c.cerrada?.toDate() | date: 'dd/MM/yyyy HH:mm' }}. Solo se pueden agregar notas posteriores.
@@ -30,8 +31,7 @@ import { ConsultasService } from './consultas.service';
           @if (c.informe; as informe) {
             <section class="informe">
               <h2>Informe</h2>
-              <p class="secundario">{{ informe.plantillaNombre }}</p>
-              <p class="texto">{{ informe.texto }}</p>
+              <app-vista-informe [informe]="informe" />
             </section>
           }
         }
@@ -54,9 +54,6 @@ import { ConsultasService } from './consultas.service';
       background: var(--color-surface);
       border: 1px solid var(--color-border);
       border-radius: 0.75rem;
-    }
-    .texto {
-      white-space: pre-wrap;
     }
   `,
 })

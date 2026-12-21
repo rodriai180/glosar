@@ -4,7 +4,7 @@ import { ConsultasService } from '../consultas/consultas.service';
 import { ImportarService } from '../importar-exportar/importar.service';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { PlantillasService } from '../plantillas/plantillas.service';
-import { borrarCuentas, emuladores, entornoDePrueba, habilitar, hasta } from '../testing/emuladores';
+import { borrarCuentas, emuladores, entornoDePrueba, habilitar, hasta, informeDeTexto, nuevaConsulta } from '../testing/emuladores';
 import { RegistroService } from './registro.service';
 
 const { auth, providers, iniciarSesion } = emuladores('registro-emu');
@@ -47,12 +47,12 @@ describe('Registro de accesos contra los emuladores', () => {
 
     const pacienteId = await pacientes.crear({ nombre: 'Ana Pérez', documento: '1', fechaNacimiento: null, telefono: null, email: null, direccion: null });
     await pacientes.enviarMensaje(pacienteId, 'Alérgica a la penicilina');
-    const consultaId = await consultas.crear(pacienteId, { fecha: new Date(), tipo: 'Control', motivo: 'Dolor' });
+    const consultaId = await consultas.crear(pacienteId, nuevaConsulta(new Date(), 'Dolor'));
     await consultas.enviarMensaje(pacienteId, consultaId, 'Dolor de una semana', false);
-    await consultas.cerrar(pacienteId, consultaId, { texto: 'Informe', plantillaId: null, plantillaNombre: 'Plantilla por defecto' });
-    const plantillaId = await plantillas.crear({ nombre: 'Propia', contenido: 'Peso:' });
-    await plantillas.actualizar(plantillaId, { nombre: 'Propia', contenido: 'Peso:\nTalla:' });
-    await plantillas.elegirPredeterminada(plantillaId);
+    await consultas.cerrar(pacienteId, consultaId, informeDeTexto('Informe'));
+    const plantillaId = await plantillas.crear({ nombre: 'Propia', tipoHistoria: 'Emergencia', secciones: [] });
+    await plantillas.actualizar(plantillaId, { nombre: 'Propia', tipoHistoria: 'Emergencia', secciones: [{ titulo: 'Plan', instruccion: '', campos: [] }] });
+    await plantillas.elegirParaTipo('Emergencia', plantillaId);
     await plantillas.borrar(plantillaId);
     const importado = await TestBed.inject(ImportarService).importar(
       { nombre: '', documento: '', antecedentes: '', consultas: [{ fecha: new Date(2025, 0, 1), motivo: 'Control', texto: 'Bien' }] },
@@ -88,8 +88,8 @@ describe('Registro de accesos contra los emuladores', () => {
     const consultas = TestBed.inject(ConsultasService);
     const registro = TestBed.inject(RegistroService);
     const pacienteId = await pacientes.crear({ nombre: 'Ana Pérez', documento: '1', fechaNacimiento: null, telefono: null, email: null, direccion: null });
-    const consultaId = await consultas.crear(pacienteId, { fecha: new Date(), tipo: 'Control', motivo: 'Dolor' });
-    await consultas.cerrar(pacienteId, consultaId, { texto: 'Informe', plantillaId: null, plantillaNombre: 'Plantilla por defecto' });
+    const consultaId = await consultas.crear(pacienteId, nuevaConsulta(new Date(), 'Dolor'));
+    await consultas.cerrar(pacienteId, consultaId, informeDeTexto('Informe'));
 
     // En una consulta cerrada solo se aceptan notas posteriores
     await expect(consultas.enviarMensaje(pacienteId, consultaId, 'Cambio del día', false)).rejects.toThrow();

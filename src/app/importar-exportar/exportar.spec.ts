@@ -43,6 +43,21 @@ describe('bloquesDelPaciente', () => {
     expect(texto).toContain('Motivo: primera vez');
   });
 
+  it('un informe por secciones va con una sección por bloque y el resultado de las escalas', async () => {
+    const porSecciones = consulta(10, 'x');
+    porSecciones.consulta.informe = {
+      secciones: [
+        { titulo: 'Motivo de consulta', campos: [{ nombre: 'Motivo de consulta', tipo: 'texto', valor: 'Caídas' }] },
+        { titulo: 'Valoración funcional', campos: [{ nombre: 'ABVD', tipo: 'escala', escala: 'barthel', valor: [10, 5, 10, 5, 10, 10, 10, 15, 15, 10] }] },
+      ],
+      plantillaId: 'tipo-vgi',
+      plantillaNombre: 'VGI - Historia clínica geriátrica',
+      confirmado: momento(10),
+    };
+    const texto = (await textoDelPdf(generarPdf(bloquesDelPaciente(paciente, [porSecciones], [], new Date())))).join('\n');
+    expect(texto).toContain('Informe (VGI - Historia clínica geriátrica)\nMotivo de consulta: Caídas\nValoración funcional:\n- ABVD: Barthel: 100 de 100, independiente');
+  });
+
   it('funciona con un paciente sin informes ni consultas', async () => {
     const texto = (await textoDelPdf(generarPdf(bloquesDelPaciente(paciente, [], [], new Date())))).join('\n');
     expect(texto).toContain('Ana Pérez');

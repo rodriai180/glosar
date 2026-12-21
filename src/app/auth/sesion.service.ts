@@ -1,13 +1,13 @@
 import { EnvironmentInjector, Injectable, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Auth, GoogleAuthProvider, signInWithPopup, signOut, user, User } from '@angular/fire/auth';
-import { doc, docData, Firestore, getDoc } from '@angular/fire/firestore';
+import { doc, docData, FieldPath, Firestore, getDoc } from '@angular/fire/firestore';
 import { from, map, Observable, of, switchMap } from 'rxjs';
 import { Router } from '@angular/router';
 import { ClaveService } from '../cifrado/clave.service';
 import { RegistroService } from '../registro/registro.service';
 import { enContexto } from '../shared/contexto';
-import { Medico } from '../shared/modelo';
+import { Medico, TipoHistoria } from '../shared/modelo';
 
 @Injectable({ providedIn: 'root' })
 export class SesionService {
@@ -44,16 +44,14 @@ export class SesionService {
     return doc(this.firestore, 'medicos', email);
   }
 
-  // Id de la plantilla predeterminada para informes nuevos que eligió el médico; null si no eligió ninguna (la de por defecto)
-  plantillaPredeterminadaId() {
-    return enContexto(this.injector, () => docData(this.medico()) as Observable<Medico | undefined>).pipe(
-      map((medico) => medico?.plantillaPredeterminadaId ?? null),
-    );
+  // Plantilla que se propone al abrir una consulta de cada tipo de historia; si falta un tipo, la del código
+  plantillasPorTipo() {
+    return enContexto(this.injector, () => docData(this.medico()) as Observable<Medico | undefined>).pipe(map((medico) => medico?.plantillasPorTipo ?? {}));
   }
 
-  // entidadId es el id de plantilla tal como lo ve la médica (puede ser la de por defecto), para el registro de accesos
-  async elegirPlantillaPredeterminada(valor: string | null, entidadId: string) {
+  // Los nombres de los tipos tienen espacios y paréntesis: se usa FieldPath en lugar de "plantillasPorTipo.tipo"
+  async elegirPlantillaParaTipo(tipo: TipoHistoria, plantillaId: string) {
     const medico = enContexto(this.injector, () => this.medico());
-    await this.registro.guardar((lote) => lote.update(medico, { plantillaPredeterminadaId: valor }), 'editar', 'plantilla', entidadId, null);
+    await this.registro.guardar((lote) => lote.update(medico, new FieldPath('plantillasPorTipo', tipo), plantillaId), 'editar', 'plantilla', plantillaId, null);
   }
 }

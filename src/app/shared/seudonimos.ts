@@ -66,10 +66,11 @@ export class Seudonimos {
   }
 }
 
+// Solo entra en arrays y objetos planos: un Timestamp u otra clase queda como está
 function recorrer<T>(valor: T, cambiar: (texto: string) => string): T {
   if (typeof valor === 'string') return cambiar(valor) as T;
   if (Array.isArray(valor)) return valor.map((v) => recorrer(v, cambiar)) as T;
-  if (valor && typeof valor === 'object') return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, recorrer(v, cambiar)])) as T;
+  if (valor && Object.getPrototypeOf(valor) === Object.prototype) return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, recorrer(v, cambiar)])) as T;
   return valor;
 }
 
