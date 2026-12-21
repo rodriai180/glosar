@@ -79,3 +79,34 @@ La app Angular ya está creada (routing, SCSS) y tiene instalados firebase, @ang
 
 Todos los documentos para planificar y ejecutar este proyecto están en el directorio docs/.
 Revisar el documento docs/PLAN.md antes de empezar.
+
+## Decisiones autónomas
+
+Trabajá las partes del PLAN en orden y sin frenar entre una y otra, salvo en los casos de "Consultar al usuario".
+
+### Flujo por parte
+
+1. Implementar la parte con sus tests.
+2. Correr `ng test`, `npm run test:emu` y `ng build`.
+3. Llamar al subagente `revisor` con el número de parte.
+4. Si devuelve CORREGIR, corregir y volver al paso 2 (como máximo 3 vueltas; después, consultar al usuario).
+5. Si devuelve APROBADO, marcar las casillas, hacer commit en la rama `mvp` y seguir con la próxima parte.
+6. Si devuelve CONSULTAR AL USUARIO, frenar y preguntar.
+
+### Decidir solo
+
+- Detalles de implementación, nombres, estructura de archivos y tests.
+- Elegir la opción más simple cuando hay varias equivalentes.
+- Textos de la interfaz y ajustes de UX que no cambian el alcance.
+- Valores provisorios que el PLAN ya propone (anotarlos en "Decisiones a confirmar").
+- Pasos que necesitan el celular o datos de la médica: dejarlos como pendientes en el PLAN y seguir.
+
+### Consultar al usuario (siempre frenar)
+
+- Cualquier escritura, borrado o publicación en producción (Firestore, reglas, índices, Hosting).
+- Cambios al modelo de datos aprobado (docs/MODELO_DATOS.md).
+- Dependencias nuevas, Cloud Functions, plan Blaze o servicios pagos.
+- Algo que contradiga el PLAN, lo que pidió la médica o las reglas de privacidad.
+- Borrar datos del usuario o hacer push forzado.
+
+Al terminar cada parte, dejar en el commit un resumen corto: qué se hizo, qué quedó pendiente y por qué.
