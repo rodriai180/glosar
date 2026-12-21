@@ -21,6 +21,12 @@ const ENTIDADES: Record<EntradaRegistro['entidad'], string> = {
   consulta: 'una consulta',
   cita: 'una cita',
   plantilla: 'una plantilla',
+  clave: 'la clave de datos',
+  medicacion: 'un registro de medicación',
+  paraclinica: 'un resultado de paraclínica',
+  adjunto: 'un adjunto',
+  pendiente: 'un pendiente',
+  guia: 'una guía clínica',
 };
 
 export const descripcion = (entrada: Pick<EntradaRegistro, 'accion' | 'entidad'>) => `${VERBOS[entrada.accion]} ${ENTIDADES[entrada.entidad]}`;

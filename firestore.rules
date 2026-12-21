@@ -34,12 +34,49 @@ service cloud.firestore {
     match /medicos/{email} {
       allow read: if request.auth != null && request.auth.token.email == email;
       allow update: if esMedico() && request.auth.token.email == email
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plantillaPredeterminadaId']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plantillaPredeterminadaId', 'plantillasPorTipo']);
+    }
+
+    // Clave de datos de la médica, envuelta con su frase y con su código de recuperación. Se lee por id,
+    // así la app sabe si todavía no existe (hay que crear la frase)
+    match /claves/{claveId} {
+      allow read: if esMedico() && claveId == uid();
+      allow create: if creaPropio() && claveId == uid() && horaDelServidor('creado') && horaDelServidor('actualizado');
+      allow update: if esDueno()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['frase', 'recuperacion', 'actualizado'])
+        && horaDelServidor('actualizado');
     }
 
     match /pacientes/{pacienteId} {
       function duenoDelPaciente() {
         return esMedico() && get(/databases/$(database)/documents/pacientes/$(pacienteId)).data.ownerId == uid();
+      }
+
+      function consulta(id) {
+        return /databases/$(database)/documents/pacientes/$(pacienteId)/consultas/$(id);
+      }
+
+      // existsAfter: la consulta puede crearse en el mismo lote (importación)
+      function deUnaConsulta() {
+        return existsAfter(consulta(request.resource.data.consultaId));
+      }
+
+      function consultaAbierta(id) {
+        return get(consulta(id)).data.estado == 'abierta';
+      }
+
+      // Medicación y paraclínica: se crean en cualquier consulta; una anulación apunta a un registro existente.
+      // Solo se corrigen o se borran mientras su consulta está abierta
+      function altaClinica(coleccion) {
+        return duenoDelPaciente() && horaDelServidor('creado') && deUnaConsulta()
+          && (request.resource.data.tipo == 'anulacion') == ('anulaId' in request.resource.data)
+          && (request.resource.data.tipo != 'anulacion'
+            || exists(/databases/$(database)/documents/pacientes/$(pacienteId)/$(coleccion)/$(request.resource.data.anulaId)));
+      }
+
+      function cambioClinico() {
+        return duenoDelPaciente() && consultaAbierta(resource.data.consultaId)
+          && !cambiaAlguno(['tipo', 'consultaId', 'anulaId', 'creado']);
       }
 
       allow read: if esDueno();
@@ -73,6 +110,51 @@ service cloud.firestore {
           allow delete: if duenoDelPaciente() && abierta();
         }
       }
+
+      match /medicacion/{eventoId} {
+        allow read: if duenoDelPaciente();
+        allow create: if altaClinica('medicacion');
+        allow update: if cambioClinico();
+        allow delete: if duenoDelPaciente() && consultaAbierta(resource.data.consultaId);
+      }
+
+      match /paraclinica/{resultadoId} {
+        allow read: if duenoDelPaciente();
+        allow create: if altaClinica('paraclinica');
+        allow update: if cambioClinico();
+        allow delete: if duenoDelPaciente() && consultaAbierta(resource.data.consultaId);
+      }
+
+      // Metadatos del adjunto; el contenido va cifrado en trozos de menos de 900 kB (Firestore no admite más de 1 MiB)
+      match /adjuntos/{adjuntoId} {
+        allow read: if duenoDelPaciente();
+        allow create: if duenoDelPaciente() && horaDelServidor('creado') && deUnaConsulta()
+          && request.resource.data.tamano <= 5 * 1024 * 1024;
+        allow update: if duenoDelPaciente() && consultaAbierta(resource.data.consultaId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['titulo', 'fechaEstudio']);
+        allow delete: if duenoDelPaciente() && consultaAbierta(resource.data.consultaId);
+
+        match /trozos/{indice} {
+          function adjunto() {
+            return /databases/$(database)/documents/pacientes/$(pacienteId)/adjuntos/$(adjuntoId);
+          }
+
+          allow read: if duenoDelPaciente();
+          // El adjunto y sus trozos se escriben en el mismo lote
+          allow create: if duenoDelPaciente() && existsAfter(adjunto())
+            && request.resource.data.datos is bytes && request.resource.data.datos.size() < 900 * 1024;
+          allow delete: if duenoDelPaciente() && consultaAbierta(get(adjunto()).data.consultaId);
+        }
+      }
+
+      match /pendientes/{pendienteId} {
+        allow read: if duenoDelPaciente();
+        allow create: if duenoDelPaciente() && horaDelServidor('creado')
+          && request.resource.data.estado == 'pendiente' && request.resource.data.consultaCierreId == null;
+        allow update: if duenoDelPaciente() && resource.data.estado == 'pendiente'
+          && request.resource.data.estado in ['hecho', 'descartado']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'consultaCierreId']);
+      }
     }
 
     match /plantillas/{plantillaId} {
@@ -85,6 +167,22 @@ service cloud.firestore {
       allow read, delete: if esDueno();
       allow create: if creaPropio();
       allow update: if esDueno() && !cambiaAlguno(['ownerId']);
+    }
+
+    match /guias/{guiaId} {
+      allow read, delete: if esDueno();
+      allow create: if creaPropio() && horaDelServidor('creado');
+      allow update: if esDueno() && !cambiaAlguno(['ownerId', 'creado']);
+
+      // getAfter al crear: la guía y sus fragmentos se escriben en el mismo lote
+      match /fragmentos/{fragmentoId} {
+        function guia() {
+          return /databases/$(database)/documents/guias/$(guiaId);
+        }
+
+        allow read, delete: if esMedico() && get(guia()).data.ownerId == uid();
+        allow create: if esMedico() && getAfter(guia()).data.ownerId == uid();
+      }
     }
 
     // Un documento por médico y día (hora del Pacífico); el contador solo sube de a 1

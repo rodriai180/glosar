@@ -444,13 +444,13 @@ Orden: 21 → 22 → 23 son la base (modelo, cifrado, seudonimización). Despué
 
 Extender el modelo para lo pedido en la reunión. Documentarlo y obtener la aprobación del usuario antes de seguir.
 
-- [ ] docs/MODELO_DATOS.md v2: tipo de historia en la consulta, plantillas estructuradas, campos cifrados, eventos de medicación, resultados de paraclínica, adjuntos en trozos, pendientes, guías
-- [ ] Documento por médica con la clave de datos envuelta (sal, parámetros, clave cifrada) y el envoltorio del código de recuperación
-- [ ] Adjuntos: documento de metadatos más subcolección de trozos cifrados de menos de 900 kB cada uno
-- [ ] Reglas para todas las colecciones nuevas, con el mismo dueño que el paciente
-- [ ] Tipos TypeScript del modelo v2
-- [ ] Seed con datos inventados para todas las colecciones nuevas
-- [ ] Aprobación del usuario
+- [x] docs/MODELO_DATOS.md v2: tipo de historia en la consulta, plantillas estructuradas, campos cifrados, eventos de medicación, resultados de paraclínica, adjuntos en trozos, pendientes, guías
+- [x] Documento por médica con la clave de datos envuelta (sal, parámetros, clave cifrada) y el envoltorio del código de recuperación
+- [x] Adjuntos: documento de metadatos más subcolección de trozos cifrados de menos de 900 kB cada uno
+- [x] Reglas para todas las colecciones nuevas, con el mismo dueño que el paciente
+- [x] Tipos TypeScript del modelo v2
+- [x] Seed con datos inventados para todas las colecciones nuevas
+- [x] Aprobación del usuario (21/12/2026, con ajustes; ver "Decisiones tomadas" en docs/MODELO_DATOS.md)
 
 Tests (con @firebase/rules-unit-testing contra el emulador):
 - Otro dueño no puede leer eventos, resultados, adjuntos, pendientes ni guías ajenas
@@ -472,6 +472,8 @@ Cifrar en el celular todo lo que identifica al paciente, con una clave que solo 
 - [ ] Cifrar nombre, documento, datos básicos y adjuntos del paciente
 - [ ] El buscador (parte 7) y el orden alfabético funcionan sobre los datos ya descifrados en el cliente
 - [ ] El seed genera los datos cifrados con una frase de prueba conocida
+- [ ] Google Calendar: el evento lleva solo las iniciales y la hora ("Consulta M. P."); la cita deja de guardar el nombre
+- [ ] Producción: borrar los datos de prueba y cargar pacientes inventados ya cifrados, sin código de migración (con confirmación del usuario en el momento)
 - [ ] Anotar en docs/DEUDA_TECNICA.md: el texto clínico queda sin cifrar en Firestore (seudonimizado, parte 23) para poder mandarlo a la IA
 
 Tests:
@@ -511,7 +513,7 @@ La médica elige el tipo de historia al abrir la consulta y la IA completa la pl
 - [ ] Plantilla estructurada: secciones con campos (texto, lista o escala) y una instrucción por sección
 - [ ] Plantilla VGI cargada desde docs/ejemplos/VGI_Anamnesis.md (7 secciones)
 - [ ] Medicina interna y Emergencia provisorias (antecedentes, motivo de consulta, medicación habitual, enfermedad actual, examen, plan) hasta recibir las de la médica
-- [ ] "Nueva consulta" pide el tipo; la plantilla se elige al abrir, no al cerrar
+- [ ] "Nueva consulta" pide el tipo, preseleccionado con el último usado para ese paciente; la plantilla se elige al abrir, no al cerrar
 - [ ] El informe se genera por secciones con salida JSON y se revisa por secciones
 - [ ] Escalas con puntaje calculado por código, no por la IA: Lawton y Brody, Barthel, Pfeiffer, Yesavage, con sus rangos de interpretación
 - [ ] Editor de plantillas (parte 11) adaptado a secciones; las plantillas de texto existentes pasan a una sola sección
@@ -536,6 +538,7 @@ Criterios de éxito:
 - [ ] Pestaña "Evolución" junto a "Chat" y "Ficha": medicación actual, línea de tiempo de cambios y tabla de paraclínica
 - [ ] Gráfico simple por parámetro (por ejemplo, HbA1c) en SVG propio
 - [ ] Cada evento enlaza a la consulta de la que salió
+- [ ] Anular un registro confirmado (error de carga): queda en el historial, pero no cuenta en la medicación actual ni en los gráficos
 - [ ] El chat del paciente (partes 14 y 15) incluye los eventos y cita la consulta y la fecha de origen
 
 Tests:
