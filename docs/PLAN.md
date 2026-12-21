@@ -473,9 +473,9 @@ Cifrar en el celular todo lo que identifica al paciente, con una clave que solo 
 - [x] El buscador (parte 7) y el orden alfabético funcionan sobre los datos ya descifrados en el cliente
 - [x] El seed genera los datos cifrados con una frase de prueba conocida
 - [x] Google Calendar: el evento lleva solo las iniciales y la hora ("Consulta M. P."); la cita deja de guardar el nombre
-- [ ] Medir el desbloqueo en el celular de la médica (/prueba-ia, "Medir desbloqueo"). En la PC: 0,35 a 0,5 s. Si pasa de 2 s, consultar antes de cambiar las iteraciones
+- [ ] Medir el desbloqueo en el celular de la médica (/prueba-ia, "Medir desbloqueo"). En la PC: 0,35 a 0,5 s. Si pasa de 2 s, consultar antes de cambiar las iteraciones. Pendiente: necesita el celular de la médica. En la misma prueba, verificar en producción el criterio "entra desde otro dispositivo con su frase y ve todo" (en los emuladores lo cubre clave.service.emu.spec.ts)
 - [x] Producción: borrar los datos de prueba (pacientes, citas y registro, el 21/12/2026, con confirmación del usuario) y publicar reglas, índices y sitio de la parte 22. Queda en producción el índice viejo pacientes (ownerId, nombre), sin uso
-- [ ] Producción: cargar pacientes inventados desde la app (Importar paciente), ya cifrados con la clave de la médica
+- [ ] Producción: cargar pacientes inventados desde la app (Importar paciente), ya cifrados con la clave de la médica. Pendiente: lo hace la médica con su frase secreta (conviene después de la parte 23, para que el texto quede seudonimizado)
 - [x] Anotar en docs/DEUDA_TECNICA.md: el texto clínico queda sin cifrar en Firestore (seudonimizado, parte 23) para poder mandarlo a la IA
 
 Tests:
