@@ -1,18 +1,22 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, input } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { NotaTranscripta } from '../ia/ia.service';
+import { PLANTILLA_SIN_TIPO } from '../plantillas/tipos';
 import { RegistroService } from '../registro/registro.service';
 import { Chat } from '../shared/chat';
 import { NotaDeVoz } from '../voz/nota-de-voz';
 import { ConsultasService } from './consultas.service';
+import { Faltantes } from './faltantes';
+import { Pendientes } from './pendientes';
+import { PendientesService } from './pendientes.service';
 import { VistaInforme } from './vista-informe';
 
-// Chat de una consulta. Abierta: mensajes y cierre. Cerrada: el informe y solo notas posteriores.
+// Chat de una consulta. Abierta: mensajes, secciones que faltan, pendientes y cierre. Cerrada: el informe y solo notas posteriores.
 @Component({
   selector: 'app-consulta',
-  imports: [Chat, DatePipe, NotaDeVoz, RouterLink, VistaInforme],
+  imports: [Chat, DatePipe, Faltantes, NotaDeVoz, Pendientes, RouterLink, VistaInforme],
   template: `
     <main class="pagina">
       <a [routerLink]="['/pacientes', pacienteId()]">Volver al paciente</a>
@@ -35,12 +39,17 @@ import { VistaInforme } from './vista-informe';
             </section>
           }
         }
+        @if (!cerrada()) {
+          <app-faltantes [secciones]="titulos()" [cubiertas]="c.seccionesCubiertas ?? []" (cambiar)="marcar([$event.titulo], $event.cubierta)" />
+        }
+        <app-pendientes [pacienteId]="pacienteId()" [consultaId]="consultaId()" [abierta]="!cerrada()" />
         <app-chat
           [mensajes]="mensajes.value() ?? []"
           [placeholder]="cerrada() ? 'Agregá una nota posterior' : 'Escribí una nota de la consulta'"
+          [aviso]="aviso()"
           (enviar)="enviar($event)"
         >
-          <app-nota-de-voz (transcripta)="notaDeVoz($event)" />
+          <app-nota-de-voz [secciones]="cerrada() ? [] : plantilla().secciones" (transcripta)="notaDeVoz($event)" />
         </app-chat>
       } @else {
         <p class="secundario">Cargando...</p>
@@ -60,6 +69,7 @@ import { VistaInforme } from './vista-informe';
 export class PaginaConsulta {
   private readonly consultas = inject(ConsultasService);
   private readonly router = inject(Router);
+  private readonly pendientes = inject(PendientesService);
 
   readonly pacienteId = input.required<string>();
   readonly consultaId = input.required<string>();
@@ -68,6 +78,10 @@ export class PaginaConsulta {
   protected readonly consulta = rxResource({ params: this.ids, stream: ({ params }) => this.consultas.consulta(params.pacienteId, params.consultaId) });
   protected readonly mensajes = rxResource({ params: this.ids, stream: ({ params }) => this.consultas.mensajes(params.pacienteId, params.consultaId) });
   protected readonly cerrada = computed(() => this.consulta.value()?.estado === 'cerrada');
+  // Las consultas de la v1 no tienen plantilla copiada
+  protected readonly plantilla = computed(() => this.consulta.value()?.plantilla ?? PLANTILLA_SIN_TIPO);
+  protected readonly titulos = computed(() => this.plantilla().secciones.map((s) => s.titulo));
+  protected readonly aviso = signal('');
 
   constructor() {
     const registro = inject(RegistroService);
@@ -78,10 +92,23 @@ export class PaginaConsulta {
     return this.consultas.enviarMensaje(this.pacienteId(), this.consultaId(), texto, this.cerrada(), origen);
   }
 
-  // Si la médica pidió cerrar ("terminó la consulta, guardala y generá el informe"), se guarda lo dictado
-  // y se abre la revisión con el informe ya generado. En una consulta cerrada el pedido no aplica.
-  protected async notaDeVoz({ texto, cerrar }: NotaTranscripta) {
+  protected marcar(titulos: string[], cubiertas = true) {
+    return this.consultas.marcarSecciones(this.pacienteId(), this.consultaId(), titulos, cubiertas);
+  }
+
+  // Lo dictado se guarda; en la misma transcripción vienen las secciones cubiertas y los pendientes (consulta abierta).
+  // Si la médica pidió cerrar ("terminó la consulta, guardala y generá el informe"), se abre la revisión con el informe
+  // ya generado. En una consulta cerrada el pedido no aplica.
+  protected async notaDeVoz({ texto, cerrar, secciones, pendientes }: NotaTranscripta) {
+    this.aviso.set('');
     if (texto) await this.enviar(texto, 'voz');
+    try {
+      if (secciones.length && !this.cerrada()) await this.marcar(secciones);
+      for (const pendiente of pendientes) await this.pendientes.crear(this.pacienteId(), this.consultaId(), pendiente, 'ia');
+    } catch (error) {
+      console.error(error);
+      this.aviso.set('La nota se guardó, pero no las secciones cubiertas o los pendientes del dictado.');
+    }
     if (cerrar && !this.cerrada()) {
       await this.router.navigate(['/pacientes', this.pacienteId(), 'consultas', this.consultaId(), 'cerrar'], { queryParams: { generar: 1 } });
     }

@@ -39,6 +39,9 @@ import { conDatos, esquemaDeInforme, informeDesdeRespuesta, informeVacio } from 
             <h2>Medicación y paraclínica</h2>
             <p class="secundario">Se guardan con el informe. Corregí o descartá lo que no corresponda.</p>
             <app-revisar-eventos [(eventos)]="eventos" />
+            @if (vacias().length) {
+              <p class="aviso" role="status">Quedaron secciones sin datos: {{ vacias().join(', ') }}. Podés cerrar igual.</p>
+            }
             <button class="boton" type="button" [disabled]="estado() === 'guardando' || !conDatos(lista) || !eventosCompletos(eventos())" (click)="confirmar(lista)">
               Confirmar y cerrar
             </button>
@@ -49,6 +52,11 @@ import { conDatos, esquemaDeInforme, informeDesdeRespuesta, informeVacio } from 
         </div>
       }
     </main>
+  `,
+  styles: `
+    .aviso {
+      color: var(--color-aviso);
+    }
   `,
 })
 export class CerrarConsulta {
@@ -71,6 +79,8 @@ export class CerrarConsulta {
   protected readonly plantilla = computed(() => this.consulta.value()?.plantilla ?? PLANTILLA_SIN_TIPO);
   protected readonly secciones = signal<InformeSeccion[] | null>(null);
   protected readonly eventos = signal<Eventos>(SIN_EVENTOS);
+  // Aviso antes de cerrar (parte 26): no impide cerrar
+  protected readonly vacias = computed(() => (this.secciones() ?? []).filter((s) => !conDatos([s])).map((s) => s.titulo));
   protected readonly estado = signal<'eligiendo' | 'generando' | 'revisando' | 'guardando'>('eligiendo');
   protected readonly error = signal('');
   protected readonly volver = computed(() => ['/pacientes', this.pacienteId(), 'consultas', this.consultaId()]);

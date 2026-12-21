@@ -3,6 +3,7 @@ import { AIError } from '@angular/fire/ai';
 import { of } from 'rxjs';
 import { ErrorIa, IaService, INSTRUCCION_TRANSCRIBIR, MENSAJE_AGOTADO, MENSAJE_ERROR, MENSAJE_POR_MINUTO, MODELO_IA } from './ia.service';
 import { Seudonimos, SeudonimosDeVarios, seudonimosDe } from '../shared/seudonimos';
+import { PLANTILLAS_DE_TIPO } from '../plantillas/tipos';
 import { LIMITE_DIARIO } from './uso-ia';
 import { UsoIaService } from './uso-ia.service';
 
@@ -45,7 +46,7 @@ describe('IaService', () => {
     generateContent.mockResolvedValue({ response: { text: () => '{"texto":" Dolor lumbar ","cerrar":false}' } });
     const audio = new Blob(['hola'], { type: 'audio/webm;codecs=opus' });
 
-    expect(await crear(3).transcribir(audio)).toEqual({ texto: 'Dolor lumbar', cerrar: false });
+    expect(await crear(3).transcribir(audio)).toEqual({ texto: 'Dolor lumbar', cerrar: false, secciones: [], pendientes: [] });
     const pedido = generateContent.mock.calls[0][0];
     expect(pedido.contents[0].parts).toEqual([
       { type: 'text', text: INSTRUCCION_TRANSCRIBIR },
@@ -57,8 +58,23 @@ describe('IaService', () => {
 
   it('la orden de cierre llega en la misma respuesta de la transcripción', async () => {
     generateContent.mockResolvedValue({ response: { text: () => '{"texto":"","cerrar":true}' } });
-    expect(await crear(3).transcribir(new Blob(['x'], { type: 'audio/mp4' }))).toEqual({ texto: '', cerrar: true });
+    expect(await crear(3).transcribir(new Blob(['x'], { type: 'audio/mp4' }))).toEqual({ texto: '', cerrar: true, secciones: [], pendientes: [] });
     expect(generateContent).toHaveBeenCalledOnce();
+  });
+
+  it('en una consulta, la misma llamada de la transcripción marca las secciones cubiertas y saca los pendientes', async () => {
+    const vgi = PLANTILLAS_DE_TIPO['Geriatría (VGI)'].secciones;
+    generateContent.mockResolvedValue({
+      response: { text: () => '{"texto":"Se cayó dos veces este mes. La próxima le pregunto por la vista.","cerrar":false,"secciones":[3,3,99],"pendientes":[" Preguntar por la vista ",""]}' },
+    });
+    const nota = await crear(3).transcribir(new Blob(['x'], { type: 'audio/webm' }), vgi);
+    expect(nota.secciones).toEqual(['Valoración funcional']);
+    expect(nota.pendientes).toEqual(['Preguntar por la vista']);
+    expect(generateContent).toHaveBeenCalledOnce();
+    expect(registrar).toHaveBeenCalledOnce();
+    const pedido = generateContent.mock.calls[0][0];
+    expect(pedido.contents[0].parts[0].text).toContain('3: Valoración funcional');
+    expect(Object.keys(pedido.generationConfig.responseSchema.properties)).toEqual(['texto', 'cerrar', 'secciones', 'pendientes']);
   });
 
   it('la pregunta sale sin el nombre ni el documento, y la respuesta vuelve con el dato real', async () => {

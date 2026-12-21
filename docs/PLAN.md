@@ -27,6 +27,8 @@ Se resuelven en la parte indicada, preguntando al usuario:
 - Umbral de Pfeiffer para pasar a Yesavage (parte 24): confirmar con la médica si son errores o aciertos. Por ahora la app no lo aplica: muestra las dos escalas y la médica decide.
 - Escalas (parte 24), provisorio hasta confirmar con la médica: rangos de Pfeiffer por errores (0-2 normal, 3-4 leve, 5-7 moderado, 8-10 importante; la plantilla VGI no los trae); Yesavage "mayor a 10" tomado como 10 o más (depresión establecida); Lawton con cada actividad en 1 (lo hace) o 0 (no lo hace o necesita ayuda).
 - Notas de voz (parte 23): la IA escribe [NOMBRE] en lugar de cualquier nombre de persona y así se ve en el chat. Confirmar con la médica si le sirve o prefiere otra cosa.
+- Secciones cubiertas (parte 26): las marca solo la transcripción de las notas de voz, en la misma llamada; las notas escritas no llaman a la IA, así que no marcan nada. La médica puede marcar o desmarcar una sección tocándola. Confirmar con la médica.
+- Pendientes del dictado (parte 26): los que saca la IA se guardan sin pedir confirmación, marcados "(del dictado)", y la médica los descarta si sobran. Confirmar con la médica.
 - Valores de paraclínica (parte 25): coma decimal y punto de miles. Un punto seguido de exactamente tres dígitos, en un número que no empieza con 0, se toma como separador de miles ("1.234" es 1234; "0.012" y "1.05" son decimales). Confirmar con la médica.
 
 ---
@@ -562,11 +564,12 @@ Criterios de éxito:
 
 La app avisa qué falta completar de la plantilla y guarda lo que quedó por preguntar. Nivel seguro: no hay sugerencias clínicas.
 
-- [ ] Después de cada nota, marcar qué secciones de la plantilla quedaron cubiertas (en la misma llamada de la transcripción)
-- [ ] Checklist de secciones visible en el chat de la consulta, con las faltantes destacadas
-- [ ] Al cerrar, aviso si quedan secciones vacías (se puede cerrar igual)
-- [ ] Pendientes: la médica, o la IA a partir del dictado ("la próxima le pregunto…"), crea preguntas para la próxima consulta
-- [ ] Los pendientes aparecen al abrir la siguiente consulta de ese paciente y se marcan como hechos
+- [x] Después de cada nota, marcar qué secciones de la plantilla quedaron cubiertas (en la misma llamada de la transcripción)
+- [x] Checklist de secciones visible en el chat de la consulta, con las faltantes destacadas
+- [x] Al cerrar, aviso si quedan secciones vacías (se puede cerrar igual)
+- [x] Pendientes: la médica, o la IA a partir del dictado ("la próxima le pregunto…"), crea preguntas para la próxima consulta
+- [x] Los pendientes aparecen al abrir la siguiente consulta de ese paciente y se marcan como hechos
+- [ ] Probar con Gemini real una VGI dictada: que cada nota de voz marque sus secciones. Pendiente: necesita la cuenta de la médica
 
 Tests:
 - Con la IA simulada, una nota sobre caídas marca "Valoración funcional" como cubierta

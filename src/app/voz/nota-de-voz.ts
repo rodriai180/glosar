@@ -1,5 +1,6 @@
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { ErrorIa, IaService, NotaTranscripta } from '../ia/ia.service';
+import { Seccion } from '../shared/modelo';
 import { Grabadora } from './grabadora';
 
 // Botón para dictar una nota: graba, la IA la transcribe y se emite solo el texto y si pidió cerrar (el audio se descarta)
@@ -46,6 +47,8 @@ export class NotaDeVoz {
   private readonly grabadora = inject(Grabadora);
   private readonly ia = inject(IaService);
 
+  // En una consulta abierta: la transcripción marca además las secciones cubiertas y los pendientes
+  readonly secciones = input<Seccion[]>([]);
   readonly transcripta = output<NotaTranscripta>();
 
   protected readonly estado = signal<'inactiva' | 'grabando' | 'transcribiendo'>('inactiva');
@@ -71,7 +74,7 @@ export class NotaDeVoz {
     this.estado.set('transcribiendo');
     this.aviso.set('Transcribiendo la nota de voz...');
     try {
-      const nota = await this.ia.transcribir(await this.grabadora.detener());
+      const nota = await this.ia.transcribir(await this.grabadora.detener(), this.secciones());
       if (!nota.texto && !nota.cerrar) throw new ErrorIa('No se entendió el audio. Probá de nuevo.');
       this.transcripta.emit(nota);
       this.aviso.set('');

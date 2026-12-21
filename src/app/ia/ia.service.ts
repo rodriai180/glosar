@@ -2,6 +2,7 @@ import { Injectable, InjectionToken, inject } from '@angular/core';
 import { AI, AIError, Content, GenerateContentRequest, GenerativeModel, getGenerativeModel, ObjectSchema, Schema } from '@angular/fire/ai';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { Seccion } from '../shared/modelo';
 import { Seudonimos } from '../shared/seudonimos';
 import { LIMITE_DIARIO } from './uso-ia';
 import { UsoIaService } from './uso-ia.service';
@@ -18,12 +19,27 @@ export const INSTRUCCION_TRANSCRIBIR = `Transcribí esta nota de voz de la médi
 - texto: lo dicho, literal, sin títulos, comentarios, correcciones ni interpretaciones. En lugar de cualquier nombre propio de persona escribí [NOMBRE]. Si la médica pide cerrar la consulta, ese pedido no va en el texto. Si no se entiende nada, texto vacío.
 - cerrar: true solo si la médica pide terminar o cerrar la consulta y generar el informe (por ejemplo "terminó la consulta, guardala y generá el informe"). Si no, false.`;
 
-// Con un esquema, Gemini responde JSON y no hace falta otra llamada para detectar el cierre
+// En una consulta abierta, la misma llamada marca las secciones de la plantilla de las que habla la nota
+// y saca los pendientes para la próxima consulta (parte 26)
+export function instruccionDeSecciones(secciones: Seccion[]) {
+  return `
+- secciones: los números de las secciones de la plantilla de las que habla la nota (lista vacía si ninguna):
+${secciones.map((seccion, i) => `  ${i}: ${seccion.titulo} (${seccion.instruccion})`).join('\n')}
+- pendientes: lo que la médica dice que va a preguntar o hacer en la próxima consulta ("la próxima le pregunto..."), un elemento por pendiente, con [NOMBRE] en lugar de nombres de personas. Lista vacía si no hay. No incluyas sugerencias propias.`;
+}
+
+// Con un esquema, Gemini responde JSON y no hace falta otra llamada para detectar el cierre ni las secciones
 const ESQUEMA_NOTA = Schema.object({ properties: { texto: Schema.string(), cerrar: Schema.boolean() } });
+const ESQUEMA_NOTA_DE_CONSULTA = Schema.object({
+  properties: { texto: Schema.string(), cerrar: Schema.boolean(), secciones: Schema.array({ items: Schema.integer() }), pendientes: Schema.array({ items: Schema.string() }) },
+});
 
 export interface NotaTranscripta {
   texto: string;
   cerrar: boolean;
+  // Títulos de las secciones cubiertas
+  secciones: string[];
+  pendientes: string[];
 }
 
 export const MENSAJE_AGOTADO = 'Se agotó el uso de IA de hoy. Vas a poder volver a usarla mañana.';
@@ -68,14 +84,22 @@ export class IaService {
 
   // El audio va en línea dentro de la llamada y no se guarda en ningún lado. La IA escribe [NOMBRE] en lugar de los
   // nombres de personas; si igual escribe el del paciente, se seudonimiza al guardar la nota
-  async transcribir(audio: Blob): Promise<NotaTranscripta> {
+  // Con las secciones de la plantilla (consulta abierta), marca las cubiertas y saca los pendientes en la misma llamada
+  async transcribir(audio: Blob, secciones: Seccion[] = []): Promise<NotaTranscripta> {
     const audioEnLinea = { type: 'inlineData' as const, inlineData: { data: await base64(audio), mimeType: audio.type.split(';')[0] } };
+    const deConsulta = secciones.length > 0;
+    const instruccion = deConsulta ? INSTRUCCION_TRANSCRIBIR + instruccionDeSecciones(secciones) : INSTRUCCION_TRANSCRIBIR;
     const respuesta = await this.llamar({
-      contents: [{ role: 'user', parts: [{ type: 'text', text: INSTRUCCION_TRANSCRIBIR }, audioEnLinea] }],
-      generationConfig: { responseMimeType: 'application/json', responseSchema: ESQUEMA_NOTA },
+      contents: [{ role: 'user', parts: [{ type: 'text', text: instruccion }, audioEnLinea] }],
+      generationConfig: { responseMimeType: 'application/json', responseSchema: deConsulta ? ESQUEMA_NOTA_DE_CONSULTA : ESQUEMA_NOTA },
     });
-    const { texto, cerrar } = JSON.parse(respuesta.text()) as NotaTranscripta;
-    return { texto: texto.trim(), cerrar };
+    const nota = JSON.parse(respuesta.text()) as { texto: string; cerrar: boolean; secciones?: number[]; pendientes?: string[] };
+    return {
+      texto: nota.texto.trim(),
+      cerrar: nota.cerrar,
+      secciones: [...new Set(nota.secciones ?? [])].filter((i) => secciones[i]).map((i) => secciones[i].titulo),
+      pendientes: (nota.pendientes ?? []).map((p) => p.trim()).filter(Boolean),
+    };
   }
 
   // Un turno de una conversación con herramientas (function calling). Se seudonimizan los turnos de la médica y las

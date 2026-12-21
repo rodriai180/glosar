@@ -31,7 +31,7 @@ describe('NotaDeVoz', () => {
   beforeEach(() => {
     grabadora.iniciar.mockReset().mockResolvedValue(undefined);
     grabadora.detener.mockReset().mockResolvedValue(audio);
-    ia.transcribir.mockReset().mockResolvedValue({ texto: 'Dolor lumbar hace tres días.', cerrar: false });
+    ia.transcribir.mockReset().mockResolvedValue({ texto: 'Dolor lumbar hace tres días.', cerrar: false, secciones: [], pendientes: [] });
   });
 
   it('graba, transcribe y emite solo el texto', async () => {
@@ -42,8 +42,8 @@ describe('NotaDeVoz', () => {
     expect(ver()).toEqual({ boton: 'Detener', aviso: 'Grabando... Tocá Detener cuando termines.' });
 
     await tocar();
-    expect(ia.transcribir).toHaveBeenCalledWith(audio);
-    expect(transcriptas).toEqual([{ texto: 'Dolor lumbar hace tres días.', cerrar: false }]);
+    expect(ia.transcribir).toHaveBeenCalledWith(audio, []);
+    expect(transcriptas).toEqual([{ texto: 'Dolor lumbar hace tres días.', cerrar: false, secciones: [], pendientes: [] }]);
     expect(ver()).toEqual({ boton: 'Grabar', aviso: undefined });
   });
 
@@ -55,7 +55,7 @@ describe('NotaDeVoz', () => {
     const detener = tocar();
     await new Promise((resolve) => setTimeout(resolve));
     expect(ver()).toEqual({ boton: 'Transcribiendo...', aviso: 'Transcribiendo la nota de voz...' });
-    responder({ texto: 'Listo', cerrar: false });
+    responder({ texto: 'Listo', cerrar: false, secciones: [], pendientes: [] });
     await detener;
   });
 
@@ -76,7 +76,7 @@ describe('NotaDeVoz', () => {
   });
 
   it('si no se entendió nada no emite un mensaje vacío', async () => {
-    ia.transcribir.mockResolvedValue({ texto: '', cerrar: false });
+    ia.transcribir.mockResolvedValue({ texto: '', cerrar: false, secciones: [], pendientes: [] });
     const { tocar, ver, transcriptas } = await crear();
     await tocar();
     await tocar();

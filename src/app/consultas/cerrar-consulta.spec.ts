@@ -168,6 +168,15 @@ describe('CerrarConsulta', () => {
     expect(consultas.cerrar).not.toHaveBeenCalled();
   });
 
+  it('avisa qué secciones quedaron sin datos, pero deja cerrar igual', async () => {
+    ia.extraer.mockResolvedValue({ s0: { c0: '20 kg' } });
+    const { elemento, boton } = await abrir();
+    boton('Generar informe').click();
+    await vi.waitFor(() => expect(elemento.querySelector('.aviso')).not.toBeNull());
+    expect(elemento.querySelector('.aviso')!.textContent).toContain('Quedaron secciones sin datos: Plan. Podés cerrar igual.');
+    expect(boton('Confirmar y cerrar').disabled).toBe(false);
+  });
+
   it('una consulta de la v1, sin plantilla, se cierra con la de Medicina interna', async () => {
     consultas.consulta.mockReturnValue(of({ fecha, tipo: 'Control', motivo: 'Dolor lumbar', estado: 'abierta' }));
     const { elemento } = await abrir();

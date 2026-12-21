@@ -1,6 +1,8 @@
 import { EnvironmentInjector, Injectable, inject } from '@angular/core';
 import {
   addDoc,
+  arrayRemove,
+  arrayUnion,
   collection,
   collectionData,
   doc,
@@ -123,6 +125,13 @@ export class ConsultasService {
         creado: serverTimestamp(),
       }),
     );
+  }
+
+  // Secciones de la plantilla ya cubiertas en la consulta abierta (parte 26)
+  async marcarSecciones(pacienteId: string, consultaId: string, titulos: string[], cubiertas = true) {
+    const ref = enContexto(this.injector, () => doc(this.consultasDe(pacienteId), consultaId));
+    const cambio = { seccionesCubiertas: cubiertas ? arrayUnion(...titulos) : arrayRemove(...titulos) };
+    await this.registro.guardar((lote) => lote.update(ref, cambio), 'editar', 'consulta', consultaId, pacienteId);
   }
 
   mensajes(pacienteId: string, consultaId: string) {

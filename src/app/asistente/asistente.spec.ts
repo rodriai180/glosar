@@ -46,7 +46,7 @@ describe('Asistente', () => {
 
   it('una nota de voz se manda como orden', async () => {
     const { fixture } = await abrir();
-    fixture.debugElement.query(By.directive(NotaDeVoz)).componentInstance.transcripta.emit({ texto: '¿a quién veo hoy?', cerrar: false });
+    fixture.debugElement.query(By.directive(NotaDeVoz)).componentInstance.transcripta.emit({ texto: '¿a quién veo hoy?', cerrar: false, secciones: [], pendientes: [] });
     await fixture.whenStable();
     expect(asistente.enviar).toHaveBeenCalledWith('¿a quién veo hoy?');
   });

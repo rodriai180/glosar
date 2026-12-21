@@ -109,7 +109,7 @@ Chat general del paciente: preguntas, resúmenes y respuestas de la IA. Sin camb
 | motivo | string | seudonimizado (parte 23) | |
 | estado | `abierta` o `cerrada` | | |
 | cerrada | timestamp o null | cuándo se cerró | |
-| seccionesCubiertas | string[] | títulos de las secciones con información; se actualiza con cada nota | 26 |
+| seccionesCubiertas | string[] | títulos de las secciones con información; los marca la transcripción de cada nota de voz o la médica a mano | 26 |
 | informe | Informe o null | ver abajo | 24 |
 | creado | timestamp | | |
 
