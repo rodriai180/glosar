@@ -141,6 +141,7 @@ Lo confirmado en una consulta cerrada no se modifica ni se borra. Si hubo un err
 - `anulaId` es el id del registro original; `consultaId`, el del original.
 - El registro anulado no cuenta para la medicación actual ni para los gráficos, pero sigue en el historial, marcado como anulado.
 - Si hay que cargar el dato correcto, se agrega un registro nuevo.
+- En el registro de accesos, los eventos creados al cerrar quedan bajo la entrada del cierre (`cerrar`, `consulta`), porque van en el mismo lote; una anulación se registra como `crear` con entidad `medicacion` o `paraclinica` y el id de la anulación.
 
 Mientras la consulta está abierta, lo cargado en ella se edita o se borra directamente.
 
@@ -156,7 +157,7 @@ Un documento por inicio, cambio o suspensión de un fármaco, o por una anulaci�
 | farmacoAnterior | string o null | solo en `cambio` (igual a `farmaco` si cambia solo la dosis) |
 | dosisAnterior | string o null | solo en `cambio` |
 | fecha | string `AAAA-MM-DD` | desde cuándo rige (FI); por defecto, la fecha de la consulta |
-| motivo | string o null | |
+| motivo | string o null | seudonimizado (parte 23) |
 | consultaId | string | consulta de la que salió |
 | creado | timestamp | |
 

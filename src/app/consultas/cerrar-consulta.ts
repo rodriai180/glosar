@@ -1,20 +1,23 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { Eventos, eventosDesdeRespuesta, SIN_EVENTOS } from '../evolucion/eventos';
+import { eventosCompletos, limpiarEventos, RevisarEventos } from '../evolucion/revisar-eventos';
 import { ErrorIa, IaService } from '../ia/ia.service';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { PLANTILLA_SIN_TIPO } from '../plantillas/tipos';
+import { diaIso } from '../shared/fechas';
 import { InformeSeccion } from '../shared/modelo';
 import { ConsultasService } from './consultas.service';
 import { pedidoDeInforme } from './informe';
 import { limpiar, RevisarInforme } from './revisar-informe';
 import { conDatos, esquemaDeInforme, informeDesdeRespuesta, informeVacio } from './secciones';
 
-// Cierre de una consulta: la IA completa la plantilla elegida al abrirla, la médica revisa sección por sección y confirma.
-// Nada se guarda hasta que la médica confirma.
+// Cierre de una consulta: la IA completa la plantilla elegida al abrirla y propone la medicación y la paraclínica;
+// la médica revisa sección por sección, corrige o descarta cada evento y confirma. Nada se guarda hasta que confirma.
 @Component({
   selector: 'app-cerrar-consulta',
-  imports: [RevisarInforme, RouterLink],
+  imports: [RevisarEventos, RevisarInforme, RouterLink],
   template: `
     <main class="pagina">
       <a [routerLink]="volver()">Volver a la consulta</a>
@@ -33,7 +36,12 @@ import { conDatos, esquemaDeInforme, informeDesdeRespuesta, informeVacio } from 
           @if (secciones(); as lista) {
             <p>Revisá cada sección y corregí lo que haga falta.</p>
             <app-revisar-informe [secciones]="lista" (seccionesChange)="secciones.set($event)" />
-            <button class="boton" type="button" [disabled]="estado() === 'guardando' || !conDatos(lista)" (click)="confirmar(lista)">Confirmar y cerrar</button>
+            <h2>Medicación y paraclínica</h2>
+            <p class="secundario">Se guardan con el informe. Corregí o descartá lo que no corresponda.</p>
+            <app-revisar-eventos [(eventos)]="eventos" />
+            <button class="boton" type="button" [disabled]="estado() === 'guardando' || !conDatos(lista) || !eventosCompletos(eventos())" (click)="confirmar(lista)">
+              Confirmar y cerrar
+            </button>
           }
           @if (error()) {
             <p class="error" role="alert">{{ error() }}</p>
@@ -62,10 +70,12 @@ export class CerrarConsulta {
   // Las consultas de la v1 no tienen plantilla copiada
   protected readonly plantilla = computed(() => this.consulta.value()?.plantilla ?? PLANTILLA_SIN_TIPO);
   protected readonly secciones = signal<InformeSeccion[] | null>(null);
+  protected readonly eventos = signal<Eventos>(SIN_EVENTOS);
   protected readonly estado = signal<'eligiendo' | 'generando' | 'revisando' | 'guardando'>('eligiendo');
   protected readonly error = signal('');
   protected readonly volver = computed(() => ['/pacientes', this.pacienteId(), 'consultas', this.consultaId()]);
   protected readonly conDatos = conDatos;
+  protected readonly eventosCompletos = eventosCompletos;
   protected readonly listo = computed(() => !!this.consulta.value() && !!this.mensajes.value() && !!this.seudonimos.value());
 
   private generadoAlEntrar = false;
@@ -87,6 +97,7 @@ export class CerrarConsulta {
       const pedido = pedidoDeInforme(this.consulta.value()!, this.mensajes.value()!, secciones);
       const respuesta = await this.ia.extraer<Record<string, unknown>>(pedido, esquemaDeInforme(secciones), this.seudonimos.value()!);
       this.secciones.set(informeDesdeRespuesta(secciones, respuesta));
+      this.eventos.set(eventosDesdeRespuesta(respuesta, diaIso(this.consulta.value()!.fecha.toDate())));
       this.estado.set('revisando');
     } catch (error) {
       console.error(error);
@@ -106,7 +117,8 @@ export class CerrarConsulta {
     this.error.set('');
     const { id, nombre } = this.plantilla();
     try {
-      await this.consultas.cerrar(this.pacienteId(), this.consultaId(), { secciones: limpiar(secciones), plantillaId: id, plantillaNombre: nombre });
+      const informe = { secciones: limpiar(secciones), plantillaId: id, plantillaNombre: nombre };
+      await this.consultas.cerrar(this.pacienteId(), this.consultaId(), informe, limpiarEventos(this.eventos()));
       await this.router.navigate(this.volver());
     } catch (error) {
       console.error(error);

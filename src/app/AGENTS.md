@@ -17,6 +17,7 @@ Una carpeta por funcionalidad, cada una con sus componentes, servicios y tests:
 - asistente/: chat de órdenes con function calling
 - registro/: registro de accesos
 - importar-exportar/: importación de markdown y exportación a PDF
+- evolucion/: medicación y paraclínica en el tiempo (pestaña Evolución, gráficos, anulaciones)
 - shared/: modelo de datos (tipos) y piezas reutilizadas por dos o más funcionalidades
 - testing/: preparación compartida de los tests contra los emuladores
 
@@ -48,6 +49,7 @@ Crear cada carpeta recién cuando se trabaje en su parte del plan.
 - Lo que identifica al paciente (nombre, documento, contacto) se guarda cifrado con la clave de la médica: se cifra y descifra solo en PacientesService. Las demás pantallas usan el `Paciente` ya descifrado. La app pide desbloquear (guard `conClave`) antes de cualquier pantalla con datos.
 - En los tests contra los emuladores, `emuladores()` provee una clave ya desbloqueada; la ClaveService real se prueba en cifrado/.
 - Plantillas (parte 24): las de los tipos de historia viven en plantillas/tipos.ts; las escalas (ítems, opciones y rangos) en plantillas/escalas.ts. La consulta guarda una copia de la plantilla al abrirse. El informe se pide en JSON (claves s0, s1... y c0, c1...) y se arma con consultas/secciones.ts, que también lo pasa a texto para la historia y el PDF. El puntaje de una escala siempre lo calcula el código.
+- Medicación y paraclínica (parte 25): la IA las propone en la misma respuesta JSON del informe (evolucion/eventos.ts); la médica las corrige o descarta y se guardan en el lote del cierre (`ConsultasService.cerrar` llama a `EvolucionService.agregar`). La medicación a una fecha se calcula en el cliente (evolucion/evolucion.ts), sin los anulados; la historia que va a la IA usa el mismo cálculo.
 - Todo cambio se guarda con `RegistroService.guardar` (registro/), que lo escribe en un lote junto con su entrada del registro de accesos. Abrir un paciente o una consulta se registra con `registrar`.
 
 ## Tests

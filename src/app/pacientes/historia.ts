@@ -14,12 +14,13 @@ const fecha = (momento: Date) => formatDate(momento, 'dd/MM/yyyy', 'en-US');
 // Historia del paciente en texto, para dársela a la IA como contexto. Cada consulta lleva su fecha;
 // de las cerradas va el informe confirmado y de las abiertas las notas. Las notas posteriores van siempre.
 // Del chat general van los mensajes de la médica (ahí anota cosas como alergias), no las respuestas de la IA.
-// Sin nombre, documento ni fecha de nacimiento: va la edad (parte 23)
+// Sin nombre, documento ni fecha de nacimiento: va la edad (parte 23). evolucion: la medicación y la paraclínica en texto (parte 25)
 export function historiaDelPaciente(
   paciente: Pick<Paciente, 'fechaNacimiento'>,
   consultas: ConsultaConNotas[],
   chatGeneral: MensajePaciente[] = [],
   hoy = new Date(),
+  evolucion = '',
 ) {
   const anios = paciente.fechaNacimiento ? `${edad(paciente.fechaNacimiento, hoy)} años` : 'sin dato';
   const partes = consultas.map(({ consulta, notas }) => {
@@ -38,7 +39,7 @@ export function historiaDelPaciente(
   const generales = chatGeneral.filter((mensaje) => mensaje.autor === 'medica').map((mensaje) => `- (${fecha(mensaje.creado.toDate())}) ${mensaje.texto}`);
   return `Paciente: [PACIENTE]. Edad: ${anios}.
 Mensajes de la médica en el chat general del paciente (notas o preguntas):
-${generales.join('\n') || '(ninguno)'}
+${generales.join('\n') || '(ninguno)'}${evolucion && `\n\n${evolucion}`}
 
 Consultas, de la más reciente a la más antigua:
 
@@ -60,6 +61,7 @@ export function esPregunta(texto: string) {
 export function pedidoDePregunta(historia: string, pregunta: string) {
   return `Respondé la pregunta de la médica sobre este paciente.
 - Respondé solo con lo que está en la historia, con las fechas de las consultas cuando sirvan.
+- Si la respuesta usa la medicación o la paraclínica, citá la fecha y la consulta de la que salió el dato.
 - Si la historia no tiene el dato, decí que no hay información sobre eso en la historia. No supongas nada.
 - No agregues diagnósticos, tratamientos ni interpretaciones propias.
 - Respuesta breve, en texto plano, sin markdown.

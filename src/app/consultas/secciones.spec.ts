@@ -11,12 +11,13 @@ describe('Informe por secciones', () => {
 
   it('pide una clave por sección y campo, con los ítems de cada escala, y sin calcular puntajes', () => {
     const esquema = esquemaDeInforme(vgi) as unknown as { properties: Record<string, { properties: Record<string, { type: string }> }> };
-    expect(Object.keys(esquema.properties)).toEqual(['s0', 's1', 's2', 's3', 's4', 's5', 's6', 'otros']);
+    expect(Object.keys(esquema.properties)).toEqual(['s0', 's1', 's2', 's3', 's4', 's5', 's6', 'otros', 'medicacion', 'paraclinica']);
     expect(esquema.properties['s3'].properties['c2'].type).toBe('array');
     const instrucciones = instruccionesDeInforme(vgi);
     expect(instrucciones).toContain('c2 (ABVD, escala Barthel)');
     expect(instrucciones).toContain('8. Trasladarse: 15 = Independiente (15)');
     expect(instrucciones).toContain('Nunca calcules el puntaje');
+    expect(instrucciones).toContain('medicacion: lista de cambios de medicación');
   });
 
   it('arma las secciones con la respuesta; un puntaje que escriba la IA se ignora', () => {

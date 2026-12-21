@@ -27,6 +27,7 @@ Se resuelven en la parte indicada, preguntando al usuario:
 - Umbral de Pfeiffer para pasar a Yesavage (parte 24): confirmar con la médica si son errores o aciertos. Por ahora la app no lo aplica: muestra las dos escalas y la médica decide.
 - Escalas (parte 24), provisorio hasta confirmar con la médica: rangos de Pfeiffer por errores (0-2 normal, 3-4 leve, 5-7 moderado, 8-10 importante; la plantilla VGI no los trae); Yesavage "mayor a 10" tomado como 10 o más (depresión establecida); Lawton con cada actividad en 1 (lo hace) o 0 (no lo hace o necesita ayuda).
 - Notas de voz (parte 23): la IA escribe [NOMBRE] en lugar de cualquier nombre de persona y así se ve en el chat. Confirmar con la médica si le sirve o prefiere otra cosa.
+- Valores de paraclínica (parte 25): coma decimal y punto de miles. Un punto seguido de exactamente tres dígitos, en un número que no empieza con 0, se toma como separador de miles ("1.234" es 1234; "0.012" y "1.05" son decimales). Confirmar con la médica.
 
 ---
 
@@ -537,14 +538,15 @@ Criterios de éxito:
 
 "Es fundamental que tenga una parte de estadística." Ver la medicación y los resultados de cada paciente a lo largo del tiempo sin releer historias.
 
-- [ ] Al confirmar un informe, extraer en la misma llamada (JSON) los eventos de medicación: inicio (fecha de inicio, FI), cambio (de qué a qué), suspensión, dosis y motivo
-- [ ] Extraer también resultados de paraclínica: estudio, valor, unidad y fecha
-- [ ] Pantalla de confirmación: la médica acepta, corrige o descarta cada evento; nada se guarda sin confirmar
-- [ ] Pestaña "Evolución" junto a "Chat" y "Ficha": medicación actual, línea de tiempo de cambios y tabla de paraclínica
-- [ ] Gráfico simple por parámetro (por ejemplo, HbA1c) en SVG propio
-- [ ] Cada evento enlaza a la consulta de la que salió
-- [ ] Anular un registro confirmado (error de carga): queda en el historial, pero no cuenta en la medicación actual ni en los gráficos
-- [ ] El chat del paciente (partes 14 y 15) incluye los eventos y cita la consulta y la fecha de origen
+- [x] Al confirmar un informe, extraer en la misma llamada (JSON) los eventos de medicación: inicio (fecha de inicio, FI), cambio (de qué a qué), suspensión, dosis y motivo
+- [x] Extraer también resultados de paraclínica: estudio, valor, unidad y fecha
+- [x] Pantalla de confirmación: la médica acepta, corrige o descarta cada evento; nada se guarda sin confirmar
+- [x] Pestaña "Evolución" junto a "Chat" y "Ficha": medicación actual, línea de tiempo de cambios y tabla de paraclínica
+- [x] Gráfico simple por parámetro (por ejemplo, HbA1c) en SVG propio
+- [x] Cada evento enlaza a la consulta de la que salió
+- [x] Anular un registro confirmado (error de carga): queda en el historial, pero no cuenta en la medicación actual ni en los gráficos
+- [x] El chat del paciente (partes 14 y 15) incluye los eventos y cita la consulta y la fecha de origen
+- [ ] Probar la pestaña Evolución en el celular (tabla de paraclínica, selector de fecha: "en dos toques"). Pendiente: necesita el celular de la médica
 
 Tests:
 - Con la IA simulada, "cambio loratadina por fexofenadina desde hoy" genera un cambio con la fecha de la consulta

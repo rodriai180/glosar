@@ -1,10 +1,12 @@
 import { Schema } from '@angular/fire/ai';
+import { INSTRUCCIONES_EVENTOS, PROPIEDADES_EVENTOS } from '../evolucion/eventos';
 import { ESCALAS, resultado, respuestasValidas } from '../plantillas/escalas';
 import { Campo, Informe, InformeCampo, InformeSeccion, Seccion } from '../shared/modelo';
 
 type InformeGuardado = Pick<Informe, 'texto' | 'secciones'>;
 
 // Informe por secciones (parte 24): la IA completa cada campo de la plantilla en JSON, y el código arma las secciones.
+// En la misma respuesta vienen la medicación y la paraclínica (parte 25, evolucion/eventos.ts).
 // Las claves del JSON son s0, s1... (secciones) y c0, c1... (campos), así los títulos pueden tener cualquier texto
 
 export const OTROS_DATOS = 'Otros datos';
@@ -22,7 +24,7 @@ export function esquemaDeInforme(secciones: Seccion[]) {
   const properties = Object.fromEntries(
     secciones.map((seccion, i) => [`s${i}`, Schema.object({ properties: Object.fromEntries(camposDe(seccion).map((campo, j) => [`c${j}`, esquemaDeCampo(campo)])) })]),
   );
-  return Schema.object({ properties: { ...properties, otros: Schema.string() } });
+  return Schema.object({ properties: { ...properties, otros: Schema.string(), ...PROPIEDADES_EVENTOS } });
 }
 
 function descripcionDeCampo(campo: Campo, clave: string) {
@@ -42,6 +44,7 @@ export function instruccionesDeInforme(secciones: Seccion[]) {
   return `Completá el informe de la consulta con esta plantilla. Respondé en JSON con una clave por sección y por campo:
 ${partes.join('\n')}
 otros: lo que dijo la médica que no entra en ninguna sección (texto; vacío si no hay).
+${INSTRUCCIONES_EVENTOS}
 
 Reglas:
 - Usá solo lo que la médica dijo o escribió en las notas. No inventes datos.

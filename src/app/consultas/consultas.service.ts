@@ -12,6 +12,8 @@ import {
   Timestamp,
 } from '@angular/fire/firestore';
 import { combineLatest, firstValueFrom, map, Observable } from 'rxjs';
+import { EventosConfirmados, SIN_EVENTOS } from '../evolucion/eventos';
+import { EvolucionService } from '../evolucion/evolucion.service';
 import { ConsultaImportada } from '../importar-exportar/markdown';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { RegistroService } from '../registro/registro.service';
@@ -45,6 +47,7 @@ export class ConsultasService {
   private readonly injector = inject(EnvironmentInjector);
   private readonly registro = inject(RegistroService);
   private readonly pacientes = inject(PacientesService);
+  private readonly evolucion = inject(EvolucionService);
 
   private seudonimos(pacienteId: string) {
     return firstValueFrom(this.pacientes.seudonimos(pacienteId));
@@ -87,12 +90,22 @@ export class ConsultasService {
     return ref.id;
   }
 
-  // Solo se llama cuando la médica confirma el informe: se guarda junto con el cierre, en una sola escritura
-  async cerrar(pacienteId: string, consultaId: string, informe: DatosInforme) {
+  // Solo se llama cuando la médica confirma el informe: se guarda junto con el cierre, en una sola escritura,
+  // con la medicación y la paraclínica que aceptó (la entrada del registro es la del cierre)
+  async cerrar(pacienteId: string, consultaId: string, informe: DatosInforme, eventos: EventosConfirmados = SIN_EVENTOS) {
     const seudonimos = await this.seudonimos(pacienteId);
     const ref = enContexto(this.injector, () => doc(this.consultasDe(pacienteId), consultaId));
     const cierre = { estado: 'cerrada', cerrada: serverTimestamp(), informe: { ...informe, secciones: seudonimos.ocultarTodo(informe.secciones), confirmado: serverTimestamp() } };
-    await this.registro.guardar((lote) => lote.update(ref, cierre), 'cerrar', 'consulta', consultaId, pacienteId);
+    await this.registro.guardar(
+      (lote) => {
+        lote.update(ref, cierre);
+        this.evolucion.agregar(lote, pacienteId, consultaId, eventos, seudonimos);
+      },
+      'cerrar',
+      'consulta',
+      consultaId,
+      pacienteId,
+    );
   }
 
   // Consulta ya cerrada, traída de un archivo: el texto importado queda como informe. Se registra la importación entera, no cada consulta

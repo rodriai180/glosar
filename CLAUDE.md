@@ -35,7 +35,7 @@ Requires Node 24+ and Java 25+ (Firestore emulator). In the emulators, Google lo
 
 ## Architecture
 
-Angular standalone app (signals, no NgModules, lazy-loaded routes). One feature folder per area under src/app/: auth, cifrado, pacientes, consultas, plantillas, ia, voz, calendario, asistente, registro, importar-exportar — plus shared/ (data model types in modelo.ts, pieces reused by two or more features) and testing/ (shared emulator test setup). See src/app/AGENTS.md for conventions (signals, `rxResource` for real-time data, the `.pagina`/`.boton`/`.formulario`/`.lista` global style classes, etc.).
+Angular standalone app (signals, no NgModules, lazy-loaded routes). One feature folder per area under src/app/: auth, cifrado, pacientes, consultas, plantillas, ia, voz, calendario, asistente, registro, importar-exportar, evolucion — plus shared/ (data model types in modelo.ts, pieces reused by two or more features) and testing/ (shared emulator test setup). See src/app/AGENTS.md for conventions (signals, `rxResource` for real-time data, the `.pagina`/`.boton`/`.formulario`/`.lista` global style classes, etc.).
 
 Points that span multiple files and aren't obvious from one of them:
 

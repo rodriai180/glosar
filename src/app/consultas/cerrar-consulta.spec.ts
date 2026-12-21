@@ -65,7 +65,7 @@ describe('CerrarConsulta', () => {
     const [pedido, esquema, seudonimos] = ia.extraer.mock.calls[0];
     expect(pedido).toContain('s0: Crecimiento. Buscá: Peso y talla.');
     expect(pedido).toContain('Dolor desde hace tres días');
-    expect(Object.keys(esquema.properties)).toEqual(['s0', 's1', 'otros']);
+    expect(Object.keys(esquema.properties)).toEqual(['s0', 's1', 'otros', 'medicacion', 'paraclinica']);
     // La IA recibe los seudónimos del paciente: el servicio de IA los aplica antes de mandar el pedido
     expect(seudonimos.ocultar('Ana Pérez')).toBe('[PACIENTE]');
     expect(textos()).toEqual(['20 kg', '', 'Control en un mes']);
@@ -88,8 +88,47 @@ describe('CerrarConsulta', () => {
       ],
       plantillaId: 'p1',
       plantillaNombre: 'Control pediátrico',
-    });
+    }, { medicacion: [], paraclinica: [] });
     expect(navegar).toHaveBeenCalledWith(['/pacientes', 'pa', 'consultas', 'co']);
+  });
+
+  it('la medicación y la paraclínica propuestas se corrigen o descartan, y solo se guardan al confirmar', async () => {
+    ia.extraer.mockResolvedValue({
+      s0: { c0: '20 kg' },
+      s1: { c0: 'Cambio loratadina por fexofenadina desde hoy' },
+      medicacion: [
+        { tipo: 'cambio', farmaco: 'Fexofenadina', dosis: '180 mg/día', farmacoAnterior: 'Loratadina', dosisAnterior: null, fecha: null, motivo: 'Somnolencia' },
+        { tipo: 'inicio', farmaco: 'Paracetamol', dosis: null, farmacoAnterior: null, dosisAnterior: null, fecha: null, motivo: null },
+      ],
+      paraclinica: [
+        { estudio: 'HbA1c', valor: '7,2', unidad: '%', fecha: '2026-12-01' },
+        { estudio: 'Plaquetas', valor: '25000', unidad: '/mm3', fecha: '2026-12-01' },
+      ],
+    });
+    const { fixture, elemento, tocar } = await abrir();
+    await tocar('Generar informe');
+    const descartar = [...elemento.querySelectorAll('button')].filter((b) => b.textContent!.includes('Descartar'));
+    expect(descartar).toHaveLength(4);
+    descartar[1].click();
+    await fixture.whenStable();
+    expect(elemento.textContent).not.toContain('Paracetamol');
+    expect(consultas.cerrar).not.toHaveBeenCalled();
+
+    // Lo que escribe la médica queda tal cual en el campo; pasa a número recién al confirmar
+    const plaquetas = [...elemento.querySelectorAll<HTMLInputElement>('app-revisar-eventos input')].find((i) => i.value === '25000')!;
+    plaquetas.value = '250.000';
+    plaquetas.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(plaquetas.value).toBe('250.000');
+
+    await tocar('Confirmar y cerrar');
+    expect(consultas.cerrar.mock.calls[0][3]).toEqual({
+      medicacion: [{ tipo: 'cambio', farmaco: 'Fexofenadina', dosis: '180 mg/día', farmacoAnterior: 'Loratadina', dosisAnterior: null, fecha: '2026-12-18', motivo: 'Somnolencia' }],
+      paraclinica: [
+        { estudio: 'HbA1c', valor: 7.2, unidad: '%', fecha: '2026-12-01' },
+        { estudio: 'Plaquetas', valor: 250000, unidad: '/mm3', fecha: '2026-12-01' },
+      ],
+    });
   });
 
   it('una escala se revisa ítem por ítem y el puntaje lo calcula la app', async () => {
@@ -98,7 +137,7 @@ describe('CerrarConsulta', () => {
     ia.extraer.mockResolvedValue({ s3: { c2: [10, 5, 10, 5, 10, 10, 10, 15, 15, 10], puntaje: 40 } });
     const { fixture, elemento, tocar } = await abrir();
     await tocar('Generar informe');
-    expect(elemento.querySelectorAll('fieldset')).toHaveLength(7);
+    expect(elemento.querySelectorAll('app-revisar-informe fieldset')).toHaveLength(7);
     const barthel = [...elemento.querySelectorAll('summary')].find((s) => s.textContent!.includes('ABVD'))!;
     expect(barthel.textContent).toContain('Barthel: 100 de 100, independiente');
 
