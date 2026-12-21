@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { conOcupado } from '../shared/accion';
 import { PLANTILLA_POR_DEFECTO, PlantillasService } from './plantillas.service';
 
 // Crear o editar una plantilla propia. La de por defecto solo se ve y se puede elegir como predeterminada
@@ -69,41 +70,43 @@ export class EditarPlantilla {
     });
   }
 
-  private async hacer(accion: () => Promise<unknown>, mensaje: string) {
-    this.ocupado.set(true);
-    this.error.set('');
-    try {
-      await accion();
-    } catch (error) {
-      console.error(error);
-      this.error.set(mensaje);
-    } finally {
-      this.ocupado.set(false);
-    }
-  }
-
   protected guardar() {
     const { nombre, contenido } = this.formulario.getRawValue();
     const datos = { nombre: nombre.trim(), contenido: contenido.trim() };
-    return this.hacer(async () => {
-      const id = this.plantillaId();
-      if (id) await this.servicio.actualizar(id, datos);
-      else await this.servicio.crear(datos);
-      await this.router.navigateByUrl('/plantillas');
-    }, 'No se pudo guardar la plantilla. Probá de nuevo.');
+    return conOcupado(
+      this.ocupado,
+      this.error,
+      async () => {
+        const id = this.plantillaId();
+        if (id) await this.servicio.actualizar(id, datos);
+        else await this.servicio.crear(datos);
+        await this.router.navigateByUrl('/plantillas');
+      },
+      'No se pudo guardar la plantilla. Probá de nuevo.',
+    );
   }
 
   protected usarComoPredeterminada() {
-    return this.hacer(() => this.servicio.elegirPredeterminada(this.plantillaId()!), 'No se pudo elegir la plantilla. Probá de nuevo.');
+    return conOcupado(
+      this.ocupado,
+      this.error,
+      () => this.servicio.elegirPredeterminada(this.plantillaId()!),
+      'No se pudo elegir la plantilla. Probá de nuevo.',
+    );
   }
 
   // Si era la predeterminada, vuelve a serlo la de por defecto
   protected borrar() {
     if (!confirm('¿Borrar esta plantilla?')) return;
-    return this.hacer(async () => {
-      if (this.esPredeterminada()) await this.servicio.elegirPredeterminada(PLANTILLA_POR_DEFECTO.id);
-      await this.servicio.borrar(this.plantillaId()!);
-      await this.router.navigateByUrl('/plantillas');
-    }, 'No se pudo borrar la plantilla. Probá de nuevo.');
+    return conOcupado(
+      this.ocupado,
+      this.error,
+      async () => {
+        if (this.esPredeterminada()) await this.servicio.elegirPredeterminada(PLANTILLA_POR_DEFECTO.id);
+        await this.servicio.borrar(this.plantillaId()!);
+        await this.router.navigateByUrl('/plantillas');
+      },
+      'No se pudo borrar la plantilla. Probá de nuevo.',
+    );
   }
 }

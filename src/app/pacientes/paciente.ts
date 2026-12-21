@@ -6,6 +6,7 @@ import { ConsultasService } from '../consultas/consultas.service';
 import { ErrorIa, IaService } from '../ia/ia.service';
 import { RegistroService } from '../registro/registro.service';
 import { Chat } from '../shared/chat';
+import { fechaNacimientoLegible } from '../shared/fechas';
 import { Ficha } from './ficha';
 import { sinMarkdown } from '../shared/texto';
 import { esPregunta, pedidoDePregunta, pedidoDeResumen, pideResumen } from './historia';
@@ -38,8 +39,7 @@ export class PaginaPaciente {
     effect(() => void registro.registrar('ver', 'paciente', this.pacienteId(), this.pacienteId()));
   }
 
-  // AAAA-MM-DD a DD/MM/AAAA, sin pasar por Date para no correr el día por la zona horaria
-  protected readonly fechaNacimiento = computed(() => this.paciente.value()?.fechaNacimiento?.split('-').reverse().join('/'));
+  protected readonly fechaNacimiento = computed(() => fechaNacimientoLegible(this.paciente.value()?.fechaNacimiento));
 
   // Si la médica pide un resumen o hace una pregunta, la IA responde con la historia guardada y lo deja en el chat.
   // Las notas (sin pregunta) solo se guardan.

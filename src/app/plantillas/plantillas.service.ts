@@ -1,19 +1,11 @@
-import { EnvironmentInjector, Injectable, inject, runInInjectionContext } from '@angular/core';
+import { EnvironmentInjector, Injectable, inject } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
-import {
-  collection,
-  collectionData,
-  doc,
-  docData,
-  Firestore,
-  orderBy,
-  query,
-  serverTimestamp,
-  where,
-} from '@angular/fire/firestore';
+import { collection, collectionData, doc, docData, Firestore, orderBy, query, serverTimestamp, where } from '@angular/fire/firestore';
 import { map, Observable, of } from 'rxjs';
+import { SesionService } from '../auth/sesion.service';
 import { RegistroService } from '../registro/registro.service';
-import { ConId, Medico, Plantilla } from '../shared/modelo';
+import { enContexto } from '../shared/contexto';
+import { ConId, Plantilla } from '../shared/modelo';
 
 export type DatosPlantilla = Pick<Plantilla, 'nombre' | 'contenido'>;
 export type PlantillaInforme = DatosPlantilla & { id: string };
@@ -38,19 +30,12 @@ export class PlantillasService {
   private readonly auth = inject(Auth);
   private readonly injector = inject(EnvironmentInjector);
   private readonly registro = inject(RegistroService);
-
-  // @angular/fire espera las llamadas dentro de un contexto de inyección
-  private enContexto<T>(fn: () => T) {
-    return runInInjectionContext(this.injector, fn);
-  }
-
-  private medico() {
-    return doc(this.firestore, 'medicos', this.auth.currentUser!.email!);
-  }
+  private readonly sesion = inject(SesionService);
 
   // La de por defecto primero y después las propias, por nombre
   plantillas() {
-    return this.enContexto(
+    return enContexto(
+      this.injector,
       () =>
         collectionData(query(collection(this.firestore, 'plantillas'), where('ownerId', '==', this.auth.currentUser!.uid), orderBy('nombre')), {
           idField: 'id',
@@ -60,36 +45,35 @@ export class PlantillasService {
 
   plantilla(id: string): Observable<PlantillaInforme | undefined> {
     if (id === PLANTILLA_POR_DEFECTO.id) return of(PLANTILLA_POR_DEFECTO);
-    return this.enContexto(() => docData(doc(this.firestore, 'plantillas', id), { idField: 'id' }) as Observable<ConId<Plantilla> | undefined>);
+    return enContexto(
+      this.injector,
+      () => docData(doc(this.firestore, 'plantillas', id), { idField: 'id' }) as Observable<ConId<Plantilla> | undefined>,
+    );
   }
 
   async crear(datos: DatosPlantilla) {
-    const ref = this.enContexto(() => doc(collection(this.firestore, 'plantillas')));
+    const ref = enContexto(this.injector, () => doc(collection(this.firestore, 'plantillas')));
     const plantilla = { ...datos, ownerId: this.auth.currentUser!.uid, creado: serverTimestamp() };
     await this.registro.guardar((lote) => lote.set(ref, plantilla), 'crear', 'plantilla', ref.id, null);
     return ref.id;
   }
 
   async actualizar(id: string, datos: DatosPlantilla) {
-    const ref = this.enContexto(() => doc(this.firestore, 'plantillas', id));
+    const ref = enContexto(this.injector, () => doc(this.firestore, 'plantillas', id));
     await this.registro.guardar((lote) => lote.update(ref, { ...datos }), 'editar', 'plantilla', id, null);
   }
 
   async borrar(id: string) {
-    const ref = this.enContexto(() => doc(this.firestore, 'plantillas', id));
+    const ref = enContexto(this.injector, () => doc(this.firestore, 'plantillas', id));
     await this.registro.guardar((lote) => lote.delete(ref), 'borrar', 'plantilla', id, null);
   }
 
   // Id de la plantilla para los informes nuevos; en Firestore null significa la de por defecto
   predeterminada() {
-    return this.enContexto(() => docData(this.medico()) as Observable<Medico | undefined>).pipe(
-      map((medico) => medico?.plantillaPredeterminadaId ?? PLANTILLA_POR_DEFECTO.id),
-    );
+    return this.sesion.plantillaPredeterminadaId().pipe(map((id) => id ?? PLANTILLA_POR_DEFECTO.id));
   }
 
   async elegirPredeterminada(id: string) {
-    const medico = this.enContexto(() => this.medico());
-    const cambio = { plantillaPredeterminadaId: id === PLANTILLA_POR_DEFECTO.id ? null : id };
-    await this.registro.guardar((lote) => lote.update(medico, cambio), 'editar', 'plantilla', id, null);
+    await this.sesion.elegirPlantillaPredeterminada(id === PLANTILLA_POR_DEFECTO.id ? null : id, id);
   }
 }

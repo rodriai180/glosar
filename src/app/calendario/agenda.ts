@@ -200,9 +200,8 @@ export class Agenda {
     this.guardando.set(true);
     this.error.set('');
     const { pacienteId, inicio, duracionMinutos } = this.formulario.getRawValue();
-    const pacienteNombre = this.pacientes().find((p) => p.id === pacienteId)!.nombre;
     try {
-      await this.citasService.crear({ pacienteId, pacienteNombre, inicio: new Date(inicio), duracionMinutos });
+      await this.citasService.crear({ pacienteId, inicio: new Date(inicio), duracionMinutos });
       this.dia.set(inicioDelDia(new Date(inicio)));
       this.formulario.controls.pacienteId.reset();
     } catch (error) {

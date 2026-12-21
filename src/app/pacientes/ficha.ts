@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ExportarPdf } from '../importar-exportar/exportar-pdf';
+import { fechaNacimientoLegible } from '../shared/fechas';
 import { ConId, Consulta, Paciente } from '../shared/modelo';
 
 // Ficha del paciente: sus datos y la historia, con cada consulta y su informe (más recientes primero)
@@ -90,6 +91,5 @@ export class Ficha {
   readonly paciente = input.required<Paciente>();
   readonly consultas = input.required<ConId<Consulta>[]>();
 
-  // AAAA-MM-DD a DD/MM/AAAA, sin pasar por Date para no correr el día por la zona horaria
-  protected readonly fechaNacimiento = computed(() => this.paciente().fechaNacimiento?.split('-').reverse().join('/'));
+  protected readonly fechaNacimiento = computed(() => fechaNacimientoLegible(this.paciente().fechaNacimiento));
 }

@@ -6,7 +6,7 @@
 
 - El agente marca cada subpaso con `[x]` apenas lo termina, en el mismo cambio que lo implementa.
 - Una parte se da por cerrada solo cuando pasan sus tests y se cumplen sus criterios de éxito.
-- No se empieza una parte sin cerrar la anterior. Las partes 1 y 5 requieren aprobación explícita del usuario.
+- No se empieza una parte sin cerrar la anterior. Las partes 1, 5 y 21 requieren aprobación explícita del usuario.
 - Cloud Functions, nuevas dependencias pesadas o cambios de alcance: consultar antes.
 - Tests unitarios con Vitest (`ng test`), junto al código (`*.spec.ts`). Los que tocan Firebase corren contra la Emulator Suite con el projectId `demo-glosar`, que no puede llegar a producción. La IA y Google Calendar siempre se simulan en los tests.
 - Los scripts son Node (`.mjs`) para que funcionen igual en Windows, macOS y Linux.
@@ -20,6 +20,11 @@ Se resuelven en la parte indicada, preguntando al usuario:
 - Límite diario de IA (parte 9). Valor configurable; se fija según la cuota vigente de Gemini Flash-Lite.
 - Sincronización del calendario (parte 19). Propuesta: una dirección, de la app hacia Google.
 - Librería de PDF (parte 17). Propuesta: pdfmake.
+- Frase secreta y código de recuperación (parte 22). Propuesta: frase de al menos 12 caracteres y bloqueo a los 30 minutos sin uso.
+- Duración de los tramos del modo en vivo (parte 28). Propuesta: 60 segundos.
+- Plantillas de Medicina interna y Emergencia (parte 24): las pasa la médica; hasta entonces, provisorias.
+- Guías clínicas a cargar (parte 29): las indica la médica.
+- Umbral de Pfeiffer para pasar a Yesavage (parte 24): confirmar con la médica si son errores o aciertos.
 
 ---
 
@@ -422,7 +427,227 @@ Tests:
 Criterios de éxito:
 - Prueba manual: "agendame a María el martes a las 10", "abrí una consulta nueva para Juan" y "¿a quién veo hoy?" funcionan
 
-## Parte 21: Capacitor Android e iOS
+## Fase 2: pedidos de la médica (reunión del 20/12/2026)
+
+Objetivo: llegar a la presentación (ANII, sanatorios) con el prototipo más completo posible. Fuentes: audios de la reunión y la plantilla VGI (docs/ejemplos/VGI_Anamnesis.md).
+
+Restricciones de esta fase:
+- Plan Spark de Firebase: sin Cloud Functions y sin Cloud Storage (desde 2026 Storage exige Blaze). Todo corre en el cliente; los archivos van cifrados a Firestore.
+- La "capa de seguridad" es el servicio único de IA (parte 8) más el cifrado en el cliente. Nada identificable sale del celular sin cifrar, y nada identificable llega a Gemini.
+- Solo pacientes inventados mientras se use la cuota gratuita de Gemini.
+- Sin dependencias pesadas: cifrado con Web Crypto, gráficos en SVG propio, PDF y FHIR generados a mano.
+- La IA sigue sin diagnosticar. Puede marcar faltantes de la plantilla y pendientes. Las sugerencias clínicas solo salen de las guías cargadas (parte 29), citando la guía.
+
+Orden: 21 → 22 → 23 son la base (modelo, cifrado, seudonimización). Después, 24 a 30 por valor para la médica.
+
+## Parte 21: Modelo de datos v2
+
+Extender el modelo para lo pedido en la reunión. Documentarlo y obtener la aprobación del usuario antes de seguir.
+
+- [ ] docs/MODELO_DATOS.md v2: tipo de historia en la consulta, plantillas estructuradas, campos cifrados, eventos de medicación, resultados de paraclínica, adjuntos en trozos, pendientes, guías
+- [ ] Documento por médica con la clave de datos envuelta (sal, parámetros, clave cifrada) y el envoltorio del código de recuperación
+- [ ] Adjuntos: documento de metadatos más subcolección de trozos cifrados de menos de 900 kB cada uno
+- [ ] Reglas para todas las colecciones nuevas, con el mismo dueño que el paciente
+- [ ] Tipos TypeScript del modelo v2
+- [ ] Seed con datos inventados para todas las colecciones nuevas
+- [ ] Aprobación del usuario
+
+Tests (con @firebase/rules-unit-testing contra el emulador):
+- Otro dueño no puede leer eventos, resultados, adjuntos, pendientes ni guías ajenas
+- Los eventos de una consulta cerrada no se pueden modificar
+
+Criterios de éxito:
+- Modelo v2 documentado y aprobado por el usuario
+- Todos los tests de reglas pasan
+
+## Parte 22: Cifrado de datos identificables
+
+Cifrar en el celular todo lo que identifica al paciente, con una clave que solo tiene la médica.
+
+- [ ] Servicio de cifrado con Web Crypto: AES-GCM 256 con IV aleatorio por campo
+- [ ] Clave de datos aleatoria por médica, envuelta con una clave derivada de su frase secreta (PBKDF2-SHA256, 600.000 iteraciones)
+- [ ] Código de recuperación de un solo uso, generado al crear la frase, que también envuelve la clave
+- [ ] Pantallas: crear frase secreta (y mostrar el código para imprimir), desbloquear al iniciar sesión, recuperar con código
+- [ ] La clave vive solo en memoria; se olvida al cerrar sesión o a los 30 minutos sin uso
+- [ ] Cifrar nombre, documento, datos básicos y adjuntos del paciente
+- [ ] El buscador (parte 7) y el orden alfabético funcionan sobre los datos ya descifrados en el cliente
+- [ ] El seed genera los datos cifrados con una frase de prueba conocida
+- [ ] Anotar en docs/DEUDA_TECNICA.md: el texto clínico queda sin cifrar en Firestore (seudonimizado, parte 23) para poder mandarlo a la IA
+
+Tests:
+- Cifrar y descifrar devuelve el original; una frase incorrecta falla con un mensaje claro
+- El código de recuperación desbloquea y permite crear una frase nueva
+- En el documento de Firestore el nombre y el documento no aparecen en claro
+- La búsqueda "jose" sigue encontrando a "José" con los datos cifrados
+
+Criterios de éxito:
+- Desde la consola de Firebase no se puede leer el nombre ni el documento de ningún paciente
+- La médica entra desde otro dispositivo con su frase secreta y ve todo
+
+## Parte 23: Capa de seudonimización
+
+Ningún dato identificable llega a Gemini. Todo pasa por el servicio único de IA.
+
+- [ ] Antes de cada llamada, reemplazar nombre, apellidos, documento (con y sin puntos ni guiones), teléfonos, correos y dirección del paciente por marcadores ([PACIENTE], [DOCUMENTO], etc.)
+- [ ] Al recibir la respuesta, volver a poner los datos reales solo en pantalla
+- [ ] Transcripción de audio: instrucción de escribir [NOMBRE] en lugar de cualquier nombre propio de persona; después el cliente reemplaza los nombres conocidos
+- [ ] Los mensajes se guardan seudonimizados
+- [ ] Aplicar la capa en todas las llamadas existentes: informe, resumen, preguntas, asistente e importación
+- [ ] Modo de depuración que muestra el texto exacto enviado a la IA (solo en desarrollo)
+
+Tests:
+- Con la IA simulada, ninguna llamada contiene el nombre ni el documento del paciente (se inspecciona cada payload)
+- "12.345.678-9", "12345678-9" y "123456789" se reemplazan igual
+- La respuesta muestra el nombre real en pantalla, pero se guarda con el marcador
+
+Criterios de éxito:
+- Recorrido completo (dictar, informe, resumen, pregunta) sin ningún dato identificable en las llamadas a la IA
+
+## Parte 24: Tipos de historia y plantillas estructuradas
+
+La médica elige el tipo de historia al abrir la consulta y la IA completa la plantilla de ese tipo.
+
+- [ ] Tipos iniciales: Geriatría (VGI), Seguimiento geriátrico, Medicina interna, Emergencia
+- [ ] Plantilla estructurada: secciones con campos (texto, lista o escala) y una instrucción por sección
+- [ ] Plantilla VGI cargada desde docs/ejemplos/VGI_Anamnesis.md (7 secciones)
+- [ ] Medicina interna y Emergencia provisorias (antecedentes, motivo de consulta, medicación habitual, enfermedad actual, examen, plan) hasta recibir las de la médica
+- [ ] "Nueva consulta" pide el tipo; la plantilla se elige al abrir, no al cerrar
+- [ ] El informe se genera por secciones con salida JSON y se revisa por secciones
+- [ ] Escalas con puntaje calculado por código, no por la IA: Lawton y Brody, Barthel, Pfeiffer, Yesavage, con sus rangos de interpretación
+- [ ] Editor de plantillas (parte 11) adaptado a secciones; las plantillas de texto existentes pasan a una sola sección
+- [ ] El PDF (parte 17) respeta las secciones
+
+Tests:
+- Con la IA simulada, una consulta VGI produce un informe con las 7 secciones
+- Barthel: los casos de borde (100, 60, 55, 35, 20) caen en el rango correcto
+- La IA no puede escribir el puntaje de una escala; si lo devuelve, se ignora
+- Una plantilla de texto vieja se abre como plantilla de una sección
+
+Criterios de éxito:
+- La médica abre una consulta de geriatría, dicta sin decir el tipo y el informe sale en formato VGI
+
+## Parte 25: Medicación y paraclínica en el tiempo
+
+"Es fundamental que tenga una parte de estadística." Ver la medicación y los resultados de cada paciente a lo largo del tiempo sin releer historias.
+
+- [ ] Al confirmar un informe, extraer en la misma llamada (JSON) los eventos de medicación: inicio (fecha de inicio, FI), cambio (de qué a qué), suspensión, dosis y motivo
+- [ ] Extraer también resultados de paraclínica: estudio, valor, unidad y fecha
+- [ ] Pantalla de confirmación: la médica acepta, corrige o descarta cada evento; nada se guarda sin confirmar
+- [ ] Pestaña "Evolución" junto a "Chat" y "Ficha": medicación actual, línea de tiempo de cambios y tabla de paraclínica
+- [ ] Gráfico simple por parámetro (por ejemplo, HbA1c) en SVG propio
+- [ ] Cada evento enlaza a la consulta de la que salió
+- [ ] El chat del paciente (partes 14 y 15) incluye los eventos y cita la consulta y la fecha de origen
+
+Tests:
+- Con la IA simulada, "cambio loratadina por fexofenadina desde hoy" genera un cambio con la fecha de la consulta
+- Un evento descartado no se guarda
+- La medicación actual se calcula bien con inicios, cambios y suspensiones
+- "¿Cuándo se cambió la loratadina?" envía los eventos en el contexto
+
+Criterios de éxito:
+- En dos toques la médica ve qué tomaba un paciente en una fecha dada y por qué cambió
+- La respuesta del chat coincide con la tabla de Evolución
+
+## Parte 26: Faltantes y pendientes
+
+La app avisa qué falta completar de la plantilla y guarda lo que quedó por preguntar. Nivel seguro: no hay sugerencias clínicas.
+
+- [ ] Después de cada nota, marcar qué secciones de la plantilla quedaron cubiertas (en la misma llamada de la transcripción)
+- [ ] Checklist de secciones visible en el chat de la consulta, con las faltantes destacadas
+- [ ] Al cerrar, aviso si quedan secciones vacías (se puede cerrar igual)
+- [ ] Pendientes: la médica, o la IA a partir del dictado ("la próxima le pregunto…"), crea preguntas para la próxima consulta
+- [ ] Los pendientes aparecen al abrir la siguiente consulta de ese paciente y se marcan como hechos
+
+Tests:
+- Con la IA simulada, una nota sobre caídas marca "Valoración funcional" como cubierta
+- Un pendiente creado hoy aparece en la próxima consulta y desaparece al marcarlo hecho
+- Marcar secciones no gasta una llamada extra a la IA
+
+Criterios de éxito:
+- En una VGI de prueba, la médica ve en todo momento qué secciones le faltan
+
+## Parte 27: Fotos y documentos de paraclínica
+
+Sumar fotos de estudios y PDF, ordenados por fecha, sin que salga ningún dato identificable.
+
+- [ ] Botón de adjuntar en la consulta: cámara, galería o PDF
+- [ ] Paso obligatorio para tapar zonas en las fotos (nombre, CI) antes de guardar o enviar; se dibuja en canvas, sin librerías
+- [ ] Compresión de fotos en el cliente (lado mayor 1600 px, JPEG)
+- [ ] Guardar cifrado en Firestore en trozos (parte 21)
+- [ ] La IA transcribe la fecha del estudio y los valores, sin interpretarlos; pasan a Paraclínica (parte 25) con confirmación
+- [ ] PDF: la médica confirma que no tiene datos identificables, o lo sube como foto de pantalla para taparlo
+- [ ] Lista de adjuntos por fecha del estudio en la ficha y en Evolución
+
+Tests:
+- Una foto cifrada y partida en trozos se reconstruye idéntica
+- La imagen enviada a la IA es la versión ya tapada
+- Con la IA simulada, una foto de un hemograma genera resultados con su fecha
+- Un adjunto de más de 5 MB se rechaza con un mensaje claro
+
+Criterios de éxito:
+- La médica saca una foto de un análisis, tapa el nombre y los valores aparecen en Evolución
+
+## Parte 28: Modo en vivo
+
+Grabar durante la consulta en tramos, con la transcripción y los faltantes actualizándose solos.
+
+- [ ] Botón "Consulta en vivo": graba en tramos de 60 segundos mientras la consulta está abierta
+- [ ] Cada tramo se transcribe (con seudonimización) y se agrega al chat como "transcripción en vivo"
+- [ ] Cada 3 tramos se actualizan los faltantes y pendientes (parte 26)
+- [ ] Pausa, reanudar y terminar; Wake Lock para que la pantalla no se apague
+- [ ] El contador de IA (parte 9) muestra cuántas llamadas lleva la sesión y avisa cerca del límite
+- [ ] Si falla un tramo, se reintenta una vez y si no, se avisa sin cortar la grabación
+
+Tests:
+- Con la IA simulada, 3 tramos generan 3 mensajes en orden
+- Pausar detiene las llamadas
+- Un tramo fallido no detiene la sesión
+
+Criterios de éxito:
+- Prueba manual: 10 minutos en vivo en el celular quedan transcritos en orden y con faltantes actualizados
+
+## Parte 29: Guías clínicas
+
+La IA responde y sugiere solo a partir de las guías que carga la médica, priorizando las más recientes.
+
+- [ ] Biblioteca de guías: la médica carga texto o PDF con nombre, sociedad (AHA, ESC, etc.), año y especialidad
+- [ ] Partir cada guía en fragmentos con su sección y guardarlos en Firestore
+- [ ] Selección en el cliente: primero guías de 2025 en adelante; si no hay sobre el tema, ir un año atrás por vez
+- [ ] Búsqueda de fragmentos por palabras clave en el cliente (sin embeddings por ahora)
+- [ ] Preguntas del tipo "según las guías…" en el chat del paciente usan solo esos fragmentos y citan guía, año y sección
+- [ ] Si la respuesta no está en las guías, lo dice
+- [ ] Sugerencias clínicas en la consulta solo con cita a una guía, marcadas como "Sugerencia según [guía]"
+- [ ] Anotar en docs/DEUDA_TECNICA.md: con Blaze, pasar a embeddings y búsqueda vectorial
+
+Tests:
+- Con una guía de 2026 y otra de 2019 sobre el mismo tema, solo se envía la de 2026
+- Sin guías del tema en 2025 o después, se usa la del año anterior más reciente
+- Con la IA simulada, la respuesta sin cita a una guía se descarta
+- Sin guías cargadas, la respuesta dice que no hay información
+
+Criterios de éxito:
+- Prueba manual: con una guía cargada, una pregunta sobre su tema responde citando la guía y el año
+
+## Parte 30: Importar su historial y exportar en formato estándar
+
+Aprovechar el historial que la médica ya tiene en ChatGPT y poder exportar en formato de historia clínica electrónica.
+
+- [ ] Pedir a la médica una exportación de su historial de ChatGPT (con pacientes inventados o anonimizados)
+- [ ] Importación (parte 16) con seudonimización antes de cualquier llamada a la IA
+- [ ] Extraer de las consultas importadas los eventos de medicación y paraclínica (parte 25), con confirmación en lote
+- [ ] Proponer plantillas a partir del historial: secciones que la médica usa siempre, por tipo de historia
+- [ ] Exportar paciente a HL7 FHIR R4 (Bundle JSON con Patient, Encounter, Composition, MedicationStatement y Observation), además del PDF
+
+Tests:
+- El archivo de ejemplo importado genera las consultas y sus eventos
+- Ninguna llamada de la importación contiene datos identificables
+- El Bundle FHIR exportado es JSON válido y tiene un Encounter por consulta
+
+Criterios de éxito:
+- El historial real (anonimizado) de la médica se importa y la Evolución muestra su medicación
+- El JSON exportado pasa el validador oficial de FHIR
+
+## Parte 31: Capacitor Android e iOS
 
 Generar las apps de Android e iOS con Capacitor y verificar el micrófono y el login en dispositivos reales.
 
@@ -440,7 +665,7 @@ Tests:
 Criterios de éxito:
 - Las apps instaladas en dispositivos reales hacen el flujo completo de una consulta
 
-## Parte 22: Deploy
+## Parte 32: Deploy
 
 Publicar la PWA en Firebase Hosting y desplegar las reglas de seguridad. Prueba final de punta a punta en el celular de la médica.
 
@@ -449,12 +674,13 @@ Publicar la PWA en Firebase Hosting y desplegar las reglas de seguridad. Prueba 
 - [ ] Desplegar Hosting
 - [ ] Registrar el dominio de Hosting en App Check, Auth y OAuth de Google
 - [ ] Usar el dominio de Hosting como `authDomain` y probar el login de Google en la PWA instalada en iOS
+- [ ] Revisar con Melanie la usabilidad (pocos toques, se usa sin leer instrucciones)
 - [ ] Instalar la PWA en el celular de la médica
 - [ ] Actualizar el README con los pasos de deploy
 
 Tests:
 - Todos los tests pasan antes del deploy
-- Prueba de punta a punta en producción: login, paciente, consulta por voz, informe, resumen, cita, exportar PDF
+- Prueba de punta a punta en producción: login, desbloqueo con frase, paciente, consulta en vivo, informe por secciones, Evolución, foto de paraclínica, resumen, cita, exportar PDF y FHIR
 
 Criterios de éxito:
 - La médica usa la app en su celular sin asistencia para una consulta completa

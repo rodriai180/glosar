@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { RulesTestEnvironment } from '@firebase/rules-unit-testing';
+import { PacientesService } from '../pacientes/pacientes.service';
 import { borrarCuentas, emuladores, entornoDePrueba, habilitar, hasta } from '../testing/emuladores';
 import { CitasService } from './citas.service';
 import { GoogleCalendarService } from './google-calendar.service';
@@ -8,10 +9,11 @@ const { auth, providers, iniciarSesion } = emuladores('citas-emu');
 
 describe('Citas contra los emuladores, con Google Calendar simulado', () => {
   let env: RulesTestEnvironment;
+  let pacienteId: string;
   const google = { conectado: vi.fn(), crear: vi.fn(), mover: vi.fn(), borrar: vi.fn() };
   const manana = new Date(new Date().setHours(24, 0, 0, 0));
   const alas = (hora: number, dia = manana) => new Date(new Date(dia).setHours(hora));
-  const datos = { pacienteId: 'p1', pacienteNombre: 'Ana Pérez', inicio: alas(10), duracionMinutos: 30 };
+  const datos = () => ({ pacienteId, inicio: alas(10), duracionMinutos: 30 });
 
   beforeAll(async () => {
     env = await entornoDePrueba();
@@ -25,6 +27,7 @@ describe('Citas contra los emuladores, con Google Calendar simulado', () => {
     google.borrar.mockReset().mockResolvedValue(undefined);
     TestBed.configureTestingModule({ providers: [providers, { provide: GoogleCalendarService, useValue: google }] });
     await iniciarSesion('medica@glosar.test');
+    pacienteId = await TestBed.inject(PacientesService).crear({ nombre: 'Ana Pérez', documento: '1', fechaNacimiento: null, telefono: null });
   });
 
   afterEach(async () => {
@@ -39,16 +42,16 @@ describe('Citas contra los emuladores, con Google Calendar simulado', () => {
 
   it('con Google conectado, crear guarda la cita con el id del evento creado con nombre y hora', async () => {
     const citas = TestBed.inject(CitasService);
-    await citas.crear(datos);
+    await citas.crear(datos());
     expect(google.crear).toHaveBeenCalledWith({ nombre: 'Ana Pérez', inicio: alas(10), duracionMinutos: 30 });
     const [cita] = await hasta(delDia(citas), (l) => l.length === 1);
-    expect(cita).toMatchObject({ ownerId: auth.currentUser!.uid, pacienteId: 'p1', pacienteNombre: 'Ana Pérez', duracionMinutos: 30, consultaId: null, googleEventId: 'ev1' });
+    expect(cita).toMatchObject({ ownerId: auth.currentUser!.uid, pacienteId, pacienteNombre: 'Ana Pérez', duracionMinutos: 30, consultaId: null, googleEventId: 'ev1' });
     expect(cita.inicio.toDate()).toEqual(alas(10));
   });
 
   it('mover y cancelar cambian el evento en Google y después la cita', async () => {
     const citas = TestBed.inject(CitasService);
-    await citas.crear(datos);
+    await citas.crear(datos());
     const [cita] = await hasta(delDia(citas), (l) => l.length === 1);
 
     await citas.mover(cita, alas(15));
@@ -62,7 +65,7 @@ describe('Citas contra los emuladores, con Google Calendar simulado', () => {
 
   it('si Google falla, la cita no cambia', async () => {
     const citas = TestBed.inject(CitasService);
-    await citas.crear(datos);
+    await citas.crear(datos());
     const [cita] = await hasta(delDia(citas), (l) => l.length === 1);
     google.mover.mockRejectedValue(new Error('Google Calendar respondió 500'));
     await expect(citas.mover(cita, alas(15))).rejects.toThrow();
@@ -73,8 +76,8 @@ describe('Citas contra los emuladores, con Google Calendar simulado', () => {
   it('sin Google conectado la cita se guarda sola, y al conectar se envían las futuras pendientes', async () => {
     const citas = TestBed.inject(CitasService);
     google.conectado.mockReturnValue(false);
-    await citas.crear(datos);
-    await citas.crear({ ...datos, inicio: alas(9, new Date(2020, 0, 1)) });
+    await citas.crear(datos());
+    await citas.crear({ ...datos(), inicio: alas(9, new Date(2020, 0, 1)) });
     expect(google.crear).not.toHaveBeenCalled();
     await hasta(delDia(citas), (l) => l.length === 1 && l[0].googleEventId === null);
 
@@ -87,8 +90,8 @@ describe('Citas contra los emuladores, con Google Calendar simulado', () => {
 
   it('una cita queda vinculada a la consulta que se abre desde ella', async () => {
     const citas = TestBed.inject(CitasService);
-    const id = await citas.crear(datos);
-    await citas.vincularConsulta(id, 'p1', 'c1');
+    const id = await citas.crear(datos());
+    await citas.vincularConsulta(id, pacienteId, 'c1');
     await hasta(delDia(citas), (l) => l[0]?.consultaId === 'c1');
   });
 });

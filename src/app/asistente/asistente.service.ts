@@ -141,7 +141,7 @@ export class AsistenteService {
         if (!paciente) return sinPaciente;
         const inicio = new Date(datos.inicio ?? '');
         if (isNaN(inicio.getTime())) return { resultado: { error: 'Fecha inválida: usá el formato AAAA-MM-DDTHH:MM.' } };
-        await this.citas.crear({ pacienteId: paciente.id, pacienteNombre: paciente.nombre, inicio, duracionMinutos: datos.duracion_minutos ?? 30 });
+        await this.citas.crear({ pacienteId: paciente.id, inicio, duracionMinutos: datos.duracion_minutos ?? 30 });
         return { resultado: { agendada: true, paciente: paciente.nombre, inicio: paraInput(inicio) } };
       }
       case 'abrir_consulta_nueva':

@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { conOcupado } from '../shared/accion';
 import { ImportarService } from './importar.service';
 import { ArchivoImportado, separarConsultas } from './markdown';
 
@@ -74,18 +75,16 @@ export class ImportarPaciente {
     this.formulario.setValue({ nombre: archivo.nombre, documento: archivo.documento });
   }
 
-  protected async importar(archivo: ArchivoImportado) {
-    this.importando.set(true);
-    this.error.set('');
+  protected importar(archivo: ArchivoImportado) {
     const { nombre, documento } = this.formulario.getRawValue();
-    try {
-      const id = await this.importador.importar(archivo, nombre.trim(), documento.trim());
-      await this.router.navigate(['/pacientes', id]);
-    } catch (error) {
-      console.error(error);
-      this.error.set('No se pudo importar el paciente. Probá de nuevo.');
-    } finally {
-      this.importando.set(false);
-    }
+    return conOcupado(
+      this.importando,
+      this.error,
+      async () => {
+        const id = await this.importador.importar(archivo, nombre.trim(), documento.trim());
+        await this.router.navigate(['/pacientes', id]);
+      },
+      'No se pudo importar el paciente. Probá de nuevo.',
+    );
   }
 }

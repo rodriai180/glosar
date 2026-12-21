@@ -57,7 +57,7 @@ describe('AsistenteService', () => {
     expect(ultimaRespuestaDeFuncion(1)).toEqual([
       { id: undefined, name: 'buscar_paciente', response: { pacientes: [{ id: 'pm', nombre: 'María López', documento: '1.234.567-8' }] } },
     ]);
-    expect(citas.crear).toHaveBeenCalledExactlyOnceWith({ pacienteId: 'pm', pacienteNombre: 'María López', inicio: new Date(2026, 11, 22, 10), duracionMinutos: 30 });
+    expect(citas.crear).toHaveBeenCalledExactlyOnceWith({ pacienteId: 'pm', inicio: new Date(2026, 11, 22, 10), duracionMinutos: 30 });
     expect(ultimaRespuestaDeFuncion(2)[0]!.response).toEqual({ agendada: true, paciente: 'María López', inicio: '2026-12-22T10:00' });
     expect(destino).toBeNull();
     expect(asistente.mensajes().map((m) => [m.autor, m.texto])).toEqual([

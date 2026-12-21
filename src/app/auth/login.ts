@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { conOcupado } from '../shared/accion';
 import { SesionService } from './sesion.service';
 
 @Component({
@@ -12,18 +13,13 @@ export class Login {
   protected readonly ingresando = signal(false);
   protected readonly error = signal('');
 
-  protected async ingresar() {
-    this.ingresando.set(true);
-    this.error.set('');
-    try {
-      await this.sesion.iniciarSesion();
-    } catch (e) {
+  protected ingresar() {
+    return conOcupado(
+      this.ingresando,
+      this.error,
+      () => this.sesion.iniciarSesion(),
       // Cerrar la ventana de Google no es un error para la médica
-      if ((e as { code?: string }).code !== 'auth/popup-closed-by-user') {
-        this.error.set('No se pudo iniciar sesión. Probá de nuevo.');
-      }
-    } finally {
-      this.ingresando.set(false);
-    }
+      (e) => ((e as { code?: string }).code === 'auth/popup-closed-by-user' ? null : 'No se pudo iniciar sesión. Probá de nuevo.'),
+    );
   }
 }

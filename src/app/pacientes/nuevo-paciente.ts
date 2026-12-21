@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { conOcupado } from '../shared/accion';
 import { PacientesService } from './pacientes.service';
 
 @Component({
@@ -36,23 +37,21 @@ export class NuevoPaciente {
     telefono: [''],
   });
 
-  protected async guardar() {
-    this.guardando.set(true);
-    this.error.set('');
+  protected guardar() {
     const { nombre, documento, fechaNacimiento, telefono } = this.formulario.getRawValue();
-    try {
-      const id = await this.pacientes.crear({
-        nombre: nombre.trim(),
-        documento: documento.trim(),
-        fechaNacimiento: fechaNacimiento || null,
-        telefono: telefono.trim() || null,
-      });
-      await this.router.navigate(['/pacientes', id]);
-    } catch (error) {
-      console.error(error);
-      this.error.set('No se pudo guardar el paciente. Probá de nuevo.');
-    } finally {
-      this.guardando.set(false);
-    }
+    return conOcupado(
+      this.guardando,
+      this.error,
+      async () => {
+        const id = await this.pacientes.crear({
+          nombre: nombre.trim(),
+          documento: documento.trim(),
+          fechaNacimiento: fechaNacimiento || null,
+          telefono: telefono.trim() || null,
+        });
+        await this.router.navigate(['/pacientes', id]);
+      },
+      'No se pudo guardar el paciente. Probá de nuevo.',
+    );
   }
 }

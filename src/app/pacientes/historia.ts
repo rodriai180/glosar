@@ -1,4 +1,5 @@
 import { formatDate } from '@angular/common';
+import { fechaNacimientoLegible } from '../shared/fechas';
 import { Consulta, MensajeConsulta, MensajePaciente, Paciente } from '../shared/modelo';
 import { normalizar } from '../shared/texto';
 
@@ -17,7 +18,7 @@ export function historiaDelPaciente(
   consultas: ConsultaConNotas[],
   chatGeneral: MensajePaciente[] = [],
 ) {
-  const nacimiento = paciente.fechaNacimiento?.split('-').reverse().join('/') ?? 'sin dato';
+  const nacimiento = fechaNacimientoLegible(paciente.fechaNacimiento) ?? 'sin dato';
   const partes = consultas.map(({ consulta, notas }) => {
     const lineas = [`Consulta del ${fecha(consulta.fecha.toDate())} (${consulta.tipo}). Motivo: ${consulta.motivo}.`];
     if (consulta.informe) {

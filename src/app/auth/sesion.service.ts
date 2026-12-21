@@ -1,9 +1,12 @@
-import { EnvironmentInjector, Injectable, inject, runInInjectionContext } from '@angular/core';
+import { EnvironmentInjector, Injectable, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Auth, GoogleAuthProvider, signInWithPopup, signOut, user, User } from '@angular/fire/auth';
-import { from, of, switchMap } from 'rxjs';
-import { doc, Firestore, getDoc } from '@angular/fire/firestore';
+import { doc, docData, Firestore, getDoc } from '@angular/fire/firestore';
+import { from, map, Observable, of, switchMap } from 'rxjs';
 import { Router } from '@angular/router';
+import { RegistroService } from '../registro/registro.service';
+import { enContexto } from '../shared/contexto';
+import { Medico } from '../shared/modelo';
 
 @Injectable({ providedIn: 'root' })
 export class SesionService {
@@ -11,30 +14,43 @@ export class SesionService {
   private readonly firestore = inject(Firestore);
   private readonly router = inject(Router);
   private readonly injector = inject(EnvironmentInjector);
+  private readonly registro = inject(RegistroService);
 
   readonly usuario$ = user(this.auth);
   readonly usuario = toSignal(this.usuario$);
   // Lo que se muestra solo a médicos habilitados (las reglas les niegan todo a los demás)
   readonly habilitado = toSignal(this.usuario$.pipe(switchMap((usuario) => (usuario ? from(this.estaHabilitado(usuario)) : of(false)))));
 
-  // @angular/fire espera las llamadas dentro de un contexto de inyección
-  private enContexto<T>(fn: () => T) {
-    return runInInjectionContext(this.injector, fn);
-  }
-
   async iniciarSesion() {
-    await this.enContexto(() => signInWithPopup(this.auth, new GoogleAuthProvider()));
+    await enContexto(this.injector, () => signInWithPopup(this.auth, new GoogleAuthProvider()));
     await this.router.navigateByUrl('/');
   }
 
   async cerrarSesion() {
-    await this.enContexto(() => signOut(this.auth));
+    await enContexto(this.injector, () => signOut(this.auth));
     await this.router.navigateByUrl('/login');
   }
 
   // Habilitado = tiene documento en medicos/{email} (docs/MODELO_DATOS.md)
   async estaHabilitado(usuario: User) {
-    const medico = await this.enContexto(() => getDoc(doc(this.firestore, 'medicos', usuario.email!)));
+    const medico = await enContexto(this.injector, () => getDoc(this.medico(usuario.email!)));
     return medico.exists();
+  }
+
+  private medico(email = this.auth.currentUser!.email!) {
+    return doc(this.firestore, 'medicos', email);
+  }
+
+  // Id de la plantilla predeterminada para informes nuevos que eligió el médico; null si no eligió ninguna (la de por defecto)
+  plantillaPredeterminadaId() {
+    return enContexto(this.injector, () => docData(this.medico()) as Observable<Medico | undefined>).pipe(
+      map((medico) => medico?.plantillaPredeterminadaId ?? null),
+    );
+  }
+
+  // entidadId es el id de plantilla tal como lo ve la médica (puede ser la de por defecto), para el registro de accesos
+  async elegirPlantillaPredeterminada(valor: string | null, entidadId: string) {
+    const medico = enContexto(this.injector, () => this.medico());
+    await this.registro.guardar((lote) => lote.update(medico, { plantillaPredeterminadaId: valor }), 'editar', 'plantilla', entidadId, null);
   }
 }

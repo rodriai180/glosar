@@ -2,6 +2,7 @@ import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CitasService } from '../calendario/citas.service';
+import { conOcupado } from '../shared/accion';
 import { paraInput } from '../shared/fechas';
 import { TIPOS_CONSULTA, TipoConsulta } from '../shared/modelo';
 import { ConsultasService } from './consultas.service';
@@ -58,19 +59,17 @@ export class NuevaConsulta implements OnInit {
     if (this.motivo()) this.formulario.controls.motivo.setValue(this.motivo()!);
   }
 
-  protected async guardar() {
-    this.guardando.set(true);
-    this.error.set('');
+  protected guardar() {
     const { fecha, tipo, motivo } = this.formulario.getRawValue();
-    try {
-      const id = await this.consultas.crear(this.pacienteId(), { fecha: new Date(fecha), tipo, motivo: motivo.trim() });
-      if (this.cita()) await this.citas.vincularConsulta(this.cita()!, this.pacienteId(), id);
-      await this.router.navigate(['/pacientes', this.pacienteId(), 'consultas', id]);
-    } catch (error) {
-      console.error(error);
-      this.error.set('No se pudo abrir la consulta. Probá de nuevo.');
-    } finally {
-      this.guardando.set(false);
-    }
+    return conOcupado(
+      this.guardando,
+      this.error,
+      async () => {
+        const id = await this.consultas.crear(this.pacienteId(), { fecha: new Date(fecha), tipo, motivo: motivo.trim() });
+        if (this.cita()) await this.citas.vincularConsulta(this.cita()!, this.pacienteId(), id);
+        await this.router.navigate(['/pacientes', this.pacienteId(), 'consultas', id]);
+      },
+      'No se pudo abrir la consulta. Probá de nuevo.',
+    );
   }
 }

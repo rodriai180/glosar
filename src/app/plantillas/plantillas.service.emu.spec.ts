@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, getDoc } from 'firebase/firestore';
 import { borrarCuentas, emuladores, entornoDePrueba, habilitar, hasta } from '../testing/emuladores';
@@ -16,7 +17,7 @@ describe('PlantillasService contra los emuladores', () => {
 
   beforeEach(async () => {
     await habilitar(env, 'medica@glosar.test', 'otra@glosar.test');
-    TestBed.configureTestingModule({ providers: [providers] });
+    TestBed.configureTestingModule({ providers: [providers, provideRouter([])] });
     plantillas = TestBed.inject(PlantillasService);
     await iniciarSesion('medica@glosar.test');
   });

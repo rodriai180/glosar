@@ -114,7 +114,7 @@ describe('Agenda', () => {
     await fixture.whenStable();
     elemento.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
     await fixture.whenStable();
-    expect(citas.crear).toHaveBeenCalledWith({ pacienteId: 'pb', pacienteNombre: 'Juan Gómez', inicio: new Date(2027, 0, 5, 10), duracionMinutos: 30 });
+    expect(citas.crear).toHaveBeenCalledWith({ pacienteId: 'pb', inicio: new Date(2027, 0, 5, 10), duracionMinutos: 30 });
   });
 
   it('al conectar Google Calendar envía las citas pendientes', async () => {

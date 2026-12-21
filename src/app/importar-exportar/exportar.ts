@@ -1,5 +1,6 @@
 import { formatDate } from '@angular/common';
 import { ConsultaConNotas } from '../pacientes/historia';
+import { fechaNacimientoLegible } from '../shared/fechas';
 import { MensajePaciente, Paciente } from '../shared/modelo';
 import { Bloque } from './pdf';
 
@@ -14,7 +15,7 @@ export function bloquesDelPaciente(
   chatGeneral: MensajePaciente[],
   exportado: Date,
 ): Bloque[] {
-  const nacimiento = paciente.fechaNacimiento?.split('-').reverse().join('/') ?? 'sin dato';
+  const nacimiento = fechaNacimientoLegible(paciente.fechaNacimiento) ?? 'sin dato';
   const bloques: Bloque[] = [
     { estilo: 'titulo', texto: paciente.nombre },
     { estilo: 'texto', texto: `Documento: ${paciente.documento}. Nacimiento: ${nacimiento}. Teléfono: ${paciente.telefono ?? 'sin dato'}.` },
