@@ -79,9 +79,14 @@ service cloud.firestore {
           && !cambiaAlguno(['tipo', 'consultaId', 'anulaId', 'creado']);
       }
 
+      // Lo que identifica al paciente va solo cifrado, en datos (docs/MODELO_DATOS.md)
+      function soloCifrado() {
+        return request.resource.data.keys().hasOnly(['ownerId', 'datos', 'creado']) && request.resource.data.datos is bytes;
+      }
+
       allow read: if esDueno();
-      allow create: if creaPropio() && horaDelServidor('creado');
-      allow update: if esDueno() && !cambiaAlguno(['ownerId', 'creado']);
+      allow create: if creaPropio() && horaDelServidor('creado') && soloCifrado();
+      allow update: if esDueno() && !cambiaAlguno(['ownerId', 'creado']) && soloCifrado();
 
       match /mensajes/{mensajeId} {
         allow read: if duenoDelPaciente();
@@ -163,10 +168,15 @@ service cloud.firestore {
       allow update: if esDueno() && !cambiaAlguno(['ownerId', 'creado']);
     }
 
+    // Sin el nombre del paciente: se guarda solo cifrado, en el paciente
     match /citas/{citaId} {
+      function campos() {
+        return request.resource.data.keys().hasOnly(['ownerId', 'pacienteId', 'inicio', 'duracionMinutos', 'consultaId', 'googleEventId']);
+      }
+
       allow read, delete: if esDueno();
-      allow create: if creaPropio();
-      allow update: if esDueno() && !cambiaAlguno(['ownerId']);
+      allow create: if creaPropio() && campos();
+      allow update: if esDueno() && !cambiaAlguno(['ownerId']) && campos();
     }
 
     match /guias/{guiaId} {

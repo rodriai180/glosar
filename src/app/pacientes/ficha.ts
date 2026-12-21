@@ -17,6 +17,10 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
       <dd>{{ fechaNacimiento() ?? 'Sin dato' }}</dd>
       <dt>Teléfono</dt>
       <dd>{{ paciente().telefono ?? 'Sin dato' }}</dd>
+      <dt>Email</dt>
+      <dd>{{ paciente().email ?? 'Sin dato' }}</dd>
+      <dt>Dirección</dt>
+      <dd>{{ paciente().direccion ?? 'Sin dato' }}</dd>
     </dl>
     <app-exportar-pdf [pacienteId]="pacienteId()" />
     <p><a routerLink="/registro" [queryParams]="{ paciente: pacienteId() }">Registro de accesos del paciente</a></p>

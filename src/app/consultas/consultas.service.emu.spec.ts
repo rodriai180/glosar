@@ -21,7 +21,7 @@ describe('ConsultasService contra los emuladores', () => {
     TestBed.configureTestingModule({ providers: [providers] });
     consultas = TestBed.inject(ConsultasService);
     await iniciarSesion('medica@glosar.test');
-    pacienteId = await TestBed.inject(PacientesService).crear({ nombre: 'Ana Pérez', documento: '1', fechaNacimiento: null, telefono: null });
+    pacienteId = await TestBed.inject(PacientesService).crear({ nombre: 'Ana Pérez', documento: '1', fechaNacimiento: null, telefono: null, email: null, direccion: null });
   });
 
   afterEach(async () => {
@@ -47,7 +47,7 @@ describe('ConsultasService contra los emuladores', () => {
   });
 
   it('la historia de un paciente no incluye consultas de otro, y trae los informes', async () => {
-    const otroId = await TestBed.inject(PacientesService).crear({ nombre: 'Luis Gómez', documento: '2', fechaNacimiento: null, telefono: null });
+    const otroId = await TestBed.inject(PacientesService).crear({ nombre: 'Luis Gómez', documento: '2', fechaNacimiento: null, telefono: null, email: null, direccion: null });
     await consultas.crear(otroId, { fecha: new Date(2026, 11, 1), tipo: 'Urgencia', motivo: 'Fiebre' });
     const id = await abrir(new Date(2026, 11, 10));
     await consultas.cerrar(pacienteId, id, { texto: 'Motivo: dolor lumbar', plantillaId: null, plantillaNombre: 'Plantilla por defecto' });

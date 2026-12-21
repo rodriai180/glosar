@@ -464,17 +464,18 @@ Criterios de éxito:
 
 Cifrar en el celular todo lo que identifica al paciente, con una clave que solo tiene la médica.
 
-- [ ] Servicio de cifrado con Web Crypto: AES-GCM 256 con IV aleatorio por campo
-- [ ] Clave de datos aleatoria por médica, envuelta con una clave derivada de su frase secreta (PBKDF2-SHA256, 600.000 iteraciones)
-- [ ] Código de recuperación de un solo uso, generado al crear la frase, que también envuelve la clave
-- [ ] Pantallas: crear frase secreta (y mostrar el código para imprimir), desbloquear al iniciar sesión, recuperar con código
-- [ ] La clave vive solo en memoria; se olvida al cerrar sesión o a los 30 minutos sin uso
-- [ ] Cifrar nombre, documento, datos básicos y adjuntos del paciente
-- [ ] El buscador (parte 7) y el orden alfabético funcionan sobre los datos ya descifrados en el cliente
-- [ ] El seed genera los datos cifrados con una frase de prueba conocida
-- [ ] Google Calendar: el evento lleva solo las iniciales y la hora ("Consulta M. P."); la cita deja de guardar el nombre
+- [x] Servicio de cifrado con Web Crypto: AES-GCM 256 con IV aleatorio por campo
+- [x] Clave de datos aleatoria por médica, envuelta con una clave derivada de su frase secreta (PBKDF2-SHA256, 600.000 iteraciones)
+- [x] Código de recuperación de un solo uso, generado al crear la frase, que también envuelve la clave
+- [x] Pantallas: crear frase secreta (y mostrar el código para imprimir), desbloquear al iniciar sesión, recuperar con código
+- [x] La clave vive solo en memoria; se olvida al cerrar sesión o a los 30 minutos sin uso
+- [x] Cifrar nombre, documento, datos básicos y adjuntos del paciente (los adjuntos usan el mismo cifrado; la pantalla para adjuntar es la parte 27)
+- [x] El buscador (parte 7) y el orden alfabético funcionan sobre los datos ya descifrados en el cliente
+- [x] El seed genera los datos cifrados con una frase de prueba conocida
+- [x] Google Calendar: el evento lleva solo las iniciales y la hora ("Consulta M. P."); la cita deja de guardar el nombre
+- [ ] Medir el desbloqueo en el celular de la médica (/prueba-ia, "Medir desbloqueo"). En la PC: 0,35 a 0,5 s. Si pasa de 2 s, consultar antes de cambiar las iteraciones
 - [ ] Producción: borrar los datos de prueba y cargar pacientes inventados ya cifrados, sin código de migración (con confirmación del usuario en el momento)
-- [ ] Anotar en docs/DEUDA_TECNICA.md: el texto clínico queda sin cifrar en Firestore (seudonimizado, parte 23) para poder mandarlo a la IA
+- [x] Anotar en docs/DEUDA_TECNICA.md: el texto clínico queda sin cifrar en Firestore (seudonimizado, parte 23) para poder mandarlo a la IA
 
 Tests:
 - Cifrar y descifrar devuelve el original; una frase incorrecta falla con un mensaje claro

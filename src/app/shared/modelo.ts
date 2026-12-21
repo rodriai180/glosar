@@ -39,16 +39,7 @@ export interface ClaveMedica {
   actualizado: Timestamp;
 }
 
-export interface Paciente {
-  ownerId: string;
-  nombre: string;
-  documento: string;
-  fechaNacimiento: string | null;
-  telefono: string | null;
-  creado: Timestamp;
-}
-
-// Lo que identifica al paciente; desde la parte 22 se guarda cifrado en Paciente.datos
+// Lo que identifica al paciente: se guarda cifrado, como JSON, en el campo datos
 export interface DatosPaciente {
   nombre: string;
   documento: string;
@@ -57,6 +48,16 @@ export interface DatosPaciente {
   email: string | null;
   direccion: string | null;
 }
+
+// El documento tal como está en Firestore
+export interface PacienteGuardado {
+  ownerId: string;
+  datos: Cifrado;
+  creado: Timestamp;
+}
+
+// El paciente con sus datos ya descifrados, como lo usa la app
+export type Paciente = Omit<PacienteGuardado, 'datos'> & DatosPaciente;
 
 export interface MensajePaciente {
   autor: Autor;
@@ -201,7 +202,6 @@ export interface Plantilla {
 export interface Cita {
   ownerId: string;
   pacienteId: string;
-  pacienteNombre: string;
   inicio: Timestamp;
   duracionMinutos: number;
   consultaId: string | null;

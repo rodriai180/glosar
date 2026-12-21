@@ -1,20 +1,6 @@
 {
   "indexes": [
     {
-      "collectionGroup": "pacientes",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "ownerId",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "nombre",
-          "order": "ASCENDING"
-        }
-      ]
-    },
-    {
       "collectionGroup": "plantillas",
       "queryScope": "COLLECTION",
       "fields": [

@@ -2,7 +2,7 @@
 
 Estado: v1 aprobada (parte 5). v2 aprobada el 21/12/2026 (parte 21), con los ajustes de "Decisiones tomadas".
 
-La columna "Parte" indica en qué parte de la Fase 2 la app empieza a usar cada cambio; hasta entonces, el código sigue usando la v1. Las reglas, los tipos (src/app/shared/modelo.ts) y el seed de las colecciones nuevas ya están desde la parte 21. Lo que cambia en colecciones existentes (paciente cifrado, cita sin nombre, sin índice por nombre) entra en la parte 22.
+La columna "Parte" indica en qué parte de la Fase 2 la app empieza a usar cada cambio; hasta entonces, el código sigue usando la v1. Las reglas, los tipos (src/app/shared/modelo.ts) y el seed de las colecciones nuevas ya están desde la parte 21. Lo que cambia en colecciones existentes (paciente cifrado, cita sin nombre, sin índice por nombre) ya está desde la parte 22.
 
 ## Principios
 
@@ -291,7 +291,7 @@ Guías clínicas que carga la médica. No son datos de pacientes, así que no se
 | trozos (v2) | dueño del paciente | dueño del paciente, si existe el adjunto (`getAfter`, mismo lote); `datos` de menos de 900 kB | no | solo si la consulta del adjunto está abierta |
 | pendientes (v2) | dueño del paciente | dueño del paciente, con estado `pendiente` | solo `estado` (de `pendiente` a `hecho` o `descartado`) y `consultaCierreId` | no |
 | plantillas | dueño | médico, con `ownerId` propio | dueño | dueño |
-| citas | dueño | médico, con `ownerId` propio | dueño | dueño |
+| citas | dueño | médico, con `ownerId` propio; v2: sin `pacienteNombre` | dueño, sin cambiar `ownerId`; v2: sin `pacienteNombre` | dueño |
 | usoIa | dueño, por el id `{uid}_{fecha}` (también si todavía no existe) | en 1, con id `{uid}_{fecha}` | solo `llamadas` + 1 | no |
 | registro | dueño | médico, con `usuarioId` propio y fecha del servidor | no | no |
 | guias (v2) | dueño | médico, con `ownerId` propio | dueño | dueño |

@@ -31,7 +31,7 @@ describe('Historia del paciente contra los emuladores', () => {
   it('arma la historia con el informe de las cerradas, las notas de las abiertas y las notas posteriores', async () => {
     const pacientes = TestBed.inject(PacientesService);
     const consultas = TestBed.inject(ConsultasService);
-    const pacienteId = await pacientes.crear({ nombre: 'Ana Pérez', documento: '1.234.567-8', fechaNacimiento: '1980-03-05', telefono: null });
+    const pacienteId = await pacientes.crear({ nombre: 'Ana Pérez', documento: '1.234.567-8', fechaNacimiento: '1980-03-05', telefono: null, email: null, direccion: null });
     await pacientes.enviarMensaje(pacienteId, 'Alérgica a la penicilina');
     await hasta(pacientes.mensajes(pacienteId), (l) => l.length === 1 && !!l[0].creado);
     const cerrada = await consultas.crear(pacienteId, { fecha: new Date(2026, 11, 2, 10), tipo: 'Control', motivo: 'Presión arterial' });
@@ -51,7 +51,7 @@ describe('Historia del paciente contra los emuladores', () => {
 
   it('la respuesta de la IA queda en el chat general como mensaje de la IA', async () => {
     const pacientes = TestBed.inject(PacientesService);
-    const pacienteId = await pacientes.crear({ nombre: 'Ana Pérez', documento: '1', fechaNacimiento: null, telefono: null });
+    const pacienteId = await pacientes.crear({ nombre: 'Ana Pérez', documento: '1', fechaNacimiento: null, telefono: null, email: null, direccion: null });
     await pacientes.enviarMensaje(pacienteId, 'resumime este paciente');
     await pacientes.enviarMensaje(pacienteId, 'Ana Pérez, sin consultas todavía.', 'ia');
     const mensajes = await hasta(pacientes.mensajes(pacienteId), (l) => l.length === 2 && l.every((m) => m.creado));

@@ -13,6 +13,7 @@ Una carpeta por funcionalidad, cada una con sus componentes, servicios y tests:
 - ia/: servicio único de IA y contador de uso
 - voz/: grabación de notas de voz
 - calendario/: agenda y sincronización con Google Calendar
+- cifrado/: frase secreta, clave de datos en memoria y cifrado de lo que identifica al paciente
 - asistente/: chat de órdenes con function calling
 - registro/: registro de accesos
 - importar-exportar/: importación de markdown y exportación a PDF
@@ -41,7 +42,9 @@ Crear cada carpeta recién cuando se trabaje en su parte del plan.
 
 - Cada paciente guarda su `ownerId`. Toda consulta filtra por el dueño actual.
 - Una consulta cerrada no se modifica: solo se agregan notas posteriores.
-- A Google Calendar solo se envían el nombre del paciente y la hora.
+- A Google Calendar solo se envían las iniciales del paciente y la hora.
+- Lo que identifica al paciente (nombre, documento, contacto) se guarda cifrado con la clave de la médica: se cifra y descifra solo en PacientesService. Las demás pantallas usan el `Paciente` ya descifrado. La app pide desbloquear (guard `conClave`) antes de cualquier pantalla con datos.
+- En los tests contra los emuladores, `emuladores()` provee una clave ya desbloqueada; la ClaveService real se prueba en cifrado/.
 - Todo cambio se guarda con `RegistroService.guardar` (registro/), que lo escribe en un lote junto con su entrada del registro de accesos. Abrir un paciente o una consulta se registra con `registrar`.
 
 ## Tests

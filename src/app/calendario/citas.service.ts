@@ -6,19 +6,13 @@ import { PacientesService } from '../pacientes/pacientes.service';
 import { RegistroService } from '../registro/registro.service';
 import { enContexto } from '../shared/contexto';
 import { Cita, ConId } from '../shared/modelo';
-import { GoogleCalendarService } from './google-calendar.service';
+import { GoogleCalendarService, tituloDeCita } from './google-calendar.service';
 
 export interface DatosCita {
   pacienteId: string;
   inicio: Date;
   duracionMinutos: number;
 }
-
-const datosEvento = (cita: Pick<Cita, 'pacienteNombre' | 'duracionMinutos'>, inicio: Date) => ({
-  nombre: cita.pacienteNombre,
-  inicio,
-  duracionMinutos: cita.duracionMinutos,
-});
 
 // Citas en Firestore y, si Google Calendar está conectado, su evento en Google. Primero Google y después Firestore,
 // así el id del evento se guarda en la misma escritura que la cita
@@ -49,20 +43,18 @@ export class CitasService {
     );
   }
 
-  private async nombreDe(pacienteId: string) {
-    const todos = await firstValueFrom(this.pacientes.pacientes());
-    const paciente = todos.find((p) => p.id === pacienteId);
+  // La cita no guarda el nombre (se guarda cifrado en el paciente): se busca en la lista ya descifrada
+  private async datosEvento(cita: Pick<Cita, 'pacienteId' | 'duracionMinutos'>, inicio: Date) {
+    const paciente = (await firstValueFrom(this.pacientes.pacientes())).find((p) => p.id === cita.pacienteId);
     if (!paciente) throw new Error('No existe un paciente con ese id.');
-    return paciente.nombre;
+    return { titulo: tituloDeCita(paciente.nombre), inicio, duracionMinutos: cita.duracionMinutos };
   }
 
   async crear(datos: DatosCita) {
-    const pacienteNombre = await this.nombreDe(datos.pacienteId);
-    const googleEventId = this.google.conectado() ? await this.google.crear(datosEvento({ pacienteNombre, duracionMinutos: datos.duracionMinutos }, datos.inicio)) : null;
+    const googleEventId = this.google.conectado() ? await this.google.crear(await this.datosEvento(datos, datos.inicio)) : null;
     const ref = enContexto(this.injector, () => doc(collection(this.firestore, 'citas')));
     const cita = {
       ...datos,
-      pacienteNombre,
       ownerId: this.auth.currentUser!.uid,
       inicio: Timestamp.fromDate(datos.inicio),
       consultaId: null,
@@ -74,7 +66,7 @@ export class CitasService {
 
   // Si la cita tiene evento en Google, hay que estar conectado (la agenda conecta antes de mover o cancelar)
   async mover(cita: ConId<Cita>, inicio: Date) {
-    if (cita.googleEventId) await this.google.mover(cita.googleEventId, datosEvento(cita, inicio));
+    if (cita.googleEventId) await this.google.mover(cita.googleEventId, await this.datosEvento(cita, inicio));
     const ref = enContexto(this.injector, () => doc(this.firestore, 'citas', cita.id));
     await this.registro.guardar((lote) => lote.update(ref, { inicio: Timestamp.fromDate(inicio) }), 'editar', 'cita', cita.id, cita.pacienteId);
   }
@@ -95,7 +87,7 @@ export class CitasService {
     const ahora = new Date();
     const futuras = await firstValueFrom(this.citas(ahora, new Date(ahora.getFullYear() + 10, 0, 1)));
     for (const cita of futuras.filter((c) => !c.googleEventId)) {
-      const googleEventId = await this.google.crear(datosEvento(cita, cita.inicio.toDate()));
+      const googleEventId = await this.google.crear(await this.datosEvento(cita, cita.inicio.toDate()));
       const ref = enContexto(this.injector, () => doc(this.firestore, 'citas', cita.id));
       await this.registro.guardar((lote) => lote.update(ref, { googleEventId }), 'editar', 'cita', cita.id, cita.pacienteId);
     }

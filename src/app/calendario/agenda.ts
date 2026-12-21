@@ -51,7 +51,7 @@ const DURACIONES = [15, 30, 45, 60];
           @for (cita of grupo.citas; track cita.id) {
             <li>
               <div>
-                <strong>{{ cita.inicio.toDate() | date: 'HH:mm' }}</strong> {{ cita.pacienteNombre }}
+                <strong>{{ cita.inicio.toDate() | date: 'HH:mm' }}</strong> {{ nombres().get(cita.pacienteId) }}
                 <span class="secundario">({{ cita.duracionMinutos }} min{{ google.configurado && !cita.googleEventId ? ', sin sincronizar' : '' }})</span>
               </div>
               @if (moviendo() === cita.id) {
@@ -167,6 +167,8 @@ export class Agenda {
     return grupos;
   });
   protected readonly pacientes = toSignal(inject(PacientesService).pacientes(), { initialValue: [] });
+  // La cita no guarda el nombre: sale de la lista de pacientes ya descifrada
+  protected readonly nombres = computed(() => new Map(this.pacientes().map((p) => [p.id, p.nombre])));
   protected readonly moviendo = signal<string | null>(null);
   protected readonly cancelando = signal<string | null>(null);
   protected readonly guardando = signal(false);

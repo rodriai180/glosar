@@ -27,7 +27,7 @@ describe('Citas contra los emuladores, con Google Calendar simulado', () => {
     google.borrar.mockReset().mockResolvedValue(undefined);
     TestBed.configureTestingModule({ providers: [providers, { provide: GoogleCalendarService, useValue: google }] });
     await iniciarSesion('medica@glosar.test');
-    pacienteId = await TestBed.inject(PacientesService).crear({ nombre: 'Ana Pérez', documento: '1', fechaNacimiento: null, telefono: null });
+    pacienteId = await TestBed.inject(PacientesService).crear({ nombre: 'Ana Pérez', documento: '1', fechaNacimiento: null, telefono: null, email: null, direccion: null });
   });
 
   afterEach(async () => {
@@ -40,12 +40,12 @@ describe('Citas contra los emuladores, con Google Calendar simulado', () => {
 
   const delDia = (citas: CitasService) => citas.citas(manana, new Date(new Date(manana).setHours(24)));
 
-  it('con Google conectado, crear guarda la cita con el id del evento creado con nombre y hora', async () => {
+  it('con Google conectado, crear guarda la cita (sin el nombre) con el id del evento, que lleva solo iniciales y hora', async () => {
     const citas = TestBed.inject(CitasService);
     await citas.crear(datos());
-    expect(google.crear).toHaveBeenCalledWith({ nombre: 'Ana Pérez', inicio: alas(10), duracionMinutos: 30 });
+    expect(google.crear).toHaveBeenCalledWith({ titulo: 'Consulta A. P.', inicio: alas(10), duracionMinutos: 30 });
     const [cita] = await hasta(delDia(citas), (l) => l.length === 1);
-    expect(cita).toMatchObject({ ownerId: auth.currentUser!.uid, pacienteId, pacienteNombre: 'Ana Pérez', duracionMinutos: 30, consultaId: null, googleEventId: 'ev1' });
+    expect(cita).toEqual({ id: cita.id, ownerId: auth.currentUser!.uid, pacienteId, inicio: cita.inicio, duracionMinutos: 30, consultaId: null, googleEventId: 'ev1' });
     expect(cita.inicio.toDate()).toEqual(alas(10));
   });
 
@@ -55,7 +55,7 @@ describe('Citas contra los emuladores, con Google Calendar simulado', () => {
     const [cita] = await hasta(delDia(citas), (l) => l.length === 1);
 
     await citas.mover(cita, alas(15));
-    expect(google.mover).toHaveBeenCalledWith('ev1', { nombre: 'Ana Pérez', inicio: alas(15), duracionMinutos: 30 });
+    expect(google.mover).toHaveBeenCalledWith('ev1', { titulo: 'Consulta A. P.', inicio: alas(15), duracionMinutos: 30 });
     const [movida] = await hasta(delDia(citas), (l) => l[0]?.inicio.toDate().getHours() === 15);
 
     await citas.cancelar(movida);
@@ -84,7 +84,7 @@ describe('Citas contra los emuladores, con Google Calendar simulado', () => {
     google.conectado.mockReturnValue(true);
     google.crear.mockResolvedValue('ev2');
     await citas.sincronizarPendientes();
-    expect(google.crear).toHaveBeenCalledExactlyOnceWith({ nombre: 'Ana Pérez', inicio: alas(10), duracionMinutos: 30 });
+    expect(google.crear).toHaveBeenCalledExactlyOnceWith({ titulo: 'Consulta A. P.', inicio: alas(10), duracionMinutos: 30 });
     await hasta(delDia(citas), (l) => l[0]?.googleEventId === 'ev2');
   });
 

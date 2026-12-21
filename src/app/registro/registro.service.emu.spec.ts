@@ -45,7 +45,7 @@ describe('Registro de accesos contra los emuladores', () => {
     const plantillas = TestBed.inject(PlantillasService);
     const registro = TestBed.inject(RegistroService);
 
-    const pacienteId = await pacientes.crear({ nombre: 'Ana Pérez', documento: '1', fechaNacimiento: null, telefono: null });
+    const pacienteId = await pacientes.crear({ nombre: 'Ana Pérez', documento: '1', fechaNacimiento: null, telefono: null, email: null, direccion: null });
     await pacientes.enviarMensaje(pacienteId, 'Alérgica a la penicilina');
     const consultaId = await consultas.crear(pacienteId, { fecha: new Date(), tipo: 'Control', motivo: 'Dolor' });
     await consultas.enviarMensaje(pacienteId, consultaId, 'Dolor de una semana', false);
@@ -87,7 +87,7 @@ describe('Registro de accesos contra los emuladores', () => {
     const pacientes = TestBed.inject(PacientesService);
     const consultas = TestBed.inject(ConsultasService);
     const registro = TestBed.inject(RegistroService);
-    const pacienteId = await pacientes.crear({ nombre: 'Ana Pérez', documento: '1', fechaNacimiento: null, telefono: null });
+    const pacienteId = await pacientes.crear({ nombre: 'Ana Pérez', documento: '1', fechaNacimiento: null, telefono: null, email: null, direccion: null });
     const consultaId = await consultas.crear(pacienteId, { fecha: new Date(), tipo: 'Control', motivo: 'Dolor' });
     await consultas.cerrar(pacienteId, consultaId, { texto: 'Informe', plantillaId: null, plantillaNombre: 'Plantilla por defecto' });
 

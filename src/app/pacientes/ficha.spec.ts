@@ -8,7 +8,7 @@ import { HistoriaService } from './historia.service';
 
 describe('Ficha', () => {
   const momento = (dia: number) => Timestamp.fromDate(new Date(2026, 11, dia, 10, 0));
-  const paciente: Paciente = { ownerId: 'm1', nombre: 'Ana Pérez', documento: '1.234.567-8', fechaNacimiento: '1980-03-05', telefono: null, creado: momento(1) };
+  const paciente: Paciente = { ownerId: 'm1', nombre: 'Ana Pérez', documento: '1.234.567-8', fechaNacimiento: '1980-03-05', telefono: null, email: null, direccion: null, creado: momento(1) };
   const consulta = (id: string, dia: number, informe: string | null): ConId<Consulta> => ({
     id,
     fecha: momento(dia),

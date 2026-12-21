@@ -35,7 +35,7 @@ describe('Asistente contra los emuladores, con la IA simulada', () => {
   afterAll(() => env.cleanup());
 
   it('una cita creada por el asistente aparece en la agenda sin recargar', async () => {
-    const pacienteId = await TestBed.inject(PacientesService).crear({ nombre: 'María López', documento: '1', fechaNacimiento: null, telefono: null });
+    const pacienteId = await TestBed.inject(PacientesService).crear({ nombre: 'María López', documento: '1', fechaNacimiento: null, telefono: null, email: null, direccion: null });
     const manana = new Date(new Date().setHours(24, 0, 0, 0));
     const [fecha] = paraInput(manana).split('T');
 
@@ -54,7 +54,7 @@ describe('Asistente contra los emuladores, con la IA simulada', () => {
     await TestBed.inject(AsistenteService).enviar('agendame a María mañana a las 10');
 
     await vi.waitFor(() => expect(vistas.at(-1)).toHaveLength(1));
-    expect(vistas.at(-1)![0]).toMatchObject({ pacienteId, pacienteNombre: 'María López', duracionMinutos: 30 });
+    expect(vistas.at(-1)![0]).toMatchObject({ pacienteId, duracionMinutos: 30 });
     expect(vistas.at(-1)![0].inicio.toDate()).toEqual(new Date(new Date(manana).setHours(10)));
     agenda.unsubscribe();
   });

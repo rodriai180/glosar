@@ -51,7 +51,7 @@ Para el MVP la IA usa la cuota gratuita de Gemini y los datos se envían sin ano
 - IA: SDK de cliente de Firebase AI Logic con la Gemini Developer API, modelo Gemini Flash-Lite (la versión estable vigente), protegido con App Check. Nunca poner API keys en el código del cliente
 - Los audios se envían directo a Gemini dentro de la llamada; no se suben a Storage
 - El uso de IA se cuenta en Firestore por día, con reinicio a la medianoche hora del Pacífico (el mismo reinicio que la cuota de Gemini)
-- Google Calendar API para el calendario. A Google solo se envían el nombre del paciente y la hora, nunca datos clínicos
+- Google Calendar API para el calendario. A Google solo se envían las iniciales del paciente y la hora ("Consulta M. L."), nunca datos clínicos
 - Firebase Emulator Suite para desarrollo y tests. Los tests nunca usan el proyecto de producción, y las llamadas a la IA se simulan
 - Interfaz en español
 - Scripts para iniciar los emuladores y cargar datos de prueba en scripts/

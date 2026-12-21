@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { evento, GoogleCalendarService } from './google-calendar.service';
+import { evento, GoogleCalendarService, tituloDeCita } from './google-calendar.service';
 
 const API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
 
 describe('GoogleCalendarService', () => {
-  const datos = { nombre: 'Ana Pérez', inicio: new Date(Date.UTC(2026, 11, 22, 13, 0)), duracionMinutos: 30 };
+  const datos = { titulo: 'Consulta A. P.', inicio: new Date(Date.UTC(2026, 11, 22, 13, 0)), duracionMinutos: 30 };
   const fetch = vi.fn();
 
   function conectado() {
@@ -19,9 +19,14 @@ describe('GoogleCalendarService', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('el evento lleva solo el nombre del paciente y la hora, nunca datos clínicos', () => {
+  it('el título lleva solo las iniciales del paciente', () => {
+    expect(tituloDeCita('Ana Pérez')).toBe('Consulta A. P.');
+    expect(tituloDeCita('  maría  del carmen   López ')).toBe('Consulta M. D. C. L.');
+  });
+
+  it('el evento lleva solo el título y la hora, nunca datos clínicos', () => {
     expect(evento(datos)).toEqual({
-      summary: 'Ana Pérez',
+      summary: 'Consulta A. P.',
       start: { dateTime: '2026-12-22T13:00:00.000Z' },
       end: { dateTime: '2026-12-22T13:30:00.000Z' },
     });

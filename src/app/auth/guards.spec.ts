@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree } from '@angular/router';
 import { of } from 'rxjs';
-import { conSesion, sinSesion } from './guards';
+import { ClaveService } from '../cifrado/clave.service';
+import { conClave, conSesion, sinSesion } from './guards';
 import { SesionService } from './sesion.service';
 
 function ejecutar(guard: typeof conSesion, usuario: unknown, habilitado = true) {
@@ -34,5 +35,16 @@ describe('Guards de sesión', () => {
 
   it('con sesión, el login lleva al inicio', async () => {
     expect(url(await ejecutar(sinSesion, { uid: 'medica' }))).toBe('/');
+  });
+
+  it('sin la clave de datos desbloqueada, lleva a desbloquear y después vuelve a donde iba', () => {
+    TestBed.configureTestingModule({ providers: [{ provide: ClaveService, useValue: { clave: () => null } }] });
+    const resultado = TestBed.runInInjectionContext(() => conClave({} as never, { url: '/agenda' } as never));
+    expect(url(resultado as UrlTree)).toBe('/desbloquear?volver=%2Fagenda');
+  });
+
+  it('con la clave desbloqueada, se permite', () => {
+    TestBed.configureTestingModule({ providers: [{ provide: ClaveService, useValue: { clave: () => ({}) } }] });
+    expect(TestBed.runInInjectionContext(() => conClave({} as never, { url: '/' } as never))).toBe(true);
   });
 });

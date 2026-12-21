@@ -15,6 +15,8 @@ import { PacientesService } from './pacientes.service';
         <label>Documento <input formControlName="documento" autocomplete="off" /></label>
         <label>Fecha de nacimiento (opcional) <input type="date" formControlName="fechaNacimiento" /></label>
         <label>Teléfono (opcional) <input type="tel" formControlName="telefono" autocomplete="off" /></label>
+        <label>Email (opcional) <input type="email" formControlName="email" autocomplete="off" /></label>
+        <label>Dirección (opcional) <input formControlName="direccion" autocomplete="off" /></label>
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
@@ -35,10 +37,12 @@ export class NuevoPaciente {
     documento: ['', Validators.required],
     fechaNacimiento: [''],
     telefono: [''],
+    email: [''],
+    direccion: [''],
   });
 
   protected guardar() {
-    const { nombre, documento, fechaNacimiento, telefono } = this.formulario.getRawValue();
+    const { nombre, documento, fechaNacimiento, telefono, email, direccion } = this.formulario.getRawValue();
     return conOcupado(
       this.guardando,
       this.error,
@@ -48,6 +52,8 @@ export class NuevoPaciente {
           documento: documento.trim(),
           fechaNacimiento: fechaNacimiento || null,
           telefono: telefono.trim() || null,
+          email: email.trim() || null,
+          direccion: direccion.trim() || null,
         });
         await this.router.navigate(['/pacientes', id]);
       },

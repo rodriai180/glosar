@@ -15,7 +15,6 @@ describe('Agenda', () => {
     id,
     ownerId: 'm1',
     pacienteId: 'pa',
-    pacienteNombre: 'Ana Pérez',
     inicio: Timestamp.fromDate(alas(hora)),
     duracionMinutos: 30,
     consultaId: null,

@@ -4,6 +4,7 @@ import { Auth, GoogleAuthProvider, signInWithPopup, signOut, user, User } from '
 import { doc, docData, Firestore, getDoc } from '@angular/fire/firestore';
 import { from, map, Observable, of, switchMap } from 'rxjs';
 import { Router } from '@angular/router';
+import { ClaveService } from '../cifrado/clave.service';
 import { RegistroService } from '../registro/registro.service';
 import { enContexto } from '../shared/contexto';
 import { Medico } from '../shared/modelo';
@@ -15,6 +16,7 @@ export class SesionService {
   private readonly router = inject(Router);
   private readonly injector = inject(EnvironmentInjector);
   private readonly registro = inject(RegistroService);
+  private readonly clave = inject(ClaveService);
 
   readonly usuario$ = user(this.auth);
   readonly usuario = toSignal(this.usuario$);
@@ -27,6 +29,7 @@ export class SesionService {
   }
 
   async cerrarSesion() {
+    this.clave.olvidar();
     await enContexto(this.injector, () => signOut(this.auth));
     await this.router.navigateByUrl('/login');
   }

@@ -19,3 +19,16 @@ Pendiente: usar un plan pago, donde el contenido no se usa para entrenar, firmar
 La app escribe el registro de accesos desde el navegador. Cada cambio va en el mismo lote que su entrada y las reglas no dejan editar ni borrar entradas, pero quien tenga una sesión válida y use el SDK de Firebase directamente puede leer o escribir datos sin dejar entrada (por ejemplo, abrir un paciente no escribe nada por sí solo).
 
 Pendiente: registrar desde el servidor con Cloud Functions (disparadores de Firestore para los cambios y una función para las lecturas), que requieren el plan Blaze.
+
+## Texto clínico sin cifrar en Firestore
+
+Desde la parte 22 se cifra en el celular solo lo que identifica al paciente (nombre, documento, contacto) y los adjuntos. El texto clínico (mensajes, motivos, informes, medicación, paraclínica) queda sin cifrar en Firestore, para poder mandarlo a la IA. Se guarda seudonimizado desde la parte 23, pero quien acceda a la base ve historias clínicas sin nombre.
+
+Pendiente: cifrar también el texto clínico y descifrarlo solo para mandarlo a la IA desde un servidor de confianza (Cloud Functions, plan Blaze), o con un proveedor de IA que acepte datos cifrados de extremo a extremo.
+
+## Clave de datos solo de la médica
+
+Si la médica pierde la frase y el código de recuperación, los datos cifrados no se recuperan: nadie más tiene la clave. Tampoco hay forma de que otro médico o la institución accedan a los pacientes.
+
+Pendiente: definir con la institución un esquema de custodia (por ejemplo, un segundo envoltorio de la clave con una clave de la institución guardada fuera de línea) antes de usarla con pacientes reales.
+

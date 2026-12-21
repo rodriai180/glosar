@@ -12,7 +12,7 @@ export class ImportarService {
 
   // De a una escritura y el paciente primero: las reglas de las consultas leen al paciente para saber su dueño
   async importar(archivo: ArchivoImportado, nombre: string, documento: string) {
-    const pacienteId = await this.pacientes.crear({ nombre, documento, fechaNacimiento: null, telefono: null });
+    const pacienteId = await this.pacientes.crear({ nombre, documento, fechaNacimiento: null, telefono: null, email: null, direccion: null });
     if (archivo.antecedentes) await this.pacientes.enviarMensaje(pacienteId, `Importado del archivo:\n${archivo.antecedentes}`);
     for (const consulta of archivo.consultas) await this.consultas.importar(pacienteId, consulta);
     await this.registro.registrar('importar', 'paciente', pacienteId, pacienteId);

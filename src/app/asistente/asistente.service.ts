@@ -154,7 +154,7 @@ export class AsistenteService {
         const dia = new Date(`${datos.fecha}T00:00`);
         if (isNaN(dia.getTime())) return { resultado: { error: 'Fecha inválida: usá el formato AAAA-MM-DD.' } };
         const delDia = await firstValueFrom(this.citas.citas(dia, sumarDias(dia, 1)));
-        return { resultado: { citas: delDia.map((c) => ({ hora: formatDate(c.inicio.toDate(), 'HH:mm', 'en-US'), paciente: c.pacienteNombre })) } };
+        return { resultado: { citas: delDia.map((c) => ({ hora: formatDate(c.inicio.toDate(), 'HH:mm', 'en-US'), paciente: todos.find((p) => p.id === c.pacienteId)?.nombre })) } };
       }
       default:
         return { resultado: { error: `No existe la función ${name}.` } };

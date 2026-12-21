@@ -81,7 +81,8 @@ async function crearClave(ownerId) {
   await db.doc(`claves/${ownerId}`).set({
     ownerId,
     frase: await envolver(FRASE, cruda),
-    recuperacion: await envolver(CODIGO, cruda),
+    // La app envuelve el código sin guiones ni espacios, en mayúsculas (normalizarCodigo en src/app/cifrado/cifrado.ts)
+    recuperacion: await envolver(CODIGO.replace(/[^0-9A-Z]/g, ''), cruda),
     creado,
     actualizado: creado,
   });
@@ -133,7 +134,7 @@ async function cargarGuias(ownerId) {
 async function cargarPacientes(ownerId, clave) {
   const pacientes = [
     {
-      datos: { nombre: 'María López', documento: '1.234.567-8', fechaNacimiento: '1980-05-10', telefono: '099 111 222' },
+      datos: { nombre: 'María López', documento: '1.234.567-8', fechaNacimiento: '1980-05-10', telefono: '099 111 222', email: 'maria.lopez@ejemplo.test', direccion: 'Av. Ficticia 1234' },
       chat: ['Alérgica a la penicilina.'],
       consultas: [
         {
@@ -169,7 +170,7 @@ async function cargarPacientes(ownerId, clave) {
       ],
     },
     {
-      datos: { nombre: 'Juan Pérez', documento: '4.567.890-1', fechaNacimiento: '1975-02-03', telefono: null },
+      datos: { nombre: 'Juan Pérez', documento: '4.567.890-1', fechaNacimiento: '1975-02-03', telefono: null, email: null, direccion: null },
       chat: [],
       consultas: [
         {
@@ -182,11 +183,13 @@ async function cargarPacientes(ownerId, clave) {
         },
       ],
     },
-    { datos: { nombre: 'José Martínez', documento: '3.210.987-6', fechaNacimiento: null, telefono: null }, chat: [], consultas: [] },
+    { datos: { nombre: 'José Martínez', documento: '3.210.987-6', fechaNacimiento: null, telefono: null, email: null, direccion: null }, chat: [], consultas: [] },
   ];
 
   for (const { datos, chat, consultas } of pacientes) {
-    const paciente = await db.collection('pacientes').add({ ...datos, ownerId, creado: haceDias(90) });
+    // Lo que identifica al paciente, cifrado con la clave de la médica (como lo guarda la app)
+    const cifrados = await cifrar(clave, new TextEncoder().encode(JSON.stringify(datos)));
+    const paciente = await db.collection('pacientes').add({ ownerId, datos: cifrados, creado: haceDias(90) });
     for (const texto of chat) {
       await paciente.collection('mensajes').add({ autor: 'medica', texto, creado: haceDias(90) });
     }

@@ -35,7 +35,7 @@ describe('AsistenteService', () => {
       return respuestas.shift();
     });
     citas.crear.mockReset().mockResolvedValue('c1');
-    citas.citas.mockReset().mockReturnValue(of([{ pacienteNombre: 'María López', inicio: Timestamp.fromDate(new Date(2026, 11, 18, 10)) }]));
+    citas.citas.mockReset().mockReturnValue(of([{ pacienteId: 'pm', inicio: Timestamp.fromDate(new Date(2026, 11, 18, 10)) }]));
     TestBed.configureTestingModule({
       providers: [
         { provide: IaService, useValue: ia },

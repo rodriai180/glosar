@@ -7,6 +7,8 @@ import { initializeApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
 import { connectFirestoreEmulator, doc, getFirestore, setDoc } from 'firebase/firestore';
 import { filter, firstValueFrom, Observable } from 'rxjs';
+import { nuevaClave } from '../cifrado/cifrado';
+import { ClaveService } from '../cifrado/clave.service';
 
 export const projectId = 'demo-glosar';
 
@@ -18,12 +20,23 @@ export function emuladores(nombre: string) {
   const firestore = getFirestore(app);
   connectFirestoreEmulator(firestore, '127.0.0.1', 8080);
 
+  // Clave de datos ya desbloqueada, en lugar de la que la médica abre con su frase (esa se prueba en cifrado/)
+  let clave: CryptoKey | null = null;
+  const claveDePrueba = { clave: () => clave, usar: () => clave!, olvidar: () => undefined };
+
   return {
     auth,
-    providers: [provideFirebaseApp(() => app), provideAuth(() => auth), provideFirestore(() => firestore)],
+    providers: [
+      provideFirebaseApp(() => app),
+      provideAuth(() => auth),
+      provideFirestore(() => firestore),
+      { provide: ClaveService, useValue: claveDePrueba },
+    ],
     // El emulador de Auth acepta un id token de Google sin firmar
-    iniciarSesion: (email: string) =>
-      signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: `google-${email}`, email, name: email, email_verified: true }))),
+    iniciarSesion: async (email: string) => {
+      clave ??= await nuevaClave();
+      return signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: `google-${email}`, email, name: email, email_verified: true })));
+    },
   };
 }
 

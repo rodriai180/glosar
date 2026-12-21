@@ -13,7 +13,8 @@ describe('Reglas de Firestore', () => {
     env.authenticatedContext(u.uid, { email: u.email, email_verified }).firestore();
   const anonima = () => env.unauthenticatedContext().firestore();
 
-  const paciente = (ownerId: string) => ({ ownerId, nombre: 'Ana Pérez', documento: '1.234.567-8', fechaNacimiento: null, telefono: null, creado: serverTimestamp() });
+  const bytes = (n: number) => Bytes.fromUint8Array(new Uint8Array(n));
+  const paciente = (ownerId: string) => ({ ownerId, datos: bytes(80), creado: serverTimestamp() });
   const consulta = (estado: string) => ({ fecha: new Date(), tipo: 'Control', motivo: 'Dolor', estado, cerrada: null, informe: null, creado: serverTimestamp() });
   const mensaje = (posterior: boolean) => ({ autor: 'medica', origen: 'texto', texto: 'Nota', posterior, creado: serverTimestamp() });
   const evento = (consultaId: string) => ({
@@ -22,7 +23,6 @@ describe('Reglas de Firestore', () => {
   const resultado = (consultaId: string) => ({ tipo: 'resultado', estudio: 'HbA1c', valor: 7.1, unidad: '%', fecha: '2026-11-20', consultaId, adjuntoId: null, creado: serverTimestamp() });
   const anulacion = (anulaId: string, consultaId = 'cerrada') => ({ tipo: 'anulacion', anulaId, consultaId, creado: serverTimestamp() });
   const adjunto = (consultaId: string) => ({ consultaId, tipo: 'foto', mime: 'image/jpeg', tamano: 1000, trozos: 1, titulo: 'Hemograma', fechaEstudio: '2026-11-20', creado: serverTimestamp() });
-  const bytes = (n: number) => Bytes.fromUint8Array(new Uint8Array(n));
   const pendiente = () => ({ texto: 'Preguntar por caídas', autor: 'medica', consultaOrigenId: 'cerrada', estado: 'pendiente', consultaCierreId: null, creado: serverTimestamp() });
   const guia = (ownerId: string) => ({ ownerId, nombre: 'Guía ficticia', sociedad: 'SFMI', anio: 2026, especialidad: 'Medicina interna', fragmentos: 1, creado: serverTimestamp() });
   const envoltorio = () => ({ sal: bytes(16), iteraciones: 600000, claveEnvuelta: bytes(60) });
@@ -99,10 +99,16 @@ describe('Reglas de Firestore', () => {
       await assertFails(addDoc(collection(db(medica), 'pacientes'), { ...paciente(medica.uid), creado: new Date(2020, 0, 1) }));
     });
 
+    it('lo que identifica al paciente se guarda solo cifrado, nunca en claro', async () => {
+      await assertFails(addDoc(collection(db(medica), 'pacientes'), { ...paciente(medica.uid), nombre: 'Ana Pérez' }));
+      await assertFails(addDoc(collection(db(medica), 'pacientes'), { ...paciente(medica.uid), datos: 'Ana Pérez' }));
+      await assertFails(updateDoc(doc(db(medica), 'pacientes/p1'), { documento: '1.234.567-8' }));
+    });
+
     it('la dueña lo edita sin cambiar el dueño; nadie lo borra', async () => {
-      await assertSucceeds(updateDoc(doc(db(medica), 'pacientes/p1'), { telefono: '099 123 456' }));
+      await assertSucceeds(updateDoc(doc(db(medica), 'pacientes/p1'), { datos: bytes(90) }));
       await assertFails(updateDoc(doc(db(medica), 'pacientes/p1'), { ownerId: otra.uid }));
-      await assertFails(updateDoc(doc(db(otra), 'pacientes/p1'), { telefono: '1' }));
+      await assertFails(updateDoc(doc(db(otra), 'pacientes/p1'), { datos: bytes(90) }));
       await assertFails(deleteDoc(doc(db(medica), 'pacientes/p1')));
     });
 
@@ -153,7 +159,10 @@ describe('Reglas de Firestore', () => {
       await assertFails(getDoc(doc(db(otra), plantilla.path)));
       await assertSucceeds(deleteDoc(doc(db(medica), plantilla.path)));
 
-      const cita = await assertSucceeds(addDoc(collection(db(medica), 'citas'), { ownerId: medica.uid, pacienteId: 'p1', pacienteNombre: 'Ana Pérez', inicio: new Date(), duracionMinutos: 30, consultaId: null, googleEventId: null }));
+      const datosCita = { ownerId: medica.uid, pacienteId: 'p1', inicio: new Date(), duracionMinutos: 30, consultaId: null, googleEventId: null };
+      await assertFails(addDoc(collection(db(medica), 'citas'), { ...datosCita, pacienteNombre: 'Ana Pérez' }));
+      const cita = await assertSucceeds(addDoc(collection(db(medica), 'citas'), datosCita));
+      await assertFails(updateDoc(doc(db(medica), cita.path), { pacienteNombre: 'Ana Pérez' }));
       await assertFails(updateDoc(doc(db(otra), cita.path), { duracionMinutos: 60 }));
       await assertFails(updateDoc(doc(db(medica), cita.path), { ownerId: otra.uid }));
       await assertSucceeds(deleteDoc(doc(db(medica), cita.path)));

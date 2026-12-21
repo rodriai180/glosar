@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { ClaveService } from '../cifrado/clave.service';
 import { SesionService } from './sesion.service';
 
 // Sin sesión lleva al login; con sesión de una cuenta no habilitada, a "Sin acceso"
@@ -18,3 +19,9 @@ export const sinSesion: CanActivateFn = async () => {
   const router = inject(Router);
   return (await firstValueFrom(sesion.usuario$)) ? router.parseUrl('/') : true;
 };
+
+// Sin la clave de datos en memoria no se puede leer ningún paciente: primero hay que desbloquear (o crear la frase)
+export const conClave: CanActivateChildFn = (_ruta, estado) =>
+  inject(ClaveService).clave()
+    ? true
+    : inject(Router).createUrlTree(['/desbloquear'], { queryParams: { volver: estado.url } });

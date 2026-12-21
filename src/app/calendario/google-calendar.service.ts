@@ -21,17 +21,22 @@ const ALCANCE = 'https://www.googleapis.com/auth/calendar.events';
 const CLAVE = 'glosar-google-calendar';
 
 export interface DatosEvento {
-  nombre: string;
+  titulo: string;
   inicio: Date;
   duracionMinutos: number;
 }
 
 export class ErrorGoogle extends Error {}
 
-// Lo único que se manda a Google: el nombre del paciente y la hora. Nunca datos clínicos
-export function evento({ nombre, inicio, duracionMinutos }: DatosEvento) {
+// Lo único que se manda a Google: las iniciales del paciente y la hora ("Consulta M. L."). Nunca datos clínicos
+export function tituloDeCita(nombre: string) {
+  const iniciales = nombre.split(/\s+/).filter(Boolean).map((palabra) => `${palabra[0].toUpperCase()}.`);
+  return `Consulta ${iniciales.join(' ')}`;
+}
+
+export function evento({ titulo, inicio, duracionMinutos }: DatosEvento) {
   return {
-    summary: nombre,
+    summary: titulo,
     start: { dateTime: inicio.toISOString() },
     end: { dateTime: new Date(inicio.getTime() + duracionMinutos * 60_000).toISOString() },
   };
