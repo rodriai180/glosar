@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AIError } from '@angular/fire/ai';
 import { of } from 'rxjs';
-import { ErrorIa, IaService, INSTRUCCION_TRANSCRIBIR, MENSAJE_AGOTADO, MENSAJE_ERROR, MENSAJE_POR_MINUTO, MODELO_IA } from './ia.service';
+import { ErrorIa, IaService, INSTRUCCION_ESTUDIO, INSTRUCCION_TRANSCRIBIR, MENSAJE_AGOTADO, MENSAJE_ERROR, MENSAJE_POR_MINUTO, MODELO_IA } from './ia.service';
 import { Seudonimos, SeudonimosDeVarios, seudonimosDe } from '../shared/seudonimos';
 import { PLANTILLAS_DE_TIPO } from '../plantillas/tipos';
 import { LIMITE_DIARIO } from './uso-ia';
@@ -75,6 +75,19 @@ describe('IaService', () => {
     const pedido = generateContent.mock.calls[0][0];
     expect(pedido.contents[0].parts[0].text).toContain('3: Valoración funcional');
     expect(Object.keys(pedido.generationConfig.responseSchema.properties)).toEqual(['texto', 'cerrar', 'secciones', 'pendientes']);
+  });
+
+  it('lee un estudio: manda el archivo en línea con su tipo, pide JSON y no interpreta', async () => {
+    generateContent.mockResolvedValue({ response: { text: () => '{"titulo":"Hemograma","fecha":"2026-12-10","resultados":[{"estudio":"Hemoglobina","valor":"13,2","unidad":"g/dL"}]}' } });
+    const lectura = await crear(3).leerEstudio(new Blob(['foto'], { type: 'image/jpeg' }));
+    expect(lectura).toEqual({ titulo: 'Hemograma', fecha: '2026-12-10', resultados: [{ estudio: 'Hemoglobina', valor: '13,2', unidad: 'g/dL' }] });
+    const pedido = generateContent.mock.calls[0][0];
+    expect(pedido.contents[0].parts).toEqual([
+      { type: 'text', text: INSTRUCCION_ESTUDIO },
+      { type: 'inlineData', inlineData: { data: btoa('foto'), mimeType: 'image/jpeg' } },
+    ]);
+    expect(INSTRUCCION_ESTUDIO).toContain('no interpretes');
+    expect(registrar).toHaveBeenCalledOnce();
   });
 
   it('la pregunta sale sin el nombre ni el documento, y la respuesta vuelve con el dato real', async () => {

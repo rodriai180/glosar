@@ -6,7 +6,7 @@ import { RegistroService } from '../registro/registro.service';
 import { enContexto } from '../shared/contexto';
 import { Anulacion, ConId, MovimientoMedicacion, ResultadoParaclinica } from '../shared/modelo';
 import { Seudonimos } from '../shared/seudonimos';
-import { EventosConfirmados } from './eventos';
+import { EventosConfirmados, ParaclinicaConfirmada } from './eventos';
 import { conAnulados } from './evolucion';
 
 type Coleccion = 'medicacion' | 'paraclinica';
@@ -49,8 +49,15 @@ export class EvolucionService {
       for (const m of medicacion) {
         lote.set(doc(this.coleccion(pacienteId, 'medicacion')), { ...m, motivo: m.motivo && seudonimos.ocultar(m.motivo), consultaId, creado: serverTimestamp() });
       }
-      for (const r of paraclinica) {
-        lote.set(doc(this.coleccion(pacienteId, 'paraclinica')), { tipo: 'resultado', ...r, consultaId, adjuntoId: null, creado: serverTimestamp() });
+    });
+    this.agregarResultados(lote, pacienteId, consultaId, paraclinica, null);
+  }
+
+  // Resultados confirmados, del informe o de un adjunto (parte 27), en el lote de quien los guarda
+  agregarResultados(lote: WriteBatch, pacienteId: string, consultaId: string, resultados: ParaclinicaConfirmada[], adjuntoId: string | null) {
+    enContexto(this.injector, () => {
+      for (const r of resultados) {
+        lote.set(doc(this.coleccion(pacienteId, 'paraclinica')), { tipo: 'resultado', ...r, consultaId, adjuntoId, creado: serverTimestamp() });
       }
     });
   }

@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { Adjuntar } from '../adjuntos/adjuntar';
 import { NotaTranscripta } from '../ia/ia.service';
 import { PLANTILLA_SIN_TIPO } from '../plantillas/tipos';
 import { RegistroService } from '../registro/registro.service';
@@ -16,7 +17,7 @@ import { VistaInforme } from './vista-informe';
 // Chat de una consulta. Abierta: mensajes, secciones que faltan, pendientes y cierre. Cerrada: el informe y solo notas posteriores.
 @Component({
   selector: 'app-consulta',
-  imports: [Chat, DatePipe, Faltantes, NotaDeVoz, Pendientes, RouterLink, VistaInforme],
+  imports: [Adjuntar, Chat, DatePipe, Faltantes, NotaDeVoz, Pendientes, RouterLink, VistaInforme],
   template: `
     <main class="pagina">
       <a [routerLink]="['/pacientes', pacienteId()]">Volver al paciente</a>
@@ -43,6 +44,12 @@ import { VistaInforme } from './vista-informe';
           <app-faltantes [secciones]="titulos()" [cubiertas]="c.seccionesCubiertas ?? []" (cambiar)="marcar([$event.titulo], $event.cubierta)" />
         }
         <app-pendientes [pacienteId]="pacienteId()" [consultaId]="consultaId()" [abierta]="!cerrada()" />
+        @if (!cerrada()) {
+          <details class="adjuntar">
+            <summary>Adjuntar estudio (foto o PDF)</summary>
+            <app-adjuntar [pacienteId]="pacienteId()" [consultaId]="consultaId()" />
+          </details>
+        }
         <app-chat
           [mensajes]="mensajes.value() ?? []"
           [placeholder]="cerrada() ? 'Agregá una nota posterior' : 'Escribí una nota de la consulta'"
@@ -57,6 +64,13 @@ import { VistaInforme } from './vista-informe';
     </main>
   `,
   styles: `
+    .adjuntar {
+      padding: 0.75rem 1rem;
+      margin-bottom: 1rem;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 0.75rem;
+    }
     .informe {
       padding: 0.75rem 1rem;
       margin-bottom: 1rem;

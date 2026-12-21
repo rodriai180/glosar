@@ -1,3 +1,4 @@
+import { AdjuntosService } from '../adjuntos/adjuntos.service';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
@@ -21,7 +22,7 @@ describe('PaginaConsulta', () => {
   async function abrir(estado: 'abierta' | 'cerrada', informe: unknown = null, extra: object = {}) {
     consultas.consulta.mockReturnValue(of({ fecha, tipo: 'Control', motivo: 'Dolor lumbar', estado, cerrada: estado === 'cerrada' ? fecha : null, informe, ...extra }));
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: ConsultasService, useValue: consultas }, { provide: IaService, useValue: {} }, { provide: RegistroService, useValue: registro }, { provide: PendientesService, useValue: pendientes }],
+      providers: [provideRouter([]), { provide: ConsultasService, useValue: consultas }, { provide: IaService, useValue: {} }, { provide: RegistroService, useValue: registro }, { provide: PendientesService, useValue: pendientes }, { provide: AdjuntosService, useValue: { adjuntos: () => of([]) } }],
     });
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(PaginaConsulta);

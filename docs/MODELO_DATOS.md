@@ -191,7 +191,7 @@ Metadatos de una foto (ya tapada y comprimida) o de un PDF. El contenido va cifr
 | fechaEstudio | string `AAAA-MM-DD` o null | |
 | creado | timestamp | |
 
-`trozos/{indice}`: `{ datos: Bytes }`. El id es el número de orden (`0`, `1`, ...). Cada trozo se cifra por separado, con su propio IV, y pesa menos de 900 kB. El adjunto se escribe en un solo lote: los metadatos y todos sus trozos (como máximo 6 por los 5 MB).
+`trozos/{indice}`: `{ datos: Bytes }`. El id es el número de orden (`0`, `1`, ...). Cada trozo se cifra por separado, con su propio IV, y pesa menos de 900 kB. El adjunto se escribe en un solo lote: los metadatos y todos sus trozos (870 kB sin cifrar cada uno: como máximo 6 por los 5 MB).
 
 ### pacientes/{pacienteId}/pendientes/{pendienteId} (v2, parte 26)
 

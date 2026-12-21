@@ -53,7 +53,7 @@ paraclinica: lista de resultados de estudios que dictó la médica (vacía si no
 No pongas en medicacion lo que el paciente ya tomaba sin cambios.`;
 
 // AAAA-MM-DD de un día que existe (no "2026-13-45")
-const esFecha = (valor: string) => /^\d{4}-\d{2}-\d{2}$/.test(valor) && !isNaN(Date.parse(valor)) && new Date(valor).toISOString().startsWith(valor);
+export const esFecha = (valor: string) => /^\d{4}-\d{2}-\d{2}$/.test(valor) && !isNaN(Date.parse(valor)) && new Date(valor).toISOString().startsWith(valor);
 const texto = (valor: unknown) => (typeof valor === 'string' && valor.trim() ? valor.trim() : null);
 const fechaO = (valor: unknown, porDefecto: string) => (typeof valor === 'string' && esFecha(valor) ? valor : porDefecto);
 const lista = (valor: unknown) => (Array.isArray(valor) ? (valor as Record<string, unknown>[]) : []);

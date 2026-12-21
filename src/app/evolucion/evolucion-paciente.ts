@@ -3,6 +3,7 @@ import { Component, computed, inject, input, linkedSignal, signal } from '@angul
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { ListaAdjuntos } from '../adjuntos/lista-adjuntos';
 import { diaIso, fechaLegible } from '../shared/fechas';
 import { ConId, Consulta } from '../shared/modelo';
 import { medicacionAl, movimientoComoTexto, porFecha, series, valorLegible } from './evolucion';
@@ -13,7 +14,7 @@ import { Grafico } from './grafico';
 // Cada registro enlaza a la consulta de la que salió; uno anulado queda en el historial, pero no cuenta
 @Component({
   selector: 'app-evolucion',
-  imports: [FormsModule, Grafico, RouterLink],
+  imports: [FormsModule, Grafico, ListaAdjuntos, RouterLink],
   template: `
     <h2>Medicación</h2>
     <label class="fecha">Al <input type="date" name="fecha" [ngModel]="fecha()" (ngModelChange)="fecha.set($event)" /></label>
@@ -90,6 +91,9 @@ import { Grafico } from './grafico';
         <app-grafico [titulo]="estudio()" [puntos]="lista" />
       }
     }
+
+    <h2>Estudios adjuntos</h2>
+    <app-lista-adjuntos [pacienteId]="pacienteId()" />
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }

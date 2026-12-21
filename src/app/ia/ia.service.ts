@@ -42,6 +42,27 @@ export interface NotaTranscripta {
   pendientes: string[];
 }
 
+// Lectura de un estudio adjunto (parte 27): foto ya tapada o PDF sin datos identificables
+export const INSTRUCCION_ESTUDIO = `Transcribí este estudio de paraclínica. Respondé con:
+- titulo: nombre corto del estudio ("Hemograma", "Perfil lipídico"), sin nombres de personas ni datos del paciente.
+- fecha: AAAA-MM-DD de la fecha del estudio (extracción o informe), o null si no aparece.
+- resultados: cada valor medido, con estudio (nombre corto y uniforme: "Hemoglobina", "HbA1c"), valor (el número sin separador de miles, o el resultado en texto) y unidad (o null).
+Transcribí solo lo que está escrito: no interpretes los valores, no digas si son normales o no y no agregues nada.`;
+
+const ESQUEMA_ESTUDIO = Schema.object({
+  properties: {
+    titulo: Schema.string(),
+    fecha: Schema.string({ nullable: true }),
+    resultados: Schema.array({ items: Schema.object({ properties: { estudio: Schema.string(), valor: Schema.string(), unidad: Schema.string({ nullable: true }) } }) }),
+  },
+});
+
+export interface LecturaEstudio {
+  titulo: string;
+  fecha: string | null;
+  resultados: { estudio: string; valor: string; unidad: string | null }[];
+}
+
 export const MENSAJE_AGOTADO = 'Se agotó el uso de IA de hoy. Vas a poder volver a usarla mañana.';
 export const MENSAJE_POR_MINUTO = 'Hubo demasiados pedidos seguidos a la IA. Esperá un minuto y probá de nuevo.';
 export const MENSAJE_ERROR = 'No se pudo conectar con la IA. Probá de nuevo.';
@@ -102,6 +123,16 @@ export class IaService {
     };
   }
 
+  // El archivo va en línea, como el audio, y no se guarda en ningún lado fuera del adjunto cifrado
+  async leerEstudio(archivo: Blob): Promise<LecturaEstudio> {
+    const enLinea = { type: 'inlineData' as const, inlineData: { data: await base64(archivo), mimeType: archivo.type } };
+    const respuesta = await this.llamar({
+      contents: [{ role: 'user', parts: [{ type: 'text', text: INSTRUCCION_ESTUDIO }, enLinea] }],
+      generationConfig: { responseMimeType: 'application/json', responseSchema: ESQUEMA_ESTUDIO },
+    });
+    return JSON.parse(respuesta.text()) as LecturaEstudio;
+  }
+
   // Un turno de una conversación con herramientas (function calling). Se seudonimizan los turnos de la médica y las
   // respuestas de las funciones; los argumentos y el texto del modelo vuelven con los datos reales. El contenido del
   // modelo se devuelve tal cual, para mandarlo de vuelta en el historial: Gemini exige recibir otra vez su turno
@@ -128,11 +159,11 @@ export class IaService {
   }
 }
 
-function base64(audio: Blob) {
+function base64(archivo: Blob) {
   return new Promise<string>((resolve, reject) => {
     const lector = new FileReader();
     lector.onload = () => resolve((lector.result as string).split(',')[1]);
     lector.onerror = () => reject(lector.error);
-    lector.readAsDataURL(audio);
+    lector.readAsDataURL(archivo);
   });
 }

@@ -1,15 +1,16 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ListaAdjuntos } from '../adjuntos/lista-adjuntos';
 import { VistaInforme } from '../consultas/vista-informe';
 import { ExportarPdf } from '../importar-exportar/exportar-pdf';
 import { fechaNacimientoLegible } from '../shared/fechas';
 import { ConId, Consulta, Paciente } from '../shared/modelo';
 
-// Ficha del paciente: sus datos y la historia, con cada consulta y su informe (más recientes primero)
+// Ficha del paciente: sus datos, los estudios adjuntos y la historia, con cada consulta y su informe (más recientes primero)
 @Component({
   selector: 'app-ficha',
-  imports: [DatePipe, RouterLink, ExportarPdf, VistaInforme],
+  imports: [DatePipe, RouterLink, ExportarPdf, ListaAdjuntos, VistaInforme],
   template: `
     <dl class="datos">
       <dt>Documento</dt>
@@ -25,6 +26,9 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
     </dl>
     <app-exportar-pdf [pacienteId]="pacienteId()" />
     <p><a routerLink="/registro" [queryParams]="{ paciente: pacienteId() }">Registro de accesos del paciente</a></p>
+
+    <h2>Estudios adjuntos</h2>
+    <app-lista-adjuntos [pacienteId]="pacienteId()" />
 
     <h2>Historia</h2>
     <ol class="historia">

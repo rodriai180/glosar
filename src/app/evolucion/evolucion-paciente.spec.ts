@@ -1,7 +1,9 @@
+import { AdjuntosService } from '../adjuntos/adjuntos.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Timestamp } from 'firebase/firestore';
 import { of } from 'rxjs';
+import { RegistroService } from '../registro/registro.service';
 import { EvolucionPaciente } from './evolucion-paciente';
 import { EvolucionService } from './evolucion.service';
 
@@ -23,7 +25,7 @@ describe('EvolucionPaciente', () => {
   const servicio = { medicacion: () => of(medicacion), paraclinica: () => of(paraclinica), anular: vi.fn() };
 
   async function abrir() {
-    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: EvolucionService, useValue: servicio }] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: EvolucionService, useValue: servicio }, { provide: AdjuntosService, useValue: { adjuntos: () => of([]) } }, { provide: RegistroService, useValue: {} }] });
     const fixture = TestBed.createComponent(EvolucionPaciente);
     fixture.componentRef.setInput('pacienteId', 'pa');
     fixture.componentRef.setInput('consultas', consultas);

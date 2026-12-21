@@ -583,13 +583,14 @@ Criterios de éxito:
 
 Sumar fotos de estudios y PDF, ordenados por fecha, sin que salga ningún dato identificable.
 
-- [ ] Botón de adjuntar en la consulta: cámara, galería o PDF
-- [ ] Paso obligatorio para tapar zonas en las fotos (nombre, CI) antes de guardar o enviar; se dibuja en canvas, sin librerías
-- [ ] Compresión de fotos en el cliente (lado mayor 1600 px, JPEG)
-- [ ] Guardar cifrado en Firestore en trozos (parte 21)
-- [ ] La IA transcribe la fecha del estudio y los valores, sin interpretarlos; pasan a Paraclínica (parte 25) con confirmación
-- [ ] PDF: la médica confirma que no tiene datos identificables, o lo sube como foto de pantalla para taparlo
-- [ ] Lista de adjuntos por fecha del estudio en la ficha y en Evolución
+- [x] Botón de adjuntar en la consulta: cámara, galería o PDF
+- [x] Paso obligatorio para tapar zonas en las fotos (nombre, CI) antes de guardar o enviar; se dibuja en canvas, sin librerías
+- [x] Compresión de fotos en el cliente (lado mayor 1600 px, JPEG)
+- [x] Guardar cifrado en Firestore en trozos (parte 21)
+- [x] La IA transcribe la fecha del estudio y los valores, sin interpretarlos; pasan a Paraclínica (parte 25) con confirmación
+- [x] PDF: la médica confirma que no tiene datos identificables, o lo sube como foto de pantalla para taparlo
+- [x] Lista de adjuntos por fecha del estudio en la ficha y en Evolución
+- [ ] Probar en el celular: sacar una foto de un análisis, tapar el nombre con el dedo y ver los valores en Evolución (Gemini real). Pendiente: necesita el celular y la cuenta de la médica
 
 Tests:
 - Una foto cifrada y partida en trozos se reconstruye idéntica

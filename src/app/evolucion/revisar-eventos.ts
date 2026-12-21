@@ -1,4 +1,4 @@
-import { Component, model } from '@angular/core';
+import { Component, input, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Eventos, EventosConfirmados, MedicacionPropuesta, ParaclinicaPropuesta, valorDeEstudio } from './eventos';
 
@@ -8,6 +8,7 @@ import { Eventos, EventosConfirmados, MedicacionPropuesta, ParaclinicaPropuesta,
   selector: 'app-revisar-eventos',
   imports: [FormsModule],
   template: `
+    @if (conMedicacion()) {
     <fieldset>
       <legend>Medicación</legend>
       @for (m of eventos().medicacion; track $index; let i = $index) {
@@ -36,6 +37,7 @@ import { Eventos, EventosConfirmados, MedicacionPropuesta, ParaclinicaPropuesta,
         <p class="secundario">Sin cambios de medicación.</p>
       }
     </fieldset>
+    }
     <fieldset>
       <legend>Paraclínica</legend>
       @for (r of eventos().paraclinica; track $index; let i = $index) {
@@ -77,6 +79,8 @@ import { Eventos, EventosConfirmados, MedicacionPropuesta, ParaclinicaPropuesta,
 })
 export class RevisarEventos {
   readonly eventos = model.required<Eventos>();
+  // Un estudio adjunto trae solo paraclínica
+  readonly conMedicacion = input(true);
 
   protected cambiarMedicacion(i: number, cambio: Partial<MedicacionPropuesta>) {
     this.eventos.update((e) => ({ ...e, medicacion: e.medicacion.map((m, k) => (k === i ? { ...m, ...cambio } : m)) }));

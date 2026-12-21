@@ -12,6 +12,7 @@ Pendiente: pasar a un plan pago (Gemini Developer API con facturación o Vertex 
 
 Desde la parte 23, antes de cada llamada se reemplazan por marcadores el nombre, las palabras del nombre, el documento, el teléfono, el email y la dirección del paciente, y en lugar de la fecha de nacimiento va la edad. Quedan fuera:
 - El audio de las notas de voz: va tal cual, con la voz de la médica y los nombres que diga. Se le pide a la IA que escriba [NOMBRE] en lugar de cualquier nombre de persona, y lo que transcribe se seudonimiza al guardar.
+- Fotos y PDF de estudios (parte 27): la foto va con las zonas que tapó la médica; lo que no tape (un nombre en un rincón, un código de barras) llega a la IA. El PDF va entero, después de que la médica confirma que no tiene datos identificables.
 - Datos que la app no conoce: nombres de familiares, lugares de trabajo, otros números. Se mandan como estén escritos.
 - Documentos o teléfonos de menos de 6 dígitos no se reemplazan (reemplazarlos rompería dosis y valores).
 - Un nombre que también es palabra común ("Dolores", "Rosa") se reemplaza en todo el texto, también donde no es el nombre: a la IA le llega el marcador en lugar de la palabra. Al guardar no se pierde (en pantalla vuelve la palabra, con la mayúscula del nombre), pero la IA no la ve.

@@ -1,3 +1,5 @@
+import { of } from 'rxjs';
+import { AdjuntosService } from '../adjuntos/adjuntos.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Timestamp } from 'firebase/firestore';
@@ -21,7 +23,7 @@ describe('Ficha', () => {
   });
 
   function mostrar(consultas: ConId<Consulta>[]) {
-    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: HistoriaService, useValue: {} }, { provide: RegistroService, useValue: {} }] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: HistoriaService, useValue: {} }, { provide: RegistroService, useValue: {} }, { provide: AdjuntosService, useValue: { adjuntos: () => of([]) } }] });
     const fixture = TestBed.createComponent(Ficha);
     fixture.componentRef.setInput('pacienteId', 'pa');
     fixture.componentRef.setInput('paciente', paciente);

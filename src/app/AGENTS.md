@@ -18,6 +18,7 @@ Una carpeta por funcionalidad, cada una con sus componentes, servicios y tests:
 - registro/: registro de accesos
 - importar-exportar/: importación de markdown y exportación a PDF
 - evolucion/: medicación y paraclínica en el tiempo (pestaña Evolución, gráficos, anulaciones)
+- adjuntos/: fotos y PDF de estudios (tapar, reducir, guardar cifrado en trozos, leer con la IA)
 - shared/: modelo de datos (tipos) y piezas reutilizadas por dos o más funcionalidades
 - testing/: preparación compartida de los tests contra los emuladores
 
@@ -51,6 +52,7 @@ Crear cada carpeta recién cuando se trabaje en su parte del plan.
 - Plantillas (parte 24): las de los tipos de historia viven en plantillas/tipos.ts; las escalas (ítems, opciones y rangos) en plantillas/escalas.ts. La consulta guarda una copia de la plantilla al abrirse. El informe se pide en JSON (claves s0, s1... y c0, c1...) y se arma con consultas/secciones.ts, que también lo pasa a texto para la historia y el PDF. El puntaje de una escala siempre lo calcula el código.
 - Medicación y paraclínica (parte 25): la IA las propone en la misma respuesta JSON del informe (evolucion/eventos.ts); la médica las corrige o descarta y se guardan en el lote del cierre (`ConsultasService.cerrar` llama a `EvolucionService.agregar`). La medicación a una fecha se calcula en el cliente (evolucion/evolucion.ts), sin los anulados; la historia que va a la IA usa el mismo cálculo.
 - Faltantes y pendientes (parte 26): con las secciones de la plantilla, `IaService.transcribir` devuelve en la misma llamada las secciones cubiertas y los pendientes dictados. La consulta guarda los títulos en `seccionesCubiertas` (arrayUnion); los pendientes van en consultas/pendientes.service.ts (texto seudonimizado; solo se marcan hechos o descartados, no se borran). El aviso de secciones vacías al cerrar se calcula sobre el informe revisado, no sobre `seccionesCubiertas`: lo que importa es lo que se guarda.
+- Adjuntos (parte 27): solo en consultas abiertas. Una foto se reduce y se tapa (adjuntos/imagen.ts, canvas) antes de cualquier otra cosa: lo que se guarda y lo que va a la IA es la versión tapada. Un PDF sigue solo si la médica confirma que no tiene datos identificables. El contenido se cifra con la clave de la médica en trozos de 800 kB (adjuntos/trozos.ts) y se guarda en un lote con los metadatos y los resultados confirmados (`EvolucionService.agregarResultados`, con `adjuntoId`).
 - Todo cambio se guarda con `RegistroService.guardar` (registro/), que lo escribe en un lote junto con su entrada del registro de accesos. Abrir un paciente o una consulta se registra con `registrar`.
 
 ## Tests
