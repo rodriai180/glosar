@@ -474,7 +474,8 @@ Cifrar en el celular todo lo que identifica al paciente, con una clave que solo 
 - [x] El seed genera los datos cifrados con una frase de prueba conocida
 - [x] Google Calendar: el evento lleva solo las iniciales y la hora ("Consulta M. P."); la cita deja de guardar el nombre
 - [ ] Medir el desbloqueo en el celular de la médica (/prueba-ia, "Medir desbloqueo"). En la PC: 0,35 a 0,5 s. Si pasa de 2 s, consultar antes de cambiar las iteraciones
-- [ ] Producción: borrar los datos de prueba y cargar pacientes inventados ya cifrados, sin código de migración (con confirmación del usuario en el momento)
+- [x] Producción: borrar los datos de prueba (pacientes, citas y registro, el 21/12/2026, con confirmación del usuario) y publicar reglas, índices y sitio de la parte 22. Queda en producción el índice viejo pacientes (ownerId, nombre), sin uso
+- [ ] Producción: cargar pacientes inventados desde la app (Importar paciente), ya cifrados con la clave de la médica
 - [x] Anotar en docs/DEUDA_TECNICA.md: el texto clínico queda sin cifrar en Firestore (seudonimizado, parte 23) para poder mandarlo a la IA
 
 Tests:
@@ -674,6 +675,7 @@ Criterios de éxito:
 Publicar la PWA en Firebase Hosting y desplegar las reglas de seguridad. Prueba final de punta a punta en el celular de la médica.
 
 - [ ] Revisar las reglas y la configuración de producción (sin emuladores)
+- [ ] Quitar el botón "Medir desbloqueo" de /prueba-ia (o la pantalla entera, si ya no hace falta)
 - [ ] Desplegar firestore.rules, storage.rules e índices
 - [ ] Desplegar Hosting
 - [ ] Registrar el dominio de Hosting en App Check, Auth y OAuth de Google

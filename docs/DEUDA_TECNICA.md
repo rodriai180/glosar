@@ -32,3 +32,9 @@ Si la médica pierde la frase y el código de recuperación, los datos cifrados 
 
 Pendiente: definir con la institución un esquema de custodia (por ejemplo, un segundo envoltorio de la clave con una clave de la institución guardada fuera de línea) antes de usarla con pacientes reales.
 
+## Registro de accesos de prueba borrado
+
+El 21/12/2026 se borraron de producción las colecciones pacientes, citas y registro con la CLI de Firebase (firebase firestore:delete), que usa credenciales de administrador y saltea las reglas. Eran datos de prueba de antes del cifrado (parte 22). Las reglas siguen sin permitir borrar el registro desde la app, pero quien tenga acceso de administrador al proyecto puede hacerlo sin dejar rastro.
+
+Pendiente: antes de usar la app con pacientes reales, restringir quién tiene acceso de administrador al proyecto y llevar el registro a un almacenamiento que no se pueda borrar (por ejemplo, exportación periódica a un bucket con retención bloqueada, que requiere el plan Blaze).
+
