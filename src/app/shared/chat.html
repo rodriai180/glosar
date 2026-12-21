@@ -3,6 +3,8 @@
     <li [class]="mensaje.autor">
       @if (mensaje.posterior) {
         <span class="etiqueta">Nota posterior</span>
+      } @else if (mensaje.origen === 'vivo') {
+        <span class="etiqueta">Transcripción en vivo</span>
       }
       <p>{{ mensaje.texto }}</p>
       <time class="secundario">{{ mensaje.creado?.toDate() | date: 'dd/MM HH:mm' }}</time>

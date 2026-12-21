@@ -45,7 +45,7 @@ describe('ClaveService: tiempo sin uso', () => {
   it('a los 30 minutos sin tocar nada se olvida la clave y se vuelve a pedir la frase', async () => {
     const servicio = await desbloqueada();
     vi.useFakeTimers();
-    servicio['esperar']();
+    servicio.enUso();
     vi.advanceTimersByTime(MINUTOS_SIN_USO * 60_000 - 1);
     expect(servicio.clave()).not.toBeNull();
     vi.advanceTimersByTime(1);
@@ -58,7 +58,7 @@ describe('ClaveService: tiempo sin uso', () => {
   it('cada toque reinicia la cuenta', async () => {
     const servicio = await desbloqueada();
     vi.useFakeTimers();
-    servicio['esperar']();
+    servicio.enUso();
     vi.advanceTimersByTime(20 * 60_000);
     document.dispatchEvent(new Event('pointerdown'));
     vi.advanceTimersByTime(20 * 60_000);

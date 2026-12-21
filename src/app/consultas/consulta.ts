@@ -3,10 +3,12 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Adjuntar } from '../adjuntos/adjuntar';
-import { NotaTranscripta } from '../ia/ia.service';
+import { Faltantes as FaltantesDictados, NotaTranscripta } from '../ia/ia.service';
 import { PLANTILLA_SIN_TIPO } from '../plantillas/tipos';
 import { RegistroService } from '../registro/registro.service';
 import { Chat } from '../shared/chat';
+import { MensajeConsulta } from '../shared/modelo';
+import { EnVivo } from '../voz/en-vivo';
 import { NotaDeVoz } from '../voz/nota-de-voz';
 import { ConsultasService } from './consultas.service';
 import { Faltantes } from './faltantes';
@@ -17,14 +19,18 @@ import { VistaInforme } from './vista-informe';
 // Chat de una consulta. Abierta: mensajes, secciones que faltan, pendientes y cierre. Cerrada: el informe y solo notas posteriores.
 @Component({
   selector: 'app-consulta',
-  imports: [Adjuntar, Chat, DatePipe, Faltantes, NotaDeVoz, Pendientes, RouterLink, VistaInforme],
+  imports: [Adjuntar, Chat, DatePipe, EnVivo, Faltantes, NotaDeVoz, Pendientes, RouterLink, VistaInforme],
   template: `
     <main class="pagina">
-      <a [routerLink]="['/pacientes', pacienteId()]">Volver al paciente</a>
+      @if (!enVivo()) {
+        <a [routerLink]="['/pacientes', pacienteId()]">Volver al paciente</a>
+      }
       @if (consulta.value(); as c) {
         <div class="encabezado">
           <h1>{{ c.tipo }} · {{ c.fecha.toDate() | date: 'dd/MM/yyyy HH:mm' }}</h1>
-          @if (!cerrada()) {
+          @if (enVivo()) {
+            <span class="secundario">Terminá la grabación en vivo para cerrar</span>
+          } @else if (!cerrada()) {
             <a class="boton-secundario" routerLink="cerrar">Cerrar consulta</a>
           }
         </div>
@@ -45,6 +51,7 @@ import { VistaInforme } from './vista-informe';
         }
         <app-pendientes [pacienteId]="pacienteId()" [consultaId]="consultaId()" [abierta]="!cerrada()" />
         @if (!cerrada()) {
+          <app-en-vivo [pacienteId]="pacienteId()" [secciones]="plantilla().secciones" (transcripto)="enviar($event, 'vivo')" (faltantes)="guardarFaltantes($event)" (activa)="enVivo.set($event)" />
           <details class="adjuntar">
             <summary>Adjuntar estudio (foto o PDF)</summary>
             <app-adjuntar [pacienteId]="pacienteId()" [consultaId]="consultaId()" />
@@ -96,14 +103,27 @@ export class PaginaConsulta {
   protected readonly plantilla = computed(() => this.consulta.value()?.plantilla ?? PLANTILLA_SIN_TIPO);
   protected readonly titulos = computed(() => this.plantilla().secciones.map((s) => s.titulo));
   protected readonly aviso = signal('');
+  // Con la grabación en vivo en curso no se cierra ni se vuelve al paciente: salir de la página perdería lo último grabado
+  protected readonly enVivo = signal(false);
 
   constructor() {
     const registro = inject(RegistroService);
     effect(() => void registro.registrar('ver', 'consulta', this.ids().consultaId, this.ids().pacienteId));
   }
 
-  protected enviar(texto: string, origen: 'texto' | 'voz' = 'texto') {
+  protected enviar(texto: string, origen: MensajeConsulta['origen'] = 'texto') {
     return this.consultas.enviarMensaje(this.pacienteId(), this.consultaId(), texto, this.cerrada(), origen);
+  }
+
+  // Secciones cubiertas y pendientes que salen del dictado (nota de voz o modo en vivo)
+  protected async guardarFaltantes({ secciones, pendientes }: FaltantesDictados) {
+    try {
+      if (secciones.length && !this.cerrada()) await this.marcar(secciones);
+      for (const pendiente of pendientes) await this.pendientes.crear(this.pacienteId(), this.consultaId(), pendiente, 'ia');
+    } catch (error) {
+      console.error(error);
+      this.aviso.set('La nota se guardó, pero no las secciones cubiertas o los pendientes del dictado.');
+    }
   }
 
   protected marcar(titulos: string[], cubiertas = true) {
@@ -113,17 +133,12 @@ export class PaginaConsulta {
   // Lo dictado se guarda; en la misma transcripción vienen las secciones cubiertas y los pendientes (consulta abierta).
   // Si la médica pidió cerrar ("terminó la consulta, guardala y generá el informe"), se abre la revisión con el informe
   // ya generado. En una consulta cerrada el pedido no aplica.
-  protected async notaDeVoz({ texto, cerrar, secciones, pendientes }: NotaTranscripta) {
+  protected async notaDeVoz({ texto, cerrar, ...faltantes }: NotaTranscripta) {
     this.aviso.set('');
     if (texto) await this.enviar(texto, 'voz');
-    try {
-      if (secciones.length && !this.cerrada()) await this.marcar(secciones);
-      for (const pendiente of pendientes) await this.pendientes.crear(this.pacienteId(), this.consultaId(), pendiente, 'ia');
-    } catch (error) {
-      console.error(error);
-      this.aviso.set('La nota se guardó, pero no las secciones cubiertas o los pendientes del dictado.');
-    }
-    if (cerrar && !this.cerrada()) {
+    await this.guardarFaltantes(faltantes);
+    if (cerrar && this.enVivo()) this.aviso.set('Terminá la grabación en vivo para cerrar la consulta.');
+    else if (cerrar && !this.cerrada()) {
       await this.router.navigate(['/pacientes', this.pacienteId(), 'consultas', this.consultaId(), 'cerrar'], { queryParams: { generar: 1 } });
     }
   }

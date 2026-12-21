@@ -77,6 +77,16 @@ describe('IaService', () => {
     expect(Object.keys(pedido.generationConfig.responseSchema.properties)).toEqual(['texto', 'cerrar', 'secciones', 'pendientes']);
   });
 
+  it('en vivo, los faltantes salen del texto de los tramos, seudonimizado, con los títulos de la plantilla', async () => {
+    const vgi = PLANTILLAS_DE_TIPO['Geriatría (VGI)'].secciones;
+    generateContent.mockResolvedValue({ response: { text: () => '{"secciones":[3,1,3],"pendientes":["Preguntar a [PACIENTE] por la vista"]}' } });
+    const faltantes = await crear(3).faltantes('Ana Pérez se cayó dos veces', vgi, ana);
+    expect(faltantes).toEqual({ secciones: ['Valoración funcional', 'Motivo de consulta'], pendientes: ['Preguntar a Ana Pérez por la vista'] });
+    const texto = generateContent.mock.calls[0][0].contents[0].parts[0].text;
+    expect(texto).toContain('[PACIENTE] se cayó dos veces');
+    expect(texto).not.toContain('Ana');
+  });
+
   it('lee un estudio: manda el archivo en línea con su tipo, pide JSON y no interpreta', async () => {
     generateContent.mockResolvedValue({ response: { text: () => '{"titulo":"Hemograma","fecha":"2026-12-10","resultados":[{"estudio":"Hemoglobina","valor":"13,2","unidad":"g/dL"}]}' } });
     const lectura = await crear(3).leerEstudio(new Blob(['foto'], { type: 'image/jpeg' }));

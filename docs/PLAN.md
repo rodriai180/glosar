@@ -29,6 +29,7 @@ Se resuelven en la parte indicada, preguntando al usuario:
 - Notas de voz (parte 23): la IA escribe [NOMBRE] en lugar de cualquier nombre de persona y así se ve en el chat. Confirmar con la médica si le sirve o prefiere otra cosa.
 - Secciones cubiertas (parte 26): las marca solo la transcripción de las notas de voz, en la misma llamada; las notas escritas no llaman a la IA, así que no marcan nada. La médica puede marcar o desmarcar una sección tocándola. Confirmar con la médica.
 - Pendientes del dictado (parte 26): los que saca la IA se guardan sin pedir confirmación, marcados "(del dictado)", y la médica los descarta si sobran. Confirmar con la médica.
+- Modo en vivo (parte 28): la app no pide ni registra el consentimiento del paciente para grabar la consulta. Confirmar con la médica cómo lo obtiene. AGENTS.md (Limitations) todavía dice que el MVP no graba la consulta en vivo: la parte 28 lo agrega como v2. Además, grabar en vivo cuenta como uso para el bloqueo de 30 minutos (una VGI dura más de 30 minutos sin tocar la pantalla); la otra opción es avisar al empezar que se corta a los 30 minutos.
 - Valores de paraclínica (parte 25): coma decimal y punto de miles. Un punto seguido de exactamente tres dígitos, en un número que no empieza con 0, se toma como separador de miles ("1.234" es 1234; "0.012" y "1.05" son decimales). Confirmar con la médica.
 
 ---
@@ -605,12 +606,13 @@ Criterios de éxito:
 
 Grabar durante la consulta en tramos, con la transcripción y los faltantes actualizándose solos.
 
-- [ ] Botón "Consulta en vivo": graba en tramos de 60 segundos mientras la consulta está abierta
-- [ ] Cada tramo se transcribe (con seudonimización) y se agrega al chat como "transcripción en vivo"
-- [ ] Cada 3 tramos se actualizan los faltantes y pendientes (parte 26)
-- [ ] Pausa, reanudar y terminar; Wake Lock para que la pantalla no se apague
-- [ ] El contador de IA (parte 9) muestra cuántas llamadas lleva la sesión y avisa cerca del límite
-- [ ] Si falla un tramo, se reintenta una vez y si no, se avisa sin cortar la grabación
+- [x] Botón "Consulta en vivo": graba en tramos de 60 segundos mientras la consulta está abierta
+- [x] Cada tramo se transcribe (con seudonimización) y se agrega al chat como "transcripción en vivo"
+- [x] Cada 3 tramos se actualizan los faltantes y pendientes (parte 26)
+- [x] Pausa, reanudar y terminar; Wake Lock para que la pantalla no se apague
+- [x] El contador de IA (parte 9) muestra cuántas llamadas lleva la sesión y avisa cerca del límite
+- [x] Si falla un tramo, se reintenta una vez y si no, se avisa sin cortar la grabación
+- [ ] Prueba manual: 10 minutos en vivo en el celular, transcritos en orden y con faltantes actualizados (Wake Lock, Safari y Chrome). Pendiente: necesita el celular y la cuenta de la médica
 
 Tests:
 - Con la IA simulada, 3 tramos generan 3 mensajes en orden

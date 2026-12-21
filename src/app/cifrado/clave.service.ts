@@ -30,7 +30,7 @@ const deFirestore = ({ sal, iteraciones, claveEnvuelta }: Envoltorio): Envoltori
 });
 
 // La clave de datos de la médica. Vive solo en memoria: se olvida al cerrar sesión, al recargar la página
-// o a los 30 minutos sin uso. En Firestore está envuelta con la frase y con el código de recuperación (claves/{uid})
+// o a los 30 minutos sin uso (tocar la pantalla, una tecla o grabar en vivo). En Firestore está envuelta con la frase y con el código de recuperación (claves/{uid})
 @Injectable({ providedIn: 'root' })
 export class ClaveService {
   private readonly firestore = inject(Firestore);
@@ -45,7 +45,7 @@ export class ClaveService {
   readonly clave = this.actual.asReadonly();
 
   constructor() {
-    const actividad = () => this.actual() && this.esperar();
+    const actividad = () => this.actual() && this.enUso();
     this.documento.addEventListener('pointerdown', actividad);
     this.documento.addEventListener('keydown', actividad);
   }
@@ -124,11 +124,12 @@ export class ClaveService {
 
   private desbloqueada(clave: CryptoKey) {
     this.actual.set(clave);
-    this.esperar();
+    this.enUso();
   }
 
-  // Cada toque o tecla reinicia la cuenta; a los 30 minutos sin uso se olvida la clave y hay que volver a desbloquear
-  private esperar() {
+  // Cada toque, tecla o tramo grabado en vivo reinicia la cuenta; a los 30 minutos sin uso se olvida la clave
+  // y hay que volver a desbloquear
+  enUso() {
     clearTimeout(this.temporizador);
     this.temporizador = setTimeout(() => {
       this.olvidar();

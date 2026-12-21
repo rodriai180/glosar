@@ -34,12 +34,25 @@ const ESQUEMA_NOTA_DE_CONSULTA = Schema.object({
   properties: { texto: Schema.string(), cerrar: Schema.boolean(), secciones: Schema.array({ items: Schema.integer() }), pendientes: Schema.array({ items: Schema.string() }) },
 });
 
-export interface NotaTranscripta {
-  texto: string;
-  cerrar: boolean;
-  // Títulos de las secciones cubiertas
+// Títulos de las secciones cubiertas y pendientes dictados
+export interface Faltantes {
   secciones: string[];
   pendientes: string[];
+}
+
+export interface NotaTranscripta extends Faltantes {
+  texto: string;
+  cerrar: boolean;
+}
+
+const ESQUEMA_FALTANTES = Schema.object({ properties: { secciones: Schema.array({ items: Schema.integer() }), pendientes: Schema.array({ items: Schema.string() }) } });
+
+// De los números que devuelve la IA a los títulos de la plantilla, sin repetir ni inventar
+function faltantesDe(secciones: Seccion[], respuesta: { secciones?: number[]; pendientes?: string[] }): Faltantes {
+  return {
+    secciones: [...new Set(respuesta.secciones ?? [])].filter((i) => secciones[i]).map((i) => secciones[i].titulo),
+    pendientes: (respuesta.pendientes ?? []).map((p) => p.trim()).filter(Boolean),
+  };
 }
 
 // Lectura de un estudio adjunto (parte 27): foto ya tapada o PDF sin datos identificables
@@ -115,12 +128,13 @@ export class IaService {
       generationConfig: { responseMimeType: 'application/json', responseSchema: deConsulta ? ESQUEMA_NOTA_DE_CONSULTA : ESQUEMA_NOTA },
     });
     const nota = JSON.parse(respuesta.text()) as { texto: string; cerrar: boolean; secciones?: number[]; pendientes?: string[] };
-    return {
-      texto: nota.texto.trim(),
-      cerrar: nota.cerrar,
-      secciones: [...new Set(nota.secciones ?? [])].filter((i) => secciones[i]).map((i) => secciones[i].titulo),
-      pendientes: (nota.pendientes ?? []).map((p) => p.trim()).filter(Boolean),
-    };
+    return { texto: nota.texto.trim(), cerrar: nota.cerrar, ...faltantesDe(secciones, nota) };
+  }
+
+  // Modo en vivo (parte 28): cada algunos tramos, las secciones cubiertas y los pendientes a partir del texto ya transcripto
+  async faltantes(texto: string, secciones: Seccion[], seudonimos: Seudonimos) {
+    const pedido = `Leé estas notas transcriptas de una consulta y respondé en JSON con:${instruccionDeSecciones(secciones)}\n\nNotas:\n${texto}`;
+    return faltantesDe(secciones, await this.extraer<{ secciones?: number[]; pendientes?: string[] }>(pedido, ESQUEMA_FALTANTES, seudonimos));
   }
 
   // El archivo va en línea, como el audio, y no se guarda en ningún lado fuera del adjunto cifrado

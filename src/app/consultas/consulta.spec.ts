@@ -5,6 +5,9 @@ import { provideRouter, Router } from '@angular/router';
 import { Timestamp } from 'firebase/firestore';
 import { of } from 'rxjs';
 import { IaService } from '../ia/ia.service';
+import { PacientesService } from '../pacientes/pacientes.service';
+import { ClaveService } from '../cifrado/clave.service';
+import { EnVivo } from '../voz/en-vivo';
 import { PLANTILLAS_DE_TIPO } from '../plantillas/tipos';
 import { RegistroService } from '../registro/registro.service';
 import { NotaDeVoz } from '../voz/nota-de-voz';
@@ -22,7 +25,7 @@ describe('PaginaConsulta', () => {
   async function abrir(estado: 'abierta' | 'cerrada', informe: unknown = null, extra: object = {}) {
     consultas.consulta.mockReturnValue(of({ fecha, tipo: 'Control', motivo: 'Dolor lumbar', estado, cerrada: estado === 'cerrada' ? fecha : null, informe, ...extra }));
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: ConsultasService, useValue: consultas }, { provide: IaService, useValue: {} }, { provide: RegistroService, useValue: registro }, { provide: PendientesService, useValue: pendientes }, { provide: AdjuntosService, useValue: { adjuntos: () => of([]) } }],
+      providers: [provideRouter([]), { provide: ConsultasService, useValue: consultas }, { provide: IaService, useValue: {} }, { provide: RegistroService, useValue: registro }, { provide: PendientesService, useValue: pendientes }, { provide: AdjuntosService, useValue: { adjuntos: () => of([]) } }, { provide: PacientesService, useValue: {} }, { provide: ClaveService, useValue: {} }],
     });
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(PaginaConsulta);
@@ -34,7 +37,7 @@ describe('PaginaConsulta', () => {
       notaDeVoz().transcripta.emit({ texto, cerrar, secciones, pendientes: lista });
       await fixture.whenStable();
     };
-    return { elemento: fixture.nativeElement as HTMLElement, dictar, navegar, notaDeVoz };
+    return { fixture, elemento: fixture.nativeElement as HTMLElement, dictar, navegar, notaDeVoz };
   }
 
   beforeEach(() => {
@@ -99,6 +102,29 @@ describe('PaginaConsulta', () => {
     await dictar('Se cayó', false, ['Valoración funcional']);
     expect(consultas.enviarMensaje).toHaveBeenCalled();
     expect(elemento.querySelector('.aviso')!.textContent).toContain('no las secciones cubiertas o los pendientes del dictado');
+  });
+
+  it('en vivo: cada tramo queda como transcripción en vivo y los faltantes marcan secciones', async () => {
+    const { fixture } = await abrir('abierta', null, { plantilla: vgi });
+    const enVivo = fixture.debugElement.query(By.directive(EnVivo)).componentInstance as EnVivo;
+    enVivo.transcripto.emit('Refiere dos caídas');
+    enVivo.faltantes.emit({ secciones: ['Valoración funcional'], pendientes: [] });
+    await fixture.whenStable();
+    expect(consultas.enviarMensaje).toHaveBeenCalledWith('pa', 'co', 'Refiere dos caídas', false, 'vivo');
+    expect(consultas.marcarSecciones).toHaveBeenCalledWith('pa', 'co', ['Valoración funcional'], true);
+  });
+
+  it('con la grabación en vivo en curso no se puede cerrar la consulta ni salir', async () => {
+    const { fixture, elemento } = await abrir('abierta', null, { plantilla: vgi });
+    const enVivo = fixture.debugElement.query(By.directive(EnVivo)).componentInstance as EnVivo;
+    enVivo.activa.emit(true);
+    await fixture.whenStable();
+    expect(elemento.textContent).not.toContain('Cerrar consulta');
+    expect(elemento.textContent).not.toContain('Volver al paciente');
+    expect(elemento.textContent).toContain('Terminá la grabación en vivo para cerrar');
+    enVivo.activa.emit(false);
+    await fixture.whenStable();
+    expect(elemento.textContent).toContain('Cerrar consulta');
   });
 
   it('la médica marca o desmarca una sección tocándola', async () => {

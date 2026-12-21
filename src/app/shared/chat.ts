@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { afterRenderEffect, Component, ElementRef, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Timestamp } from 'firebase/firestore';
-import { Autor } from './modelo';
+import { Autor, MensajeConsulta } from './modelo';
 
 export interface MensajeChat {
   id: string;
@@ -10,6 +10,7 @@ export interface MensajeChat {
   texto: string;
   creado: Timestamp | null;
   posterior?: boolean;
+  origen?: MensajeConsulta['origen'];
 }
 
 // Lista de mensajes y caja de texto. Lo usan el chat del paciente y el de la consulta.
