@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { desenvolver, envolver, nuevaClave } from '../cifrado/cifrado';
+import { Seudonimos } from '../shared/seudonimos';
 import { IaService } from './ia.service';
 
 // Pantalla temporal para probar la conexión con la IA (Parte 8) y medir el desbloqueo en el celular (Parte 22)
@@ -41,7 +42,7 @@ export class PruebaIa {
   async probar() {
     this.respuesta.set('Preguntando...');
     try {
-      this.respuesta.set(await this.ia.preguntar('¿Cuánto es 2+2? Respondé solo con el número.'));
+      this.respuesta.set(await this.ia.preguntar('¿Cuánto es 2+2? Respondé solo con el número.', new Seudonimos()));
     } catch (error) {
       this.respuesta.set(`Error: ${(error as Error).message}`);
     }

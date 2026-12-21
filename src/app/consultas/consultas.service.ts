@@ -11,11 +11,13 @@ import {
   serverTimestamp,
   Timestamp,
 } from '@angular/fire/firestore';
-import { Observable } from 'rxjs';
+import { combineLatest, firstValueFrom, map, Observable } from 'rxjs';
 import { ConsultaImportada } from '../importar-exportar/markdown';
+import { PacientesService } from '../pacientes/pacientes.service';
 import { RegistroService } from '../registro/registro.service';
 import { enContexto } from '../shared/contexto';
 import { ConId, Consulta, Informe, MensajeConsulta, TipoConsulta } from '../shared/modelo';
+import { Seudonimos } from '../shared/seudonimos';
 
 export type DatosInforme = Omit<Informe, 'confirmado'>;
 
@@ -25,11 +27,22 @@ export interface DatosConsulta {
   motivo: string;
 }
 
+// El texto clínico (motivo, notas, informe) se guarda seudonimizado y se lee con los datos reales del paciente (parte 23)
+function mostrarConsulta<T extends Consulta>(consulta: T, seudonimos: Seudonimos): T {
+  const informe = consulta.informe && { ...consulta.informe, texto: seudonimos.mostrar(consulta.informe.texto) };
+  return { ...consulta, motivo: seudonimos.mostrar(consulta.motivo), informe };
+}
+
 @Injectable({ providedIn: 'root' })
 export class ConsultasService {
   private readonly firestore = inject(Firestore);
   private readonly injector = inject(EnvironmentInjector);
   private readonly registro = inject(RegistroService);
+  private readonly pacientes = inject(PacientesService);
+
+  private seudonimos(pacienteId: string) {
+    return firstValueFrom(this.pacientes.seudonimos(pacienteId));
+  }
 
   private consultasDe(pacienteId: string) {
     return collection(this.firestore, 'pacientes', pacienteId, 'consultas');
@@ -41,63 +54,76 @@ export class ConsultasService {
 
   // Más recientes primero
   consultas(pacienteId: string) {
-    return enContexto(
+    const guardadas = enContexto(
       this.injector,
       () => collectionData(query(this.consultasDe(pacienteId), orderBy('fecha', 'desc')), { idField: 'id' }) as Observable<ConId<Consulta>[]>,
+    );
+    return combineLatest([guardadas, this.pacientes.seudonimos(pacienteId)]).pipe(
+      map(([lista, seudonimos]) => lista.map((consulta) => mostrarConsulta(consulta, seudonimos))),
     );
   }
 
   consulta(pacienteId: string, consultaId: string) {
-    return enContexto(
+    const guardada = enContexto(
       this.injector,
       () => docData(doc(this.consultasDe(pacienteId), consultaId), { idField: 'id' }) as Observable<ConId<Consulta> | undefined>,
+    );
+    return combineLatest([guardada, this.pacientes.seudonimos(pacienteId)]).pipe(
+      map(([consulta, seudonimos]) => consulta && mostrarConsulta(consulta, seudonimos)),
     );
   }
 
   async crear(pacienteId: string, datos: DatosConsulta) {
+    const seudonimos = await this.seudonimos(pacienteId);
     const ref = enContexto(this.injector, () => doc(this.consultasDe(pacienteId)));
-    const consulta = { ...datos, fecha: Timestamp.fromDate(datos.fecha), estado: 'abierta', cerrada: null, informe: null, creado: serverTimestamp() };
+    const consulta = { ...datos, motivo: seudonimos.ocultar(datos.motivo), fecha: Timestamp.fromDate(datos.fecha), estado: 'abierta', cerrada: null, informe: null, creado: serverTimestamp() };
     await this.registro.guardar((lote) => lote.set(ref, consulta), 'crear', 'consulta', ref.id, pacienteId);
     return ref.id;
   }
 
   // Solo se llama cuando la médica confirma el informe: se guarda junto con el cierre, en una sola escritura
   async cerrar(pacienteId: string, consultaId: string, informe: DatosInforme) {
+    const seudonimos = await this.seudonimos(pacienteId);
     const ref = enContexto(this.injector, () => doc(this.consultasDe(pacienteId), consultaId));
-    const cierre = { estado: 'cerrada', cerrada: serverTimestamp(), informe: { ...informe, confirmado: serverTimestamp() } };
+    const cierre = { estado: 'cerrada', cerrada: serverTimestamp(), informe: { ...informe, texto: seudonimos.ocultar(informe.texto), confirmado: serverTimestamp() } };
     await this.registro.guardar((lote) => lote.update(ref, cierre), 'cerrar', 'consulta', consultaId, pacienteId);
   }
 
   // Consulta ya cerrada, traída de un archivo: el texto importado queda como informe. Se registra la importación entera, no cada consulta
   async importar(pacienteId: string, datos: ConsultaImportada) {
     const fecha = Timestamp.fromDate(datos.fecha);
+    const seudonimos = await this.seudonimos(pacienteId);
     await enContexto(this.injector, () =>
       addDoc(this.consultasDe(pacienteId), {
         fecha,
         tipo: 'Otra',
-        motivo: datos.motivo,
+        motivo: seudonimos.ocultar(datos.motivo),
         estado: 'cerrada',
         cerrada: fecha,
-        informe: { texto: datos.texto || datos.motivo, plantillaId: null, plantillaNombre: 'Importado', confirmado: serverTimestamp() },
+        informe: { texto: seudonimos.ocultar(datos.texto || datos.motivo), plantillaId: null, plantillaNombre: 'Importado', confirmado: serverTimestamp() },
         creado: serverTimestamp(),
       }),
     );
   }
 
   mensajes(pacienteId: string, consultaId: string) {
-    return enContexto(
+    const guardados = enContexto(
       this.injector,
       () =>
         collectionData(query(this.mensajesDe(pacienteId, consultaId), orderBy('creado')), {
           idField: 'id',
         }) as Observable<ConId<MensajeConsulta>[]>,
     );
+    return combineLatest([guardados, this.pacientes.seudonimos(pacienteId)]).pipe(
+      map(([lista, seudonimos]) => lista.map((mensaje) => ({ ...mensaje, texto: seudonimos.mostrar(mensaje.texto) }))),
+    );
   }
 
   // En una consulta cerrada solo se agregan notas posteriores. De una nota de voz se guarda solo el texto
   async enviarMensaje(pacienteId: string, consultaId: string, texto: string, posterior: boolean, origen: MensajeConsulta['origen'] = 'texto') {
+    const seudonimos = await this.seudonimos(pacienteId);
     const ref = enContexto(this.injector, () => doc(this.mensajesDe(pacienteId, consultaId)));
-    const mensaje = { autor: 'medica', origen, texto, posterior, creado: serverTimestamp() };
+    const mensaje = { autor: 'medica', origen, texto: seudonimos.ocultar(texto), posterior, creado: serverTimestamp() };
     await this.registro.guardar((lote) => lote.set(ref, mensaje), 'editar', 'consulta', consultaId, pacienteId);
   }
 }

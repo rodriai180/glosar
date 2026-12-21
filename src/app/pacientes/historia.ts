@@ -1,5 +1,5 @@
 import { formatDate } from '@angular/common';
-import { fechaNacimientoLegible } from '../shared/fechas';
+import { edad } from '../shared/fechas';
 import { Consulta, MensajeConsulta, MensajePaciente, Paciente } from '../shared/modelo';
 import { normalizar } from '../shared/texto';
 
@@ -13,12 +13,14 @@ const fecha = (momento: Date) => formatDate(momento, 'dd/MM/yyyy', 'en-US');
 // Historia del paciente en texto, para dársela a la IA como contexto. Cada consulta lleva su fecha;
 // de las cerradas va el informe confirmado y de las abiertas las notas. Las notas posteriores van siempre.
 // Del chat general van los mensajes de la médica (ahí anota cosas como alergias), no las respuestas de la IA.
+// Sin nombre, documento ni fecha de nacimiento: va la edad (parte 23)
 export function historiaDelPaciente(
-  paciente: Pick<Paciente, 'nombre' | 'documento' | 'fechaNacimiento'>,
+  paciente: Pick<Paciente, 'fechaNacimiento'>,
   consultas: ConsultaConNotas[],
   chatGeneral: MensajePaciente[] = [],
+  hoy = new Date(),
 ) {
-  const nacimiento = fechaNacimientoLegible(paciente.fechaNacimiento) ?? 'sin dato';
+  const anios = paciente.fechaNacimiento ? `${edad(paciente.fechaNacimiento, hoy)} años` : 'sin dato';
   const partes = consultas.map(({ consulta, notas }) => {
     const lineas = [`Consulta del ${fecha(consulta.fecha.toDate())} (${consulta.tipo}). Motivo: ${consulta.motivo}.`];
     if (consulta.informe) {
@@ -33,7 +35,7 @@ export function historiaDelPaciente(
     return lineas.join('\n');
   });
   const generales = chatGeneral.filter((mensaje) => mensaje.autor === 'medica').map((mensaje) => `- (${fecha(mensaje.creado.toDate())}) ${mensaje.texto}`);
-  return `Paciente: ${paciente.nombre}. Documento: ${paciente.documento}. Nacimiento: ${nacimiento}.
+  return `Paciente: [PACIENTE]. Edad: ${anios}.
 Mensajes de la médica en el chat general del paciente (notas o preguntas):
 ${generales.join('\n') || '(ninguno)'}
 

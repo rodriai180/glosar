@@ -12,6 +12,7 @@ La columna "Parte" indica en qué parte de la Fase 2 la app empieza a usar cada 
 - No se borra nada clínico: ni pacientes, ni consultas, ni mensajes de consultas cerradas, ni medicación o paraclínica de consultas cerradas, ni el registro de accesos. Un error de carga se corrige con una anulación que apunta al registro original.
 - Las fechas de creación las pone el servidor (`serverTimestamp()`) y las reglas exigen que coincidan con la hora del pedido.
 - v2: lo que identifica al paciente (nombre, documento, datos de contacto) y los adjuntos se guardan cifrados en el celular con la clave de la médica. El texto clínico queda sin cifrar para poder mandarlo a la IA, pero seudonimizado: con marcadores como `[PACIENTE]` o `[DOCUMENTO]` en lugar de los datos reales (parte 23).
+- v2: marcadores de la seudonimización: `[PACIENTE]` (nombre completo), `[PACIENTE_1]`, `[PACIENTE_2]`... (cada palabra suelta del nombre, en orden; en pantalla vuelve esa palabra), `[DOCUMENTO]` (con o sin puntos ni guiones), `[TELEFONO]`, `[EMAIL]`, `[DIRECCION]`, y `[NOMBRE]` (cualquier persona en una nota de voz; queda así en pantalla). Se aplican en PacientesService y ConsultasService, al guardar y al leer.
 - v2: las fechas sin hora (nacimiento, inicio de un fármaco, fecha de un estudio) se guardan como texto `AAAA-MM-DD`, para que la zona horaria no corra el día.
 
 ## Formato cifrado

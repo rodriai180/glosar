@@ -3,7 +3,9 @@ import { provideRouter, Router } from '@angular/router';
 import { Timestamp } from 'firebase/firestore';
 import { of } from 'rxjs';
 import { ErrorIa, IaService, MENSAJE_AGOTADO } from '../ia/ia.service';
+import { PacientesService } from '../pacientes/pacientes.service';
 import { PLANTILLA_POR_DEFECTO, PlantillasService } from '../plantillas/plantillas.service';
+import { seudonimosDe } from '../shared/seudonimos';
 import { CerrarConsulta } from './cerrar-consulta';
 import { ConsultasService } from './consultas.service';
 
@@ -21,6 +23,7 @@ describe('CerrarConsulta', () => {
         provideRouter([]),
         { provide: ConsultasService, useValue: consultas },
         { provide: IaService, useValue: ia },
+        { provide: PacientesService, useValue: { seudonimos: () => of(seudonimosDe({ nombre: 'Ana Pérez', documento: '1.234.567-8', telefono: null, email: null, direccion: null })) } },
         { provide: PlantillasService, useValue: { plantillas: () => of([PLANTILLA_POR_DEFECTO, propia]), predeterminada: () => of('p1') } },
       ],
     });
@@ -54,6 +57,8 @@ describe('CerrarConsulta', () => {
     const pedido = ia.preguntar.mock.calls[0][0] as string;
     expect(pedido).toContain('Peso:\nTalla:');
     expect(pedido).toContain('Dolor desde hace tres días');
+    // La IA recibe los seudónimos del paciente: el servicio de IA los aplica antes de mandar el pedido
+    expect(ia.preguntar.mock.calls[0][1].ocultar('Ana Pérez')).toBe('[PACIENTE]');
     expect(elemento.querySelector('textarea')!.value).toBe('Peso: 20 kg\nTalla: Sin datos');
     expect(consultas.cerrar).not.toHaveBeenCalled();
   });

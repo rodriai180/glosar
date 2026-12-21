@@ -8,6 +8,7 @@ import { RegistroService } from '../registro/registro.service';
 import { Chat } from '../shared/chat';
 import { fechaNacimientoLegible } from '../shared/fechas';
 import { Ficha } from './ficha';
+import { seudonimosDe } from '../shared/seudonimos';
 import { sinMarkdown } from '../shared/texto';
 import { esPregunta, pedidoDePregunta, pedidoDeResumen, pideResumen } from './historia';
 import { HistoriaService } from './historia.service';
@@ -52,7 +53,8 @@ export class PaginaPaciente {
     this.aviso.set(resumen ? 'La IA está preparando el resumen...' : 'La IA está respondiendo...');
     try {
       const historia = await this.historia.historia(pacienteId);
-      const respuesta = await this.ia.preguntar(resumen ? pedidoDeResumen(historia) : pedidoDePregunta(historia, texto));
+      const pedido = resumen ? pedidoDeResumen(historia) : pedidoDePregunta(historia, texto);
+      const respuesta = await this.ia.preguntar(pedido, seudonimosDe(this.paciente.value()!));
       await this.pacientes.enviarMensaje(pacienteId, sinMarkdown(respuesta), 'ia');
       this.aviso.set('');
     } catch (error) {

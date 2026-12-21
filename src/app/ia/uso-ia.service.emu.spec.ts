@@ -1,3 +1,4 @@
+import { Seudonimos } from '../shared/seudonimos';
 import { TestBed } from '@angular/core/testing';
 import { RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, getDoc } from 'firebase/firestore';
@@ -32,8 +33,8 @@ describe('Uso de IA contra los emuladores', () => {
 
   it('cada llamada simulada a la IA suma 1 al contador del día', async () => {
     const ia = TestBed.inject(IaService);
-    await ia.preguntar('2+2');
-    await ia.preguntar('2+2');
+    await ia.preguntar('2+2', new Seudonimos());
+    await ia.preguntar('2+2', new Seudonimos());
 
     expect(await hasta(TestBed.inject(UsoIaService).llamadasHoy(), (n) => n === 2)).toBe(2);
     await env.withSecurityRulesDisabled(async (contexto) => {

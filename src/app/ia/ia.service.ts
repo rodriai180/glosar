@@ -1,6 +1,8 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
-import { AI, AIError, GenerateContentRequest, GenerativeModel, getGenerativeModel, Schema } from '@angular/fire/ai';
+import { AI, AIError, Content, GenerateContentRequest, GenerativeModel, getGenerativeModel, Schema } from '@angular/fire/ai';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { Seudonimos } from '../shared/seudonimos';
 import { LIMITE_DIARIO } from './uso-ia';
 import { UsoIaService } from './uso-ia.service';
 
@@ -9,10 +11,11 @@ export const MODELO = 'gemini-3.5-flash-lite';
 
 export const INSTRUCCION_SISTEMA = `Sos el asistente de una médica. Transcribís, ordenás y resumís lo que ella dicta o lo que ya está guardado.
 Nunca diagnosticás, nunca sugerís tratamientos y nunca interpretás imágenes: eso lo hace la médica.
-Respondés en español, en texto plano y sin inventar datos.`;
+Respondés en español, en texto plano y sin inventar datos.
+Los datos que identifican a las personas llegan reemplazados por marcadores entre corchetes, como [PACIENTE] o [DOCUMENTO] ([PACIENTE_1], [PACIENTE_2]... son partes del nombre del paciente): usalos tal cual, sin cambiarlos ni inventar los datos.`;
 
 export const INSTRUCCION_TRANSCRIBIR = `Transcribí esta nota de voz de la médica, en español. Respondé con:
-- texto: lo dicho, literal, sin títulos, comentarios, correcciones ni interpretaciones. Si la médica pide cerrar la consulta, ese pedido no va en el texto. Si no se entiende nada, texto vacío.
+- texto: lo dicho, literal, sin títulos, comentarios, correcciones ni interpretaciones. En lugar de cualquier nombre propio de persona escribí [NOMBRE]. Si la médica pide cerrar la consulta, ese pedido no va en el texto. Si no se entiende nada, texto vacío.
 - cerrar: true solo si la médica pide terminar o cerrar la consulta y generar el informe (por ejemplo "terminó la consulta, guardala y generá el informe"). Si no, false.`;
 
 // Con un esquema, Gemini responde JSON y no hace falta otra llamada para detectar el cierre
@@ -42,37 +45,39 @@ function mensajeDeError(error: unknown) {
   return JSON.stringify(error.customErrorData.errorDetails ?? []).includes('PerDay') ? MENSAJE_AGOTADO : MENSAJE_POR_MINUTO;
 }
 
-// Toda llamada a la IA pasa por acá: respeta el límite diario y cuenta el uso
+// Toda llamada a la IA pasa por acá: respeta el límite diario, cuenta el uso y seudonimiza (parte 23).
+// Lo que sale lleva marcadores en lugar de los datos del paciente; lo que vuelve trae los datos reales, solo para mostrar
+// (al guardarlo, los servicios de datos lo vuelven a seudonimizar)
 @Injectable({ providedIn: 'root' })
 export class IaService {
   private readonly modelo = inject(MODELO_IA);
   private readonly uso = inject(UsoIaService);
 
-  preguntar(texto: string) {
-    return this.generar(texto);
+  async preguntar(texto: string, seudonimos: Seudonimos) {
+    return seudonimos.mostrar((await this.llamar(seudonimos.ocultar(texto))).text());
   }
 
-  // El audio va en línea dentro de la llamada y no se guarda en ningún lado
+  // El audio va en línea dentro de la llamada y no se guarda en ningún lado. La IA escribe [NOMBRE] en lugar de los
+  // nombres de personas; si igual escribe el del paciente, se seudonimiza al guardar la nota
   async transcribir(audio: Blob): Promise<NotaTranscripta> {
     const audioEnLinea = { type: 'inlineData' as const, inlineData: { data: await base64(audio), mimeType: audio.type.split(';')[0] } };
-    const respuesta = await this.generar({
+    const respuesta = await this.llamar({
       contents: [{ role: 'user', parts: [{ type: 'text', text: INSTRUCCION_TRANSCRIBIR }, audioEnLinea] }],
       generationConfig: { responseMimeType: 'application/json', responseSchema: ESQUEMA_NOTA },
     });
-    const { texto, cerrar } = JSON.parse(respuesta) as NotaTranscripta;
+    const { texto, cerrar } = JSON.parse(respuesta.text()) as NotaTranscripta;
     return { texto: texto.trim(), cerrar };
   }
 
-  // Un turno de una conversación con herramientas (function calling). El contenido del modelo se devuelve tal cual,
-  // para mandarlo de vuelta en el historial: Gemini exige recibir otra vez su turno completo (con su firma de razonamiento)
-  async conversar(pedido: GenerateContentRequest) {
-    const respuesta = await this.llamar(pedido);
-    const funciones = respuesta.functionCalls() ?? [];
-    return { contenido: respuesta.candidates![0].content, funciones, texto: funciones.length ? '' : respuesta.text() };
-  }
-
-  private async generar(pedido: Parameters<GenerativeModel['generateContent']>[0]) {
-    return (await this.llamar(pedido)).text();
+  // Un turno de una conversación con herramientas (function calling). Se seudonimizan los turnos de la médica y las
+  // respuestas de las funciones; los argumentos y el texto del modelo vuelven con los datos reales. El contenido del
+  // modelo se devuelve tal cual, para mandarlo de vuelta en el historial: Gemini exige recibir otra vez su turno
+  // completo (con su firma de razonamiento)
+  async conversar(pedido: GenerateContentRequest, seudonimos: Seudonimos) {
+    const contents = pedido.contents.map((turno): Content => (turno.role === 'user' ? { ...turno, parts: seudonimos.ocultarTodo(turno.parts) } : turno));
+    const respuesta = await this.llamar({ ...pedido, contents });
+    const funciones = (respuesta.functionCalls() ?? []).map((funcion) => ({ ...funcion, args: seudonimos.mostrarTodo(funcion.args) }));
+    return { contenido: respuesta.candidates![0].content, funciones, texto: funciones.length ? '' : seudonimos.mostrar(respuesta.text()) };
   }
 
   private async llamar(pedido: Parameters<GenerativeModel['generateContent']>[0]) {
@@ -80,6 +85,7 @@ export class IaService {
       throw new ErrorIa(MENSAJE_AGOTADO);
     }
     await this.uso.registrar();
+    if (environment.mostrarEnviosIa) console.info('Enviado a la IA:', JSON.stringify(pedido, (clave, valor) => (clave === 'data' ? '(audio)' : valor), 2));
     try {
       return (await this.modelo.generateContent(pedido)).response;
     } catch (error) {

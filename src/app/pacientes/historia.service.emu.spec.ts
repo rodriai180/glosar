@@ -42,7 +42,8 @@ describe('Historia del paciente contra los emuladores', () => {
     await hasta(consultas.mensajes(pacienteId, abierta), (l) => l.every((m) => m.creado));
 
     const historia = await TestBed.inject(HistoriaService).historia(pacienteId);
-    expect(historia).toContain('Paciente: Ana Pérez. Documento: 1.234.567-8. Nacimiento: 05/03/1980.');
+    expect(historia).toMatch(/^Paciente: \[PACIENTE\]\. Edad: \d+ años\./);
+    expect(historia).not.toMatch(/Ana|1\.234\.567-8/);
     expect(historia).toContain('Consulta del 18/12/2026 (Primera vez). Motivo: Dolor lumbar.\nConsulta abierta, sin informe. Notas:\n- Dolor de una semana');
     expect(historia).toContain('Consulta del 02/12/2026 (Control). Motivo: Presión arterial.\nInforme:\nPA 130/85. Control en un mes.');
     expect(historia).toContain('Mejoró la cefalea');

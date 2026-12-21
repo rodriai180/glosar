@@ -142,7 +142,8 @@ async function cargarPacientes(ownerId, clave) {
           tipo: 'Control',
           motivo: 'Control de presión arterial',
           cerrada: true,
-          mensajes: ['Refiere cefaleas ocasionales por la tarde.', 'PA 130/85. Se indica control en un mes.'],
+          // El texto clínico se guarda seudonimizado (parte 23): [PACIENTE] se ve en la app con el nombre real
+          mensajes: ['[PACIENTE] refiere cefaleas ocasionales por la tarde.', 'PA 130/85. Se indica control en un mes.'],
           informe: 'Motivo de consulta: Control de presión arterial.\nEnfermedad actual: Cefaleas ocasionales por la tarde.\nExamen físico: PA 130/85.\nIndicaciones: Control en un mes.',
           posteriores: ['Llamó para avisar que la cefalea mejoró.'],
           medicacion: [

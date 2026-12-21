@@ -3,6 +3,7 @@ import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ErrorIa, IaService } from '../ia/ia.service';
+import { PacientesService } from '../pacientes/pacientes.service';
 import { PLANTILLA_POR_DEFECTO, PlantillasService } from '../plantillas/plantillas.service';
 import { ConsultasService } from './consultas.service';
 import { pedidoDeInforme } from './informe';
@@ -52,6 +53,7 @@ export class CerrarConsulta {
   private readonly consultas = inject(ConsultasService);
   private readonly plantillasService = inject(PlantillasService);
   private readonly ia = inject(IaService);
+  private readonly pacientes = inject(PacientesService);
   private readonly router = inject(Router);
 
   readonly pacienteId = input.required<string>();
@@ -62,6 +64,7 @@ export class CerrarConsulta {
   private readonly ids = computed(() => ({ pacienteId: this.pacienteId(), consultaId: this.consultaId() }));
   protected readonly consulta = rxResource({ params: this.ids, stream: ({ params }) => this.consultas.consulta(params.pacienteId, params.consultaId) });
   private readonly mensajes = rxResource({ params: this.ids, stream: ({ params }) => this.consultas.mensajes(params.pacienteId, params.consultaId) });
+  private readonly seudonimos = rxResource({ params: () => this.pacienteId(), stream: ({ params }) => this.pacientes.seudonimos(params) });
   protected readonly plantillas = toSignal(this.plantillasService.plantillas());
   private readonly predeterminada = toSignal(this.plantillasService.predeterminada());
 
@@ -70,7 +73,7 @@ export class CerrarConsulta {
   protected readonly estado = signal<'eligiendo' | 'generando' | 'revisando' | 'guardando'>('eligiendo');
   protected readonly error = signal('');
   protected readonly volver = computed(() => ['/pacientes', this.pacienteId(), 'consultas', this.consultaId()]);
-  protected readonly listo = computed(() => !!this.consulta.value() && !!this.mensajes.value() && !!this.plantillas() && !!this.predeterminada());
+  protected readonly listo = computed(() => !!this.consulta.value() && !!this.mensajes.value() && !!this.seudonimos.value() && !!this.plantillas() && !!this.predeterminada());
 
   private generadoAlEntrar = false;
 
@@ -93,7 +96,7 @@ export class CerrarConsulta {
     this.error.set('');
     try {
       const pedido = pedidoDeInforme(this.consulta.value()!, this.mensajes.value()!, this.plantilla().contenido);
-      this.informe.set((await this.ia.preguntar(pedido)).trim());
+      this.informe.set((await this.ia.preguntar(pedido, this.seudonimos.value()!)).trim());
       this.estado.set('revisando');
     } catch (error) {
       console.error(error);

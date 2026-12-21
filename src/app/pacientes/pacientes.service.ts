@@ -1,17 +1,19 @@
 import { EnvironmentInjector, Injectable, inject } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
 import { Bytes, collection, collectionData, doc, docData, Firestore, orderBy, query, serverTimestamp, where } from '@angular/fire/firestore';
-import { map, Observable, of, switchMap } from 'rxjs';
+import { combineLatest, firstValueFrom, map, Observable, of, shareReplay, switchMap } from 'rxjs';
 import { cifrarJson, descifrarJson } from '../cifrado/cifrado';
 import { ClaveService } from '../cifrado/clave.service';
 import { RegistroService } from '../registro/registro.service';
 import { enContexto } from '../shared/contexto';
+import { Seudonimos, seudonimosDe } from '../shared/seudonimos';
 import { Autor, ConId, DatosPaciente, MensajePaciente, Paciente, PacienteGuardado } from '../shared/modelo';
 
 const alfabetico = (a: Paciente, b: Paciente) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' });
 
 // Lo que identifica al paciente se cifra al guardar y se descifra al leer, con la clave de la médica (cifrado/).
-// Por eso el orden alfabético y la búsqueda se hacen en el cliente
+// Por eso el orden alfabético y la búsqueda se hacen en el cliente.
+// El texto clínico se guarda seudonimizado (sin los datos del paciente) y se lee con los datos reales (parte 23)
 
 @Injectable({ providedIn: 'root' })
 export class PacientesService {
@@ -55,18 +57,38 @@ export class PacientesService {
     return ref.id;
   }
 
+  private readonly seudonimosPorPaciente = new Map<string, Observable<Seudonimos>>();
+
+  // Para seudonimizar al guardar y volver a poner los datos reales al leer. Un solo listener (y un solo descifrado)
+  // por paciente, compartido por todas las pantallas abiertas
+  seudonimos(pacienteId: string) {
+    if (!this.seudonimosPorPaciente.has(pacienteId)) {
+      const compartido = this.paciente(pacienteId).pipe(
+        map((paciente) => seudonimosDe(paciente!)),
+        shareReplay({ bufferSize: 1, refCount: true }),
+      );
+      this.seudonimosPorPaciente.set(pacienteId, compartido);
+    }
+    return this.seudonimosPorPaciente.get(pacienteId)!;
+  }
+
   mensajes(pacienteId: string) {
-    return enContexto(
+    const guardados = enContexto(
       this.injector,
       () =>
         collectionData(query(collection(this.firestore, 'pacientes', pacienteId, 'mensajes'), orderBy('creado')), {
           idField: 'id',
         }) as Observable<ConId<MensajePaciente>[]>,
     );
+    return combineLatest([guardados, this.seudonimos(pacienteId)]).pipe(
+      map(([lista, seudonimos]) => lista.map((mensaje) => ({ ...mensaje, texto: seudonimos.mostrar(mensaje.texto) }))),
+    );
   }
 
   async enviarMensaje(pacienteId: string, texto: string, autor: Autor = 'medica') {
+    const seudonimos = await firstValueFrom(this.seudonimos(pacienteId));
     const ref = enContexto(this.injector, () => doc(collection(this.firestore, 'pacientes', pacienteId, 'mensajes')));
-    await this.registro.guardar((lote) => lote.set(ref, { autor, texto, creado: serverTimestamp() }), 'editar', 'paciente', pacienteId, pacienteId);
+    const mensaje = { autor, texto: seudonimos.ocultar(texto), creado: serverTimestamp() };
+    await this.registro.guardar((lote) => lote.set(ref, mensaje), 'editar', 'paciente', pacienteId, pacienteId);
   }
 }

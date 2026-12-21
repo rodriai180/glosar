@@ -37,6 +37,8 @@ Crear cada carpeta recién cuando se trabaje en su parte del plan.
 - La IA transcribe, ordena y resume. Nunca diagnostica ni interpreta imágenes.
 - Nunca poner API keys de Gemini en el código. La configuración web de Firebase sí es pública por diseño.
 - Los audios se envían en línea a Gemini y se descartan; se guarda solo el texto.
+- Seudonimización (shared/seudonimos.ts, parte 23): IaService recibe los seudónimos del paciente (`seudonimosDe`, o `SeudonimosDeVarios` en el asistente), reemplaza sus datos por marcadores antes de mandar y devuelve la respuesta con los datos reales, solo para mostrar.
+- El texto clínico (mensajes, motivo, informe) se guarda seudonimizado: PacientesService y ConsultasService lo seudonimizan al guardar y lo devuelven con los datos reales al leer. El resto de la app trabaja siempre con el texto real.
 
 ## Datos
 

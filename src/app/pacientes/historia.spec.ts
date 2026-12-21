@@ -16,12 +16,18 @@ describe('historia del paciente', () => {
   });
   const nota = (texto: string, posterior = false, dia = 18): MensajeConsulta => ({ autor: 'medica', origen: 'texto', texto, posterior, creado: momento(dia) });
 
-  it('incluye los datos del paciente y cada consulta con su fecha: informe si está cerrada, notas si está abierta', () => {
-    const historia = historiaDelPaciente(paciente, [
-      { consulta: consulta(18, 'Dolor lumbar', null), notas: [nota('Dolor de una semana')] },
-      { consulta: consulta(2, 'Control de presión', 'PA 130/85. Control en un mes.'), notas: [nota('No se usa: está en el informe'), nota('Mejoró la cefalea', true, 5)] },
-    ]);
-    expect(historia).toContain('Paciente: Ana Pérez. Documento: 1.234.567-8. Nacimiento: 05/03/1980.');
+  it('incluye la edad (sin nombre, documento ni nacimiento) y cada consulta con su fecha: informe si está cerrada, notas si está abierta', () => {
+    const historia = historiaDelPaciente(
+      paciente,
+      [
+        { consulta: consulta(18, 'Dolor lumbar', null), notas: [nota('Dolor de una semana')] },
+        { consulta: consulta(2, 'Control de presión', 'PA 130/85. Control en un mes.'), notas: [nota('No se usa: está en el informe'), nota('Mejoró la cefalea', true, 5)] },
+      ],
+      [],
+      new Date(2026, 11, 21),
+    );
+    expect(historia).toContain('Paciente: [PACIENTE]. Edad: 46 años.');
+    expect(historia).not.toMatch(/Ana|1\.234\.567-8|1980/);
     expect(historia).toContain('Consulta del 18/12/2026 (Control). Motivo: Dolor lumbar.\nConsulta abierta, sin informe. Notas:\n- Dolor de una semana');
     expect(historia).toContain('Consulta del 02/12/2026 (Control). Motivo: Control de presión.\nInforme:\nPA 130/85. Control en un mes.');
     expect(historia).toContain('Notas posteriores al cierre:\n- (05/12/2026) Mejoró la cefalea');
@@ -39,7 +45,7 @@ describe('historia del paciente', () => {
   });
 
   it('sin consultas lo dice', () => {
-    expect(historiaDelPaciente({ ...paciente, fechaNacimiento: null }, [])).toContain('Nacimiento: sin dato.');
+    expect(historiaDelPaciente({ ...paciente, fechaNacimiento: null }, [])).toContain('Edad: sin dato.');
     expect(historiaDelPaciente(paciente, [])).toContain('(sin consultas)');
   });
 

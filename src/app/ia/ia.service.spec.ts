@@ -2,12 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { AIError } from '@angular/fire/ai';
 import { of } from 'rxjs';
 import { ErrorIa, IaService, INSTRUCCION_TRANSCRIBIR, MENSAJE_AGOTADO, MENSAJE_ERROR, MENSAJE_POR_MINUTO, MODELO_IA } from './ia.service';
+import { Seudonimos, SeudonimosDeVarios, seudonimosDe } from '../shared/seudonimos';
 import { LIMITE_DIARIO } from './uso-ia';
 import { UsoIaService } from './uso-ia.service';
 
 describe('IaService', () => {
   const generateContent = vi.fn();
   const registrar = vi.fn();
+  const sin = new Seudonimos();
+  const ana = seudonimosDe({ nombre: 'Ana Pérez', documento: '1.234.567-8', telefono: null, email: null, direccion: null });
 
   function crear(llamadasHoy: number) {
     TestBed.configureTestingModule({
@@ -32,7 +35,7 @@ describe('IaService', () => {
   });
 
   it('manda la pregunta al modelo, cuenta la llamada y devuelve el texto', async () => {
-    const respuesta = await crear(3).preguntar('2+2');
+    const respuesta = await crear(3).preguntar('2+2', sin);
     expect(generateContent).toHaveBeenCalledWith('2+2');
     expect(registrar).toHaveBeenCalledOnce();
     expect(respuesta).toBe('4');
@@ -58,24 +61,63 @@ describe('IaService', () => {
     expect(generateContent).toHaveBeenCalledOnce();
   });
 
+  it('la pregunta sale sin el nombre ni el documento, y la respuesta vuelve con el dato real', async () => {
+    generateContent.mockResolvedValue({ response: { text: () => '[PACIENTE] es alérgica a la penicilina.' } });
+    const respuesta = await crear(3).preguntar('¿A qué es alérgica Ana Pérez (CI 12345678)?', ana);
+    expect(generateContent).toHaveBeenCalledWith('¿A qué es alérgica [PACIENTE] (CI [DOCUMENTO])?');
+    expect(respuesta).toBe('Ana Pérez es alérgica a la penicilina.');
+  });
+
+  it('la transcripción pide [NOMBRE] en lugar de los nombres de personas', () => {
+    expect(INSTRUCCION_TRANSCRIBIR).toContain('[NOMBRE]');
+  });
+
+  it('en una conversación con funciones seudonimiza los turnos de la médica y las respuestas, y devuelve los argumentos con los datos reales', async () => {
+    const varios = new SeudonimosDeVarios().agregar([{ nombre: 'María López', documento: '1.234.567-8', telefono: null, email: null, direccion: null }]);
+    const turnoModelo = { role: 'model', parts: [{ type: 'text', text: 'Busco a [NOMBRE_1]' }] };
+    generateContent.mockResolvedValue({
+      response: {
+        functionCalls: () => [{ name: 'buscar_paciente', args: { texto: '[NOMBRE_1]' } }],
+        candidates: [{ content: turnoModelo }],
+        text: () => '',
+      },
+    });
+    const respuesta = await crear(3).conversar(
+      {
+        contents: [
+          { role: 'user', parts: [{ type: 'text', text: 'agendame a María' }] },
+          turnoModelo as never,
+          { role: 'user', parts: [{ type: 'functionResponse', functionResponse: { name: 'buscar_paciente', response: { pacientes: [{ id: 'p1', nombre: 'María López', documento: '1.234.567-8' }] } } }] },
+        ],
+      },
+      varios,
+    );
+    const enviado = JSON.stringify(generateContent.mock.calls[0][0]);
+    expect(enviado).not.toMatch(/María|López|1\.234\.567-8/);
+    expect(enviado).toContain('agendame a [NOMBRE_1]');
+    expect(enviado).toContain('"nombre":"[NOMBRE_1] [NOMBRE_2]","documento":"[DOCUMENTO_1]"');
+    expect(respuesta.funciones).toEqual([{ name: 'buscar_paciente', args: { texto: 'María' } }]);
+    expect(respuesta.contenido).toBe(turnoModelo);
+  });
+
   it('con el límite alcanzado no llama a la IA y avisa que se agotó', async () => {
-    await expect(crear(LIMITE_DIARIO).preguntar('2+2')).rejects.toThrow(new ErrorIa(MENSAJE_AGOTADO));
+    await expect(crear(LIMITE_DIARIO).preguntar('2+2', sin)).rejects.toThrow(new ErrorIa(MENSAJE_AGOTADO));
     expect(generateContent).not.toHaveBeenCalled();
     expect(registrar).not.toHaveBeenCalled();
   });
 
   it('la cuota diaria de Gemini agotada da el mismo mensaje', async () => {
     generateContent.mockRejectedValue(error429('GenerateRequestsPerDayPerProjectPerModel-FreeTier'));
-    await expect(crear(10).preguntar('2+2')).rejects.toThrow(MENSAJE_AGOTADO);
+    await expect(crear(10).preguntar('2+2', sin)).rejects.toThrow(MENSAJE_AGOTADO);
   });
 
   it('la cuota por minuto de Gemini pide esperar un minuto', async () => {
     generateContent.mockRejectedValue(error429('GenerateRequestsPerMinutePerProjectPerModel-FreeTier'));
-    await expect(crear(10).preguntar('2+2')).rejects.toThrow(MENSAJE_POR_MINUTO);
+    await expect(crear(10).preguntar('2+2', sin)).rejects.toThrow(MENSAJE_POR_MINUTO);
   });
 
   it('cualquier otro error muestra un mensaje simple, no el técnico', async () => {
     generateContent.mockRejectedValue(new AIError('fetch-error', '[401 ] Firebase App Check token is invalid.'));
-    await expect(crear(10).preguntar('2+2')).rejects.toThrow(MENSAJE_ERROR);
+    await expect(crear(10).preguntar('2+2', sin)).rejects.toThrow(MENSAJE_ERROR);
   });
 });

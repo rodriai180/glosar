@@ -59,6 +59,7 @@ describe('PaginaPaciente: chat general', () => {
     await escribir('resumime este paciente');
     expect(historia.historia).toHaveBeenCalledWith('pa');
     expect(ia.preguntar.mock.calls[0][0]).toContain('HISTORIA COMPLETA');
+    expect(ia.preguntar.mock.calls[0][1].ocultar('Ana Pérez')).toBe('[PACIENTE]');
     expect(pacientes.enviarMensaje.mock.calls).toEqual([
       ['pa', 'resumime este paciente'],
       ['pa', 'Resumen\nAna Pérez: control el 02/12/2026.', 'ia'],

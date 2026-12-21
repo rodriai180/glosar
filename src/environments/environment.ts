@@ -13,4 +13,5 @@ export const environment = {
   // ID de cliente OAuth web para Google Calendar (es público). Vacío: la agenda funciona sin Google Calendar
   googleClientId: '',
   useEmulators: false,
+  mostrarEnviosIa: false,
 };

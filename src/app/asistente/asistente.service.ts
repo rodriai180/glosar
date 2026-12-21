@@ -10,6 +10,7 @@ import { PacientesService } from '../pacientes/pacientes.service';
 import { MensajeChat } from '../shared/chat';
 import { paraInput, sumarDias } from '../shared/fechas';
 import { Autor } from '../shared/modelo';
+import { SeudonimosDeVarios } from '../shared/seudonimos';
 import { sinMarkdown } from '../shared/texto';
 
 export const FUNCIONES: FunctionDeclaration[] = [
@@ -58,7 +59,8 @@ Ahora sos el asistente general de la app: la médica te da órdenes y vos las cu
 - Antes de agendar o abrir una consulta, buscá al paciente con buscar_paciente. Si no aparece ninguno, o aparece más de uno y no está claro cuál, preguntale a la médica y no hagas nada más.
 - Para saber a quién ve un día (por ejemplo "¿a quién veo hoy?"), usá citas_del_dia.
 - Al terminar, contá en una frase corta lo que hiciste, con fecha y hora si corresponde. Texto plano, sin markdown.
-- Si te piden algo que no podés hacer con estas funciones, decilo.`;
+- Si te piden algo que no podés hacer con estas funciones, decilo.
+- Los nombres y documentos de los pacientes llegan como marcadores ([NOMBRE_1], [DOCUMENTO_1]...): pasalos tal cual a las funciones y usalos tal cual en tus respuestas.`;
 }
 
 // Lo que pueden traer las funciones (cada una usa una parte)
@@ -80,7 +82,8 @@ export interface Destino {
 // Vueltas máximas de funciones por mensaje, para que un error del modelo no gaste la cuota en un bucle
 const MAX_VUELTAS = 5;
 
-// Chat de órdenes, fuera de los pacientes. La conversación vive en memoria mientras la app está abierta
+// Chat de órdenes, fuera de los pacientes. La conversación vive en memoria mientras la app está abierta.
+// La IA no ve nombres ni documentos: los marcadores de todos los pacientes se mantienen durante la conversación (parte 23)
 @Injectable({ providedIn: 'root' })
 export class AsistenteService {
   private readonly ia = inject(IaService);
@@ -89,6 +92,7 @@ export class AsistenteService {
 
   readonly mensajes = signal<MensajeChat[]>([]);
   private readonly historial: Content[] = [];
+  private readonly seudonimos = new SeudonimosDeVarios();
 
   private agregar(autor: Autor, texto: string) {
     this.mensajes.update((mensajes) => [...mensajes, { id: String(mensajes.length), autor, texto, creado: Timestamp.now() }]);
@@ -101,12 +105,13 @@ export class AsistenteService {
     this.historial.push({ role: 'user', parts: [{ type: 'text', text: texto }] });
     let destino: Destino | null = null;
     try {
+      this.seudonimos.agregar(await firstValueFrom(this.pacientes.pacientes()));
       for (let vuelta = 0; vuelta < MAX_VUELTAS; vuelta++) {
         const respuesta = await this.ia.conversar({
           contents: this.historial,
           tools: [{ functionDeclarations: FUNCIONES }],
           systemInstruction: instruccion(new Date()),
-        });
+        }, this.seudonimos);
         this.historial.push(respuesta.contenido);
         if (!respuesta.funciones.length) {
           this.agregar('ia', sinMarkdown(respuesta.texto));

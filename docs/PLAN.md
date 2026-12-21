@@ -25,6 +25,7 @@ Se resuelven en la parte indicada, preguntando al usuario:
 - Plantillas de Medicina interna y Emergencia (parte 24): las pasa la médica; hasta entonces, provisorias.
 - Guías clínicas a cargar (parte 29): las indica la médica.
 - Umbral de Pfeiffer para pasar a Yesavage (parte 24): confirmar con la médica si son errores o aciertos.
+- Notas de voz (parte 23): la IA escribe [NOMBRE] en lugar de cualquier nombre de persona y así se ve en el chat. Confirmar con la médica si le sirve o prefiere otra cosa.
 
 ---
 
@@ -492,12 +493,12 @@ Criterios de éxito:
 
 Ningún dato identificable llega a Gemini. Todo pasa por el servicio único de IA.
 
-- [ ] Antes de cada llamada, reemplazar nombre, apellidos, documento (con y sin puntos ni guiones), teléfonos, correos y dirección del paciente por marcadores ([PACIENTE], [DOCUMENTO], etc.)
-- [ ] Al recibir la respuesta, volver a poner los datos reales solo en pantalla
-- [ ] Transcripción de audio: instrucción de escribir [NOMBRE] en lugar de cualquier nombre propio de persona; después el cliente reemplaza los nombres conocidos
-- [ ] Los mensajes se guardan seudonimizados
-- [ ] Aplicar la capa en todas las llamadas existentes: informe, resumen, preguntas, asistente e importación
-- [ ] Modo de depuración que muestra el texto exacto enviado a la IA (solo en desarrollo)
+- [x] Antes de cada llamada, reemplazar nombre, apellidos, documento (con y sin puntos ni guiones), teléfonos, correos y dirección del paciente por marcadores ([PACIENTE], [DOCUMENTO], etc.)
+- [x] Al recibir la respuesta, volver a poner los datos reales solo en pantalla
+- [x] Transcripción de audio: instrucción de escribir [NOMBRE] en lugar de cualquier nombre propio de persona; después el cliente reemplaza los nombres conocidos
+- [x] Los mensajes se guardan seudonimizados (también el motivo y el informe)
+- [x] Aplicar la capa en todas las llamadas existentes: informe, resumen, preguntas, asistente e importación (la importación todavía no llama a la IA: lo importado se guarda seudonimizado; con la IA, parte 30)
+- [x] Modo de depuración que muestra el texto exacto enviado a la IA (solo en desarrollo: en la consola, con `mostrarEnviosIa` del environment)
 
 Tests:
 - Con la IA simulada, ninguna llamada contiene el nombre ni el documento del paciente (se inspecciona cada payload)

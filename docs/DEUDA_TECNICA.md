@@ -8,11 +8,17 @@ La IA usa la cuota gratuita de la Gemini Developer API a través de Firebase AI 
 
 Pendiente: pasar a un plan pago (Gemini Developer API con facturación o Vertex AI en Firebase) y revisar el límite diario de la app (parte 9).
 
-## Datos enviados sin anonimizar
+## Datos enviados a Gemini (seudonimizados, no anónimos)
 
-Los textos y audios de las consultas se envían a Gemini tal cual, con nombres y datos clínicos. En la cuota gratuita, Google puede usar el contenido para mejorar sus productos.
+Desde la parte 23, antes de cada llamada se reemplazan por marcadores el nombre, las palabras del nombre, el documento, el teléfono, el email y la dirección del paciente, y en lugar de la fecha de nacimiento va la edad. Quedan fuera:
+- El audio de las notas de voz: va tal cual, con la voz de la médica y los nombres que diga. Se le pide a la IA que escriba [NOMBRE] en lugar de cualquier nombre de persona, y lo que transcribe se seudonimiza al guardar.
+- Datos que la app no conoce: nombres de familiares, lugares de trabajo, otros números. Se mandan como estén escritos.
+- Documentos o teléfonos de menos de 6 dígitos no se reemplazan (reemplazarlos rompería dosis y valores).
+- Un nombre que también es palabra común ("Dolores", "Rosa") se reemplaza en todo el texto, también donde no es el nombre: a la IA le llega el marcador en lugar de la palabra. Al guardar no se pierde (en pantalla vuelve la palabra, con la mayúscula del nombre), pero la IA no la ve.
 
-Pendiente: usar un plan pago, donde el contenido no se usa para entrenar, firmar los acuerdos de tratamiento de datos que exija la normativa del país, y evaluar anonimizar los datos antes de enviarlos.
+En la cuota gratuita, Google puede usar el contenido para mejorar sus productos.
+
+Pendiente: usar un plan pago, donde el contenido no se usa para entrenar, firmar los acuerdos de tratamiento de datos que exija la normativa del país, y evaluar un anonimizador de texto libre y la transcripción local del audio.
 
 ## Registro de accesos escrito desde el cliente
 
