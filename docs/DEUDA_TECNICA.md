@@ -46,3 +46,9 @@ El 21/12/2026 se borraron de producción las colecciones pacientes, citas y regi
 
 Pendiente: antes de usar la app con pacientes reales, restringir quién tiene acceso de administrador al proyecto y llevar el registro a un almacenamiento que no se pueda borrar (por ejemplo, exportación periódica a un bucket con retención bloqueada, que requiere el plan Blaze).
 
+
+## Búsqueda en guías por palabras clave
+
+Las guías clínicas (parte 29) se buscan en el cliente contando palabras clave de la pregunta en cada fragmento: no encuentra sinónimos ni preguntas formuladas con otras palabras ("tensión" no encuentra "presión"), y descarga todos los fragmentos de cada guía una vez por sesión (después quedan en memoria). Una guía de más de 450 fragmentos (unos 900 kB de texto) se carga en partes, por el límite de escrituras de un lote. Las guías se cargan solo como texto o markdown.
+
+Pendiente: con el plan Blaze, generar embeddings de cada fragmento al cargarlo y buscar por similitud con la búsqueda vectorial de Firestore (desde una Cloud Function). Cargar guías en PDF necesita una librería para extraer el texto (pdfjs-dist), que es una dependencia nueva.

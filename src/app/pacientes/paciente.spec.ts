@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { Timestamp } from 'firebase/firestore';
 import { of } from 'rxjs';
 import { ConsultasService } from '../consultas/consultas.service';
+import { GuiasService } from '../guias/guias.service';
 import { ErrorIa, IaService, MENSAJE_AGOTADO } from '../ia/ia.service';
 import { RegistroService } from '../registro/registro.service';
 import { Chat } from '../shared/chat';
@@ -17,6 +18,7 @@ describe('PaginaPaciente: chat general', () => {
   const historia = { historia: vi.fn() };
   const ia = { preguntar: vi.fn() };
   const registro = { registrar: vi.fn() };
+  const guias = { responder: vi.fn() };
 
   async function abrirChat() {
     TestBed.configureTestingModule({
@@ -27,6 +29,7 @@ describe('PaginaPaciente: chat general', () => {
         { provide: HistoriaService, useValue: historia },
         { provide: IaService, useValue: ia },
         { provide: RegistroService, useValue: registro },
+        { provide: GuiasService, useValue: guias },
       ],
     });
     const fixture = TestBed.createComponent(PaginaPaciente);
@@ -47,6 +50,7 @@ describe('PaginaPaciente: chat general', () => {
     historia.historia.mockReset().mockResolvedValue('HISTORIA COMPLETA');
     ia.preguntar.mockReset().mockResolvedValue('## Resumen\n**Ana Pérez**: control el 02/12/2026.');
     registro.registrar.mockReset().mockResolvedValue(undefined);
+    guias.responder.mockReset().mockResolvedValue('Menor a 130/80.\n\nFuente: Hipertensión (ESC, 2026), sección "Metas"');
   });
 
   it('abrir el paciente queda en el registro de accesos', async () => {
@@ -76,11 +80,26 @@ describe('PaginaPaciente: chat general', () => {
     expect(pacientes.enviarMensaje).toHaveBeenLastCalledWith('pa', 'La última consulta fue el 18/12/2026.', 'ia');
   });
 
+  it('"según las guías" se responde solo con las guías, sin la historia', async () => {
+    const { escribir } = await abrirChat();
+    await escribir('Según las guías, meta de presión de Ana Pérez');
+    expect(guias.responder.mock.calls[0][0]).toBe('Según las guías, meta de presión de Ana Pérez');
+    expect(guias.responder.mock.calls[0][1].ocultar('Ana Pérez')).toBe('[PACIENTE]');
+    expect(historia.historia).not.toHaveBeenCalled();
+    expect(ia.preguntar).not.toHaveBeenCalled();
+    expect(pacientes.enviarMensaje).toHaveBeenLastCalledWith('pa', 'Menor a 130/80.\n\nFuente: Hipertensión (ESC, 2026), sección "Metas"', 'ia');
+  });
+
   it('una nota (sin pregunta ni pedido de resumen) solo se guarda', async () => {
     const { escribir } = await abrirChat();
     await escribir('Alérgica a la penicilina');
+    await escribir('Se entregó guía de alimentación');
     expect(ia.preguntar).not.toHaveBeenCalled();
-    expect(pacientes.enviarMensaje).toHaveBeenCalledExactlyOnceWith('pa', 'Alérgica a la penicilina');
+    expect(guias.responder).not.toHaveBeenCalled();
+    expect(pacientes.enviarMensaje.mock.calls).toEqual([
+      ['pa', 'Alérgica a la penicilina'],
+      ['pa', 'Se entregó guía de alimentación'],
+    ]);
   });
 
   it('si la IA no puede responder lo avisa en el chat', async () => {

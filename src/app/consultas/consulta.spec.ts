@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import { IaService } from '../ia/ia.service';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { ClaveService } from '../cifrado/clave.service';
+import { GuiasService } from '../guias/guias.service';
 import { EnVivo } from '../voz/en-vivo';
 import { PLANTILLAS_DE_TIPO } from '../plantillas/tipos';
 import { RegistroService } from '../registro/registro.service';
@@ -25,7 +26,7 @@ describe('PaginaConsulta', () => {
   async function abrir(estado: 'abierta' | 'cerrada', informe: unknown = null, extra: object = {}) {
     consultas.consulta.mockReturnValue(of({ fecha, tipo: 'Control', motivo: 'Dolor lumbar', estado, cerrada: estado === 'cerrada' ? fecha : null, informe, ...extra }));
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: ConsultasService, useValue: consultas }, { provide: IaService, useValue: {} }, { provide: RegistroService, useValue: registro }, { provide: PendientesService, useValue: pendientes }, { provide: AdjuntosService, useValue: { adjuntos: () => of([]) } }, { provide: PacientesService, useValue: {} }, { provide: ClaveService, useValue: {} }],
+      providers: [provideRouter([]), { provide: ConsultasService, useValue: consultas }, { provide: IaService, useValue: {} }, { provide: RegistroService, useValue: registro }, { provide: PendientesService, useValue: pendientes }, { provide: AdjuntosService, useValue: { adjuntos: () => of([]) } }, { provide: PacientesService, useValue: {} }, { provide: ClaveService, useValue: {} }, { provide: GuiasService, useValue: {} }],
     });
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(PaginaConsulta);

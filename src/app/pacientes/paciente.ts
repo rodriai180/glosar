@@ -4,13 +4,15 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ConsultasService } from '../consultas/consultas.service';
 import { EvolucionPaciente } from '../evolucion/evolucion-paciente';
+import { pideGuias } from '../guias/guias';
+import { GuiasService } from '../guias/guias.service';
 import { ErrorIa, IaService } from '../ia/ia.service';
 import { RegistroService } from '../registro/registro.service';
 import { Chat } from '../shared/chat';
 import { fechaNacimientoLegible } from '../shared/fechas';
 import { Ficha } from './ficha';
-import { seudonimosDe } from '../shared/seudonimos';
-import { sinMarkdown } from '../shared/texto';
+import { Seudonimos, seudonimosDe } from '../shared/seudonimos';
+import { normalizar, sinMarkdown } from '../shared/texto';
 import { esPregunta, pedidoDePregunta, pedidoDeResumen, pideResumen } from './historia';
 import { HistoriaService } from './historia.service';
 import { PacientesService } from './pacientes.service';
@@ -27,6 +29,7 @@ export class PaginaPaciente {
   private readonly consultasService = inject(ConsultasService);
   private readonly historia = inject(HistoriaService);
   private readonly ia = inject(IaService);
+  private readonly guias = inject(GuiasService);
 
   readonly pacienteId = input.required<string>();
 
@@ -44,23 +47,30 @@ export class PaginaPaciente {
   protected readonly fechaNacimiento = computed(() => fechaNacimientoLegible(this.paciente.value()?.fechaNacimiento));
 
   // Si la médica pide un resumen o hace una pregunta, la IA responde con la historia guardada y lo deja en el chat.
-  // Las notas (sin pregunta) solo se guardan.
+  // Las notas (sin pregunta) solo se guardan. "Según las guías..." se responde solo con las guías cargadas (parte 29).
   protected async enviarMensaje(texto: string) {
     const pacienteId = this.pacienteId();
     this.aviso.set('');
     await this.pacientes.enviarMensaje(pacienteId, texto);
-    const resumen = pideResumen(texto);
-    if (!resumen && !esPregunta(texto)) return;
+    // Una nota que menciona una guía ("se entregó guía de alimentación") solo se guarda
+    const segunGuias = pideGuias(texto) && (esPregunta(texto) || /\bsegun\b|de acuerdo (a|con) (las? )?guias?/.test(normalizar(texto)));
+    const resumen = !segunGuias && pideResumen(texto);
+    if (!segunGuias && !resumen && !esPregunta(texto)) return;
     this.aviso.set(resumen ? 'La IA está preparando el resumen...' : 'La IA está respondiendo...');
     try {
-      const historia = await this.historia.historia(pacienteId);
-      const pedido = resumen ? pedidoDeResumen(historia) : pedidoDePregunta(historia, texto);
-      const respuesta = await this.ia.preguntar(pedido, seudonimosDe(this.paciente.value()!));
-      await this.pacientes.enviarMensaje(pacienteId, sinMarkdown(respuesta), 'ia');
+      const seudonimos = seudonimosDe(this.paciente.value()!);
+      const respuesta = segunGuias ? await this.guias.responder(texto, seudonimos) : await this.responderConHistoria(texto, resumen, seudonimos);
+      await this.pacientes.enviarMensaje(pacienteId, respuesta, 'ia');
       this.aviso.set('');
     } catch (error) {
       console.error(error);
       this.aviso.set(error instanceof ErrorIa ? error.message : 'No se pudo obtener la respuesta. Probá de nuevo.');
     }
+  }
+
+  private async responderConHistoria(texto: string, resumen: boolean, seudonimos: Seudonimos) {
+    const historia = await this.historia.historia(this.pacienteId());
+    const pedido = resumen ? pedidoDeResumen(historia) : pedidoDePregunta(historia, texto);
+    return sinMarkdown(await this.ia.preguntar(pedido, seudonimos));
   }
 }

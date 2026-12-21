@@ -23,7 +23,7 @@ Se resuelven en la parte indicada, preguntando al usuario:
 - Frase secreta y código de recuperación (parte 22). Propuesta: frase de al menos 12 caracteres y bloqueo a los 30 minutos sin uso.
 - Duración de los tramos del modo en vivo (parte 28). Propuesta: 60 segundos.
 - Plantillas de Medicina interna y Emergencia (parte 24): las pasa la médica; hasta entonces, provisorias.
-- Guías clínicas a cargar (parte 29): las indica la médica.
+- Guías clínicas a cargar (parte 29): las indica la médica. Las secciones salen de los títulos de markdown (# ...); un texto sin títulos queda como una sola sección, "Introducción", partida por párrafos. Las preguntas "según las guías" se responden solo con los fragmentos, sin la historia del paciente. Las sugerencias se piden con un botón (para no gastar IA en cada nota) y solo se muestran: no se guardan ni pasan al informe.
 - Umbral de Pfeiffer para pasar a Yesavage (parte 24): confirmar con la médica si son errores o aciertos. Por ahora la app no lo aplica: muestra las dos escalas y la médica decide.
 - Escalas (parte 24), provisorio hasta confirmar con la médica: rangos de Pfeiffer por errores (0-2 normal, 3-4 leve, 5-7 moderado, 8-10 importante; la plantilla VGI no los trae); Yesavage "mayor a 10" tomado como 10 o más (depresión establecida); Lawton con cada actividad en 1 (lo hace) o 0 (no lo hace o necesita ayuda).
 - Notas de voz (parte 23): la IA escribe [NOMBRE] en lugar de cualquier nombre de persona y así se ve en el chat. Confirmar con la médica si le sirve o prefiere otra cosa.
@@ -626,14 +626,16 @@ Criterios de éxito:
 
 La IA responde y sugiere solo a partir de las guías que carga la médica, priorizando las más recientes.
 
-- [ ] Biblioteca de guías: la médica carga texto o PDF con nombre, sociedad (AHA, ESC, etc.), año y especialidad
-- [ ] Partir cada guía en fragmentos con su sección y guardarlos en Firestore
-- [ ] Selección en el cliente: primero guías de 2025 en adelante; si no hay sobre el tema, ir un año atrás por vez
-- [ ] Búsqueda de fragmentos por palabras clave en el cliente (sin embeddings por ahora)
-- [ ] Preguntas del tipo "según las guías…" en el chat del paciente usan solo esos fragmentos y citan guía, año y sección
-- [ ] Si la respuesta no está en las guías, lo dice
-- [ ] Sugerencias clínicas en la consulta solo con cita a una guía, marcadas como "Sugerencia según [guía]"
-- [ ] Anotar en docs/DEUDA_TECNICA.md: con Blaze, pasar a embeddings y búsqueda vectorial
+- [x] Biblioteca de guías (/guias): la médica carga texto (pegado o archivo .txt o .md) con nombre, sociedad (AHA, ESC, etc.), año y especialidad
+- [ ] Carga de guías en PDF: necesita la dependencia pdfjs-dist para extraer el texto. Pendiente: aprobación del usuario
+- [x] Partir cada guía en fragmentos con su sección (títulos de markdown) y guardarlos en Firestore
+- [x] Selección en el cliente: primero guías de 2025 en adelante; si no hay sobre el tema, ir un año atrás por vez
+- [x] Búsqueda de fragmentos por palabras clave en el cliente (sin embeddings por ahora)
+- [x] Preguntas del tipo "según las guías…" en el chat del paciente usan solo esos fragmentos y citan guía, año y sección
+- [x] Si la respuesta no está en las guías, lo dice
+- [x] Sugerencias clínicas en la consulta solo con cita a una guía, marcadas como "Sugerencia según [guía]"
+- [x] Anotar en docs/DEUDA_TECNICA.md: con Blaze, pasar a embeddings y búsqueda vectorial
+- [ ] Prueba manual con una guía real cargada por la médica. Pendiente: necesita la guía y la cuenta de la médica
 
 Tests:
 - Con una guía de 2026 y otra de 2019 sobre el mismo tema, solo se envía la de 2026

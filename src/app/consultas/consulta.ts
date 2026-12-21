@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Adjuntar } from '../adjuntos/adjuntar';
+import { Sugerencias } from '../guias/sugerencias';
 import { Faltantes as FaltantesDictados, NotaTranscripta } from '../ia/ia.service';
 import { PLANTILLA_SIN_TIPO } from '../plantillas/tipos';
 import { RegistroService } from '../registro/registro.service';
@@ -19,7 +20,7 @@ import { VistaInforme } from './vista-informe';
 // Chat de una consulta. Abierta: mensajes, secciones que faltan, pendientes y cierre. Cerrada: el informe y solo notas posteriores.
 @Component({
   selector: 'app-consulta',
-  imports: [Adjuntar, Chat, DatePipe, EnVivo, Faltantes, NotaDeVoz, Pendientes, RouterLink, VistaInforme],
+  imports: [Adjuntar, Chat, DatePipe, EnVivo, Faltantes, NotaDeVoz, Pendientes, RouterLink, Sugerencias, VistaInforme],
   template: `
     <main class="pagina">
       @if (!enVivo()) {
@@ -55,6 +56,10 @@ import { VistaInforme } from './vista-informe';
           <details class="adjuntar">
             <summary>Adjuntar estudio (foto o PDF)</summary>
             <app-adjuntar [pacienteId]="pacienteId()" [consultaId]="consultaId()" />
+          </details>
+          <details class="adjuntar">
+            <summary>Sugerencias según las guías</summary>
+            <app-sugerencias [pacienteId]="pacienteId()" [consulta]="textoConsulta()" />
           </details>
         }
         <app-chat
@@ -102,6 +107,7 @@ export class PaginaConsulta {
   // Las consultas de la v1 no tienen plantilla copiada
   protected readonly plantilla = computed(() => this.consulta.value()?.plantilla ?? PLANTILLA_SIN_TIPO);
   protected readonly titulos = computed(() => this.plantilla().secciones.map((s) => s.titulo));
+  protected readonly textoConsulta = computed(() => [this.consulta.value()?.motivo, ...(this.mensajes.value() ?? []).map((m) => m.texto)].join('\n'));
   protected readonly aviso = signal('');
   // Con la grabación en vivo en curso no se cierra ni se vuelve al paciente: salir de la página perdería lo último grabado
   protected readonly enVivo = signal(false);
