@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { ConsultasService } from '../consultas/consultas.service';
+import { IaService } from '../ia/ia.service';
 import { ImportarService } from '../importar-exportar/importar.service';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { PlantillasService } from '../plantillas/plantillas.service';
@@ -18,7 +19,7 @@ describe('Registro de accesos contra los emuladores', () => {
 
   beforeEach(async () => {
     await habilitar(env, 'medica@glosar.test');
-    TestBed.configureTestingModule({ providers: [providers] });
+    TestBed.configureTestingModule({ providers: [providers, { provide: IaService, useValue: {} }] });
     await iniciarSesion('medica@glosar.test');
   });
 
@@ -54,7 +55,7 @@ describe('Registro de accesos contra los emuladores', () => {
     await plantillas.actualizar(plantillaId, { nombre: 'Propia', tipoHistoria: 'Emergencia', secciones: [{ titulo: 'Plan', instruccion: '', campos: [] }] });
     await plantillas.elegirParaTipo('Emergencia', plantillaId);
     await plantillas.borrar(plantillaId);
-    const importado = await TestBed.inject(ImportarService).importar(
+    const { pacienteId: importado } = await TestBed.inject(ImportarService).importar(
       { nombre: '', documento: '', antecedentes: '', consultas: [{ fecha: new Date(2025, 0, 1), motivo: 'Control', texto: 'Bien' }] },
       'Juan Gómez',
       '2',

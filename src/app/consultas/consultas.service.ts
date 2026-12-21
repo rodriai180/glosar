@@ -114,7 +114,7 @@ export class ConsultasService {
   async importar(pacienteId: string, datos: ConsultaImportada) {
     const fecha = Timestamp.fromDate(datos.fecha);
     const seudonimos = await this.seudonimos(pacienteId);
-    await enContexto(this.injector, () =>
+    const ref = await enContexto(this.injector, () =>
       addDoc(this.consultasDe(pacienteId), {
         fecha,
         tipo: 'Otra',
@@ -125,6 +125,7 @@ export class ConsultasService {
         creado: serverTimestamp(),
       }),
     );
+    return ref.id;
   }
 
   // Secciones de la plantilla ya cubiertas en la consulta abierta (parte 26)

@@ -52,3 +52,15 @@ Pendiente: antes de usar la app con pacientes reales, restringir quién tiene ac
 Las guías clínicas (parte 29) se buscan en el cliente contando palabras clave de la pregunta en cada fragmento: no encuentra sinónimos ni preguntas formuladas con otras palabras ("tensión" no encuentra "presión"), y descarga todos los fragmentos de cada guía una vez por sesión (después quedan en memoria). Una guía de más de 450 fragmentos (unos 900 kB de texto) se carga en partes, por el límite de escrituras de un lote. Las guías se cargan solo como texto o markdown.
 
 Pendiente: con el plan Blaze, generar embeddings de cada fragmento al cargarlo y buscar por similitud con la búsqueda vectorial de Firestore (desde una Cloud Function). Cargar guías en PDF necesita una librería para extraer el texto (pdfjs-dist), que es una dependencia nueva.
+
+## Exportación FHIR sin terminologías codificadas
+
+El Bundle FHIR R4 (parte 30) lleva los fármacos, los estudios, el motivo y el tipo de consulta como texto (`CodeableConcept.text`), sin códigos SNOMED CT, LOINC ni ATC; el documento del paciente va sin `system`, y el autor de los informes es un texto ("Médica tratante"), no un Practitioner. Es válido en FHIR R4 base, pero otro sistema no puede interpretar los datos automáticamente.
+
+Pendiente: definir con la institución el perfil de destino (por ejemplo, el de la HCEN de Uruguay), codificar con sus terminologías y agregar la médica como Practitioner.
+
+## Eventos de un historial importado en varios lotes
+
+Los eventos confirmados de un historial importado (parte 30) se guardan en lotes de consultas enteras de hasta 450 escrituras. Si un lote falla después de que otros se guardaron, los anteriores quedan y volver a guardar los duplicaría (se corrigen con una anulación en la pestaña Evolución).
+
+Pendiente: con una Cloud Function (plan Blaze), guardar todo en el servidor de una vez, o marcar en cada consulta importada si sus eventos ya se guardaron.

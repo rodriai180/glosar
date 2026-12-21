@@ -3,6 +3,7 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ListaAdjuntos } from '../adjuntos/lista-adjuntos';
 import { VistaInforme } from '../consultas/vista-informe';
+import { ExportarFhir } from '../importar-exportar/exportar-fhir';
 import { ExportarPdf } from '../importar-exportar/exportar-pdf';
 import { fechaNacimientoLegible } from '../shared/fechas';
 import { ConId, Consulta, Paciente } from '../shared/modelo';
@@ -10,7 +11,7 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
 // Ficha del paciente: sus datos, los estudios adjuntos y la historia, con cada consulta y su informe (más recientes primero)
 @Component({
   selector: 'app-ficha',
-  imports: [DatePipe, RouterLink, ExportarPdf, ListaAdjuntos, VistaInforme],
+  imports: [DatePipe, RouterLink, ExportarFhir, ExportarPdf, ListaAdjuntos, VistaInforme],
   template: `
     <dl class="datos">
       <dt>Documento</dt>
@@ -24,7 +25,10 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
       <dt>Dirección</dt>
       <dd>{{ paciente().direccion ?? 'Sin dato' }}</dd>
     </dl>
-    <app-exportar-pdf [pacienteId]="pacienteId()" />
+    <div class="exportar">
+      <app-exportar-pdf [pacienteId]="pacienteId()" />
+      <app-exportar-fhir [pacienteId]="pacienteId()" />
+    </div>
     <p><a routerLink="/registro" [queryParams]="{ paciente: pacienteId() }">Registro de accesos del paciente</a></p>
 
     <h2>Estudios adjuntos</h2>
@@ -54,6 +58,11 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
     </ol>
   `,
   styles: `
+    .exportar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
     .datos {
       display: grid;
       grid-template-columns: auto 1fr;

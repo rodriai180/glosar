@@ -650,11 +650,12 @@ Criterios de éxito:
 
 Aprovechar el historial que la médica ya tiene en ChatGPT y poder exportar en formato de historia clínica electrónica.
 
-- [ ] Pedir a la médica una exportación de su historial de ChatGPT (con pacientes inventados o anonimizados)
-- [ ] Importación (parte 16) con seudonimización antes de cualquier llamada a la IA
-- [ ] Extraer de las consultas importadas los eventos de medicación y paraclínica (parte 25), con confirmación en lote
-- [ ] Proponer plantillas a partir del historial: secciones que la médica usa siempre, por tipo de historia
-- [ ] Exportar paciente a HL7 FHIR R4 (Bundle JSON con Patient, Encounter, Composition, MedicationStatement y Observation), además del PDF
+- [ ] Pedir a la médica una exportación de su historial de ChatGPT (con pacientes inventados o anonimizados). Pendiente: necesita a la médica; mientras tanto, ejemplo ficticio en importar-exportar/ejemplos/historial.md
+- [x] Importación (parte 16) con seudonimización antes de cualquier llamada a la IA: las llamadas van después de crear el paciente, con sus seudónimos
+- [x] Extraer de las consultas importadas los eventos de medicación y paraclínica (parte 25), con confirmación en lote (una llamada por archivo; se revisan juntos y se guardan en lotes de consultas enteras, de hasta 450 escrituras)
+- [x] Proponer plantillas a partir del historial: secciones que la médica usa siempre, por tipo de historia (una llamada; la médica la ve y la crea)
+- [x] Exportar paciente a HL7 FHIR R4 (Bundle JSON con Patient, Encounter, Composition, MedicationStatement y Observation), además del PDF
+- [ ] Pasar un Bundle exportado por el validador oficial de FHIR. Pendiente: el validador es una herramienta Java aparte (validator_cli.jar); se corre a mano con un paciente de prueba
 
 Tests:
 - El archivo de ejemplo importado genera las consultas y sus eventos
