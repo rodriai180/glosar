@@ -72,12 +72,15 @@ export class PacientesService {
     return this.seudonimosPorPaciente.get(pacienteId)!;
   }
 
+  // Un mensaje recién guardado puede llegar sin la hora del servidor (Firestore resuelve el guardado antes de
+  // actualizar los listeners abiertos): 'estimate' pone la hora local hasta que llega la del servidor
   mensajes(pacienteId: string) {
     const guardados = enContexto(
       this.injector,
       () =>
         collectionData(query(collection(this.firestore, 'pacientes', pacienteId, 'mensajes'), orderBy('creado')), {
           idField: 'id',
+          serverTimestamps: 'estimate',
         }) as Observable<ConId<MensajePaciente>[]>,
     );
     return combineLatest([guardados, this.seudonimos(pacienteId)]).pipe(

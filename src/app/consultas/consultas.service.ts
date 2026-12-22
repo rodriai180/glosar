@@ -135,12 +135,15 @@ export class ConsultasService {
     await this.registro.guardar((lote) => lote.update(ref, cambio), 'editar', 'consulta', consultaId, pacienteId);
   }
 
+  // Un mensaje recién guardado puede llegar sin la hora del servidor (Firestore resuelve el guardado antes de
+  // actualizar los listeners abiertos): 'estimate' pone la hora local hasta que llega la del servidor
   mensajes(pacienteId: string, consultaId: string) {
     const guardados = enContexto(
       this.injector,
       () =>
         collectionData(query(this.mensajesDe(pacienteId, consultaId), orderBy('creado')), {
           idField: 'id',
+          serverTimestamps: 'estimate',
         }) as Observable<ConId<MensajeConsulta>[]>,
     );
     return combineLatest([guardados, this.pacientes.seudonimos(pacienteId)]).pipe(
