@@ -1,19 +1,19 @@
 # Estado
 
-**Fase activa:** ninguna. Próxima: fase 3, a planificar con `/planificar-fase 3` a partir de docs/plan/DIAGNOSTICO_UX.md. Antes hay que bajar las pruebas humanas pendientes a 5 o menos.
+**Fase activa:** 3, docs/plan/PLAN_FASE-3.md
 
 | Fase | Objetivo | Estado | Aprendizaje |
 |---|---|---|---|
 | MVP (partes 1 a 20) | Documentar consultas hablando, con informes, agenda y asistente | hecha, sin cierre formal | Por definir |
 | 2 (partes 21 a 30) | Pedidos de la médica del 20/12/2026: cifrado, seudonimización, VGI, Evolución, adjuntos, modo en vivo, guías, FHIR | hecha, sin cierre formal; pruebas humanas pendientes | Por definir |
+| 3 (partes 1 a 5) | Usabilidad en el celular, con la menor cantidad de toques | en curso | |
 
-Plan de ambas: docs/plan/cerrados/PLAN_MVP_Y_FASE2.md.
+Plan de las dos primeras: docs/plan/cerrados/PLAN_MVP_Y_FASE2.md.
 
 ## Mapa de fases
 
 | Fase | Objetivo | Hipótesis | Depende de |
 |---|---|---|---|
-| 3 | Usabilidad en el celular: resolver DIAGNOSTICO_UX.md y la deuda abierta de la revisión de código | Por definir | pruebas humanas pendientes |
 | 4 | Publicar y probar con la médica (ex parte 32): revisar reglas y configuración de producción, quitar /prueba-ia, desplegar reglas, índices y Hosting, dominio en App Check, Auth y OAuth, `authDomain` y login en la PWA de iOS, instalar en su celular, README de deploy | Por definir | fase 3 |
 | 5 | Apps nativas con Capacitor (ex parte 31): plataformas, micrófono, login en el WebView, App Check nativo, script de build y sync. Con `/pasar-a-mobile` | Por definir | fase 4 y un motivo concreto para ser nativa |
 
@@ -55,6 +55,8 @@ Plan de ambas: docs/plan/cerrados/PLAN_MVP_Y_FASE2.md.
 | 21/12/2026 | Modelo de datos v2 aprobado (detalle en MODELO_DATOS.md, "Decisiones tomadas") | parte 21 |
 | 22/12/2026 | La app se abre sin frase hasta que la médica la crea en Configuración | pedido del usuario, para probar el producto |
 | 22/12/2026 | Adopción del Método RodriAI; el plan de partes 1 a 32 pasa a cerrados | ordenar documentos y medir usabilidad |
+| 22/12/2026 | La fase 3 se abre con más de 5 pruebas humanas pendientes; se hacen al terminarla | pedido del usuario: no conviene probar pantallas que van a cambiar |
+| 22/12/2026 | Navegación: barra inferior con Pacientes, Agenda, Asistente y Menú (tres rayitas) en el celular; barra superior en escritorio | pedido del usuario: usuarias poco acostumbradas a la tecnología, pocos toques |
 
 ## Pruebas humanas pendientes
 

@@ -1,6 +1,6 @@
 # Contrato de usabilidad
 
-Regla general: la médica usa la app con una mano, apurada y sin leer instrucciones. Una médica que nunca la vio tiene que poder usarla sin ayuda.
+Regla general: la médica usa la app con una mano, apurada y sin leer instrucciones. No está acostumbrada a la tecnología: ante la duda, menos opciones y menos toques. Una médica que nunca la vio tiene que poder usarla sin ayuda.
 
 ## Contexto de uso
 
@@ -10,14 +10,15 @@ Regla general: la médica usa la app con una mano, apurada y sin leer instruccio
 
 ## Tareas clave
 
-Caminos actuales. Los toques máximos que no salen de un criterio ya aprobado quedan por definir con la médica.
+Caminos a los que llega la fase 3. Se cuentan desde la pantalla inicial de cada tarea.
 
 | Tarea | Pantalla inicial | Camino | Toques máx. |
 |---|---|---|---|
-| T1 | Pacientes | paciente > Nueva consulta > Abrir consulta > grabar y parar la nota de voz > Cerrar consulta > Generar informe > Confirmar y cerrar | Por definir |
+| T1 | Pacientes | paciente > Nueva consulta > Grabar > Detener > Cerrar consulta > Confirmar y cerrar | 6 |
 | T2 | Pacientes | paciente > Ficha > informe | 2 (desde el paciente, parte 13) |
 | T2 | Pacientes | paciente > Evolución > fecha | 2 (desde el paciente, parte 25) |
-| T3 | Pacientes | Asistente > orden por voz, o Agenda > nueva cita | Por definir |
+| T3 | Pacientes | Agenda (ver a quién atiende hoy) | 1 |
+| T3 | Pacientes | Asistente > Grabar > Detener (agendar por voz) | 3 |
 
 ## Pantallas
 
@@ -43,12 +44,14 @@ Caminos actuales. Los toques máximos que no salen de un criterio ya aprobado qu
 
 ## Navegación
 
-- Celular: barra inferior con 2 a 5 destinos: Por definir
+- Celular: barra inferior con 4 destinos: Pacientes, Agenda, Asistente y Menú (tres rayitas). El Menú tiene Importar paciente, Plantillas, Guías, Configuración, Registro de accesos, uso de IA y Cerrar sesión
+- Escritorio: los mismos destinos en una barra superior
+- La barra se oculta en la consulta abierta y al cerrarla
 - Acción principal: un solo botón destacado por pantalla, al alcance del pulgar
 - La pantalla de inicio es la tarea más frecuente, no un menú de links
 - Volver siempre funciona y no pierde lo cargado
 
-Hoy: encabezado con "Glosar", el indicador de uso de IA y "Cerrar sesión"; el inicio es la lista de pacientes con una fila de siete links (Asistente, Agenda, Plantillas, Guías, Importar, Registro, Configuración).
+Antes de la fase 3: encabezado con "Glosar", el indicador de uso de IA y "Cerrar sesión"; el inicio es la lista de pacientes con una fila de siete links (Asistente, Agenda, Plantillas, Guías, Importar, Registro, Configuración).
 
 ## Medidas (las controla `npm run ux`)
 
