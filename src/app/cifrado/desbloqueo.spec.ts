@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { SesionService } from '../auth/sesion.service';
 import { SecretoIncorrecto } from './cifrado';
 import { ClaveService } from './clave.service';
 import { Desbloqueo } from './desbloqueo';
@@ -7,6 +8,7 @@ import { Desbloqueo } from './desbloqueo';
 describe('Desbloqueo', () => {
   const clave = { existe: vi.fn(), crear: vi.fn(), desbloquear: vi.fn(), recuperar: vi.fn() };
   const router = { navigateByUrl: vi.fn() };
+  const sesion = { cerrarSesion: vi.fn() };
 
   async function mostrar(existe: boolean) {
     clave.existe.mockResolvedValue(existe);
@@ -14,6 +16,7 @@ describe('Desbloqueo', () => {
       providers: [
         { provide: ClaveService, useValue: clave },
         { provide: Router, useValue: router },
+        { provide: SesionService, useValue: sesion },
       ],
     });
     const fixture = TestBed.createComponent(Desbloqueo);
@@ -37,7 +40,7 @@ describe('Desbloqueo', () => {
   }
 
   beforeEach(() => {
-    for (const espia of [...Object.values(clave), router.navigateByUrl]) espia.mockReset();
+    for (const espia of [...Object.values(clave), router.navigateByUrl, sesion.cerrarSesion]) espia.mockReset();
   });
 
   it('la primera vez pide crear la frase: al menos 12 caracteres y repetida igual; después muestra el código', async () => {
@@ -99,5 +102,11 @@ describe('Desbloqueo', () => {
     await tocar('Recuperar');
     expect(clave.recuperar).toHaveBeenLastCalledWith('ABCD', 'una frase nueva larga');
     expect(elemento.querySelector('.codigo')!.textContent).toBe('NUEV-OCOD-IGO0-0000-0001');
+  });
+
+  it('sin la frase se puede cerrar la sesión (por ejemplo, para entrar con otra cuenta)', async () => {
+    const { tocar } = await mostrar(true);
+    await tocar('Cerrar sesión');
+    expect(sesion.cerrarSesion).toHaveBeenCalledOnce();
   });
 });

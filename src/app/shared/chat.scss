@@ -56,7 +56,7 @@ li {
 // La caja de texto queda fija abajo, como en cualquier chat
 form {
   position: sticky;
-  bottom: 0;
+  bottom: var(--fijo-abajo);
   display: flex;
   gap: 0.5rem;
   align-items: flex-end;

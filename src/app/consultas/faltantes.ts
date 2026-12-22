@@ -23,7 +23,7 @@ import { Component, computed, input, output } from '@angular/core';
     :host {
       display: block;
       position: sticky;
-      top: 0;
+      top: var(--fijo-arriba);
       z-index: 1;
       padding-bottom: 1rem;
       background: var(--color-background);

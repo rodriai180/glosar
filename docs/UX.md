@@ -46,12 +46,15 @@ Caminos a los que llega la fase 3. Se cuentan desde la pantalla inicial de cada 
 
 - Celular: barra inferior con 4 destinos: Pacientes, Agenda, Asistente y Menú (tres rayitas). El Menú tiene Importar paciente, Plantillas, Guías, Configuración, Registro de accesos, uso de IA y Cerrar sesión
 - Escritorio: los mismos destinos en una barra superior
-- La barra se oculta en la consulta abierta y al cerrarla
+- La barra (src/app/shared/navegacion.ts) aparece solo con sesión, acceso y clave abierta. Se oculta en la consulta abierta y al cerrarla, y en el celular mientras se escribe en un campo
+- Menú: panel lateral con filas grandes; lo cierran tocar afuera, Escape, el botón atrás y elegir una fila
+- Volver: un solo componente (src/app/shared/volver.ts), arriba, con flecha y texto, en las pantallas internas (paciente, consulta, cierre, plantilla). Los destinos de la barra y del Menú no lo llevan
+- El uso de IA está en el Menú y aparece en pantalla solo como aviso, desde el 80 % (R13)
 - Acción principal: un solo botón destacado por pantalla, al alcance del pulgar
 - La pantalla de inicio es la tarea más frecuente, no un menú de links
 - Volver siempre funciona y no pierde lo cargado
 
-Antes de la fase 3: encabezado con "Glosar", el indicador de uso de IA y "Cerrar sesión"; el inicio es la lista de pacientes con una fila de siete links (Asistente, Agenda, Plantillas, Guías, Importar, Registro, Configuración).
+Sin encabezado: Cerrar sesión está en el Menú y, para salir sin entrar, en Sin acceso y Desbloquear.
 
 ## Medidas (las controla `npm run ux`)
 

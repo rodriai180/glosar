@@ -29,7 +29,7 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
       <app-exportar-pdf [pacienteId]="pacienteId()" />
       <app-exportar-fhir [pacienteId]="pacienteId()" />
     </div>
-    <p><a routerLink="/registro" [queryParams]="{ paciente: pacienteId() }">Registro de accesos del paciente</a></p>
+    <p><a class="boton-secundario" routerLink="/registro" [queryParams]="{ paciente: pacienteId() }">Registro de accesos del paciente</a></p>
 
     <h2>Estudios adjuntos</h2>
     <app-lista-adjuntos [pacienteId]="pacienteId()" />

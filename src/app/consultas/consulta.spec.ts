@@ -11,6 +11,7 @@ import { GuiasService } from '../guias/guias.service';
 import { EnVivo } from '../voz/en-vivo';
 import { PLANTILLAS_DE_TIPO } from '../plantillas/tipos';
 import { RegistroService } from '../registro/registro.service';
+import { Barra } from '../shared/barra';
 import { NotaDeVoz } from '../voz/nota-de-voz';
 import { PaginaConsulta } from './consulta';
 import { ConsultasService } from './consultas.service';
@@ -113,6 +114,20 @@ describe('PaginaConsulta', () => {
     await fixture.whenStable();
     expect(consultas.enviarMensaje).toHaveBeenCalledWith('pa', 'co', 'Refiere dos caídas', false, 'vivo');
     expect(consultas.marcarSecciones).toHaveBeenCalledWith('pa', 'co', ['Valoración funcional'], true);
+  });
+
+  it('abierta oculta la barra de navegación y la vuelve a mostrar al salir; cerrada la deja', async () => {
+    const { fixture, elemento } = await abrir('abierta');
+    const barra = TestBed.inject(Barra);
+    expect(barra.oculta()).toBe(true);
+    expect(elemento.querySelector('app-volver a')?.textContent).toContain('Volver al paciente');
+    await fixture.whenStable();
+    expect(elemento.querySelector('app-volver')!.classList).toContain('fijo');
+    fixture.destroy();
+    expect(barra.oculta()).toBe(false);
+    TestBed.resetTestingModule();
+    await abrir('cerrada');
+    expect(TestBed.inject(Barra).oculta()).toBe(false);
   });
 
   it('con la grabación en vivo en curso no se puede cerrar la consulta ni salir', async () => {

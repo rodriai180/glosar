@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { conOcupado } from '../shared/accion';
 import { SecretoIncorrecto } from './cifrado';
+import { SesionService } from '../auth/sesion.service';
 import { ClaveService, problemaFraseNueva } from './clave.service';
 import { CodigoRecuperacion } from './codigo-recuperacion';
 
@@ -97,6 +98,9 @@ const incorrecto = (texto: string) => (error: unknown) =>
           <app-codigo-recuperacion [codigo]="codigo()" (listo)="continuar()" />
         }
       }
+      @if (modo() === 'crear' || modo() === 'desbloquear') {
+        <p><button class="boton-secundario" type="button" (click)="sesion.cerrarSesion()">Cerrar sesión</button></p>
+      }
     </main>
   `,
 })
@@ -104,6 +108,7 @@ export class Desbloqueo {
   // Adónde volver después de desbloquear (la ruta que pidió la clave)
   readonly volver = input<string>();
 
+  protected readonly sesion = inject(SesionService);
   private readonly clave = inject(ClaveService);
   private readonly router = inject(Router);
   protected readonly modo = signal<Modo>('cargando');

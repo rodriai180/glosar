@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { conOcupado } from '../shared/accion';
 import { ClaveService, problemaFraseNueva } from './clave.service';
 import { CodigoRecuperacion } from './codigo-recuperacion';
@@ -9,13 +9,12 @@ import { CodigoRecuperacion } from './codigo-recuperacion';
 // y acá la médica crea la suya cuando quiera, sin perder lo cargado
 @Component({
   selector: 'app-configuracion',
-  imports: [CodigoRecuperacion, ReactiveFormsModule, RouterLink],
+  imports: [CodigoRecuperacion, ReactiveFormsModule],
   template: `
     <main class="pagina">
       @if (codigo()) {
         <app-codigo-recuperacion [codigo]="codigo()" (listo)="volver()" />
       } @else {
-        <a routerLink="/">Volver a pacientes</a>
         <h1>Configuración</h1>
         <h2>Frase secreta</h2>
         @if (clave.sinFrase()) {

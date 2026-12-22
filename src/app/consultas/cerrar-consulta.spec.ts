@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { ErrorIa, IaService, MENSAJE_AGOTADO } from '../ia/ia.service';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { PLANTILLAS_DE_TIPO } from '../plantillas/tipos';
+import { Barra } from '../shared/barra';
 import { PlantillaCopia } from '../shared/modelo';
 import { seudonimosDe } from '../shared/seudonimos';
 import { CerrarConsulta } from './cerrar-consulta';
@@ -188,5 +189,27 @@ describe('CerrarConsulta', () => {
     const { elemento } = await abrir('1');
     expect(elemento.textContent).toContain('Esta consulta ya está cerrada.');
     expect(ia.extraer).not.toHaveBeenCalled();
+  });
+});
+
+describe('CerrarConsulta, navegación', () => {
+  it('oculta la barra de navegación mientras se muestra y deja "Volver a la consulta"', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ConsultasService, useValue: { consulta: () => of({ estado: 'cerrada' }) } },
+        { provide: IaService, useValue: {} },
+        { provide: PacientesService, useValue: { seudonimos: () => of(undefined) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(CerrarConsulta);
+    fixture.componentRef.setInput('pacienteId', 'pa');
+    fixture.componentRef.setInput('consultaId', 'co');
+    await fixture.whenStable();
+    const barra = TestBed.inject(Barra);
+    expect(barra.oculta()).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-volver a')?.getAttribute('href')).toBe('/pacientes/pa/consultas/co');
+    fixture.destroy();
+    expect(barra.oculta()).toBe(false);
   });
 });

@@ -1,10 +1,5 @@
-@if (sesion.usuario()) {
-  <header>
-    <a routerLink="/">Glosar</a>
-    @if (sesion.habilitado()) {
-      <app-indicador-uso />
-    }
-    <button class="boton-secundario" type="button" (click)="sesion.cerrarSesion()">Cerrar sesión</button>
-  </header>
+@if (sesion.habilitado()) {
+  <app-indicador-uso role="status" soloAviso />
 }
+<app-navegacion />
 <router-outlet />

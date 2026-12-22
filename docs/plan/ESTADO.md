@@ -37,6 +37,7 @@ Plan de las dos primeras: docs/plan/cerrados/PLAN_MVP_Y_FASE2.md.
 | Frase secreta de 12 caracteres o más y bloqueo a los 30 minutos sin uso | usuario | 2 |
 | Frase provisoria (pedido del 22/12/2026): antes de pacientes reales, crear la frase y decidir si se vuelve a exigir al entrar (DEUDA_TECNICA.md) | usuario | 4 |
 | Tramos de 60 segundos en el modo en vivo | usuario | 2 |
+| Navegación (parte 1 de la fase 3): Menú como panel desde la derecha; la barra se esconde en el celular mientras se escribe; Volver solo en pantallas internas; "Cerrar sesión" también en Sin acceso y Desbloquear, que ya no tienen encabezado | usuario | 3 |
 | Plantillas de Medicina interna, Emergencia y Seguimiento geriátrico (provisorias) | médica | 2 |
 | Guías a cargar; secciones desde los títulos de markdown (sin títulos: "Introducción" partida por párrafos); "según las guías" responde solo con fragmentos, sin la historia; sugerencias con un botón, sin guardarse ni pasar al informe | médica | 2 |
 | Pfeiffer a Yesavage: si el umbral son errores o aciertos. Hoy la app muestra las dos escalas y decide la médica | médica | 2 |

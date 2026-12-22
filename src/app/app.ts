@@ -1,12 +1,12 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { IndicadorUso } from './ia/indicador-uso';
 import { SesionService } from './auth/sesion.service';
+import { Navegacion } from './shared/navegacion';
 
 @Component({
-  imports: [IndicadorUso, RouterLink, RouterOutlet],
+  imports: [IndicadorUso, Navegacion, RouterOutlet],
   selector: 'app-root',
-  styleUrl: './app.scss',
   templateUrl: './app.html',
 })
 export class App {

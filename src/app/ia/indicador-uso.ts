@@ -1,14 +1,14 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, booleanAttribute, computed, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { LIMITE_DIARIO, UMBRAL_AVISO } from './uso-ia';
 import { UsoIaService } from './uso-ia.service';
 
-// "IA hoy: N de M", con aviso al acercarse al límite
+// "IA hoy: N de M", con aviso al acercarse al límite (R13). Con soloAviso, aparece recién desde el 80 %
 @Component({
   selector: 'app-indicador-uso',
   template: `
-    @if (llamadas() !== undefined) {
-      <span [class.aviso]="estado()">IA hoy: {{ llamadas() }} de {{ limite }}{{ estado() }}</span>
+    @if (llamadas() !== undefined && (!soloAviso() || estado())) {
+      <span [class.aviso]="estado()" [class.banda]="soloAviso()">IA hoy: {{ llamadas() }} de {{ limite }}{{ estado() }}</span>
     }
   `,
   styles: `
@@ -20,9 +20,17 @@ import { UsoIaService } from './uso-ia.service';
       color: var(--color-aviso);
       font-weight: 700;
     }
+    .banda {
+      display: block;
+      padding: 0.5rem 1rem;
+      text-align: center;
+      background: var(--color-surface);
+      border-bottom: 1px solid var(--color-border);
+    }
   `,
 })
 export class IndicadorUso {
+  readonly soloAviso = input(false, { transform: booleanAttribute });
   protected readonly limite = LIMITE_DIARIO;
   protected readonly llamadas = toSignal(inject(UsoIaService).llamadasHoy());
   protected readonly estado = computed(() => {

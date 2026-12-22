@@ -1,7 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { conOcupado } from '../shared/accion';
 import { MENSAJE_GUIA_LARGA } from './guias';
 import { GuiasService } from './guias.service';
@@ -10,10 +9,9 @@ import { GuiasService } from './guias.service';
 // Los títulos de markdown (# ...) marcan las secciones que se citan en las respuestas
 @Component({
   selector: 'app-biblioteca',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule],
   template: `
     <main class="pagina">
-      <a routerLink="/">Volver a pacientes</a>
       <h1>Guías clínicas</h1>
       <p class="secundario">
         La IA responde las preguntas "según las guías" y sugiere en las consultas solo con estas guías, primero las más recientes.

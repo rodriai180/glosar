@@ -9,7 +9,6 @@ import { PlantillasService } from './plantillas.service';
   imports: [RouterLink],
   template: `
     <main class="pagina">
-      <a routerLink="/">Volver a pacientes</a>
       <div class="encabezado">
         <h1>Plantillas</h1>
         <a class="boton" routerLink="/plantillas/nueva">Nueva plantilla</a>

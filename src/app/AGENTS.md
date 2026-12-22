@@ -20,7 +20,7 @@ Una carpeta por funcionalidad, cada una con sus componentes, servicios y tests:
 - evolucion/: medicación y paraclínica en el tiempo (pestaña Evolución, gráficos, anulaciones)
 - adjuntos/: fotos y PDF de estudios (tapar, reducir, guardar cifrado en trozos, leer con la IA)
 - guias/: guías clínicas (biblioteca, fragmentos, selección por año y palabras clave, respuestas y sugerencias con cita)
-- shared/: modelo de datos (tipos) y piezas reutilizadas por dos o más funcionalidades
+- shared/: modelo de datos (tipos), navegación (barra, Menú y Volver) y piezas reutilizadas por dos o más funcionalidades
 - testing/: preparación compartida de los tests contra los emuladores
 
 Crear cada carpeta recién cuando se trabaje en su parte del plan.

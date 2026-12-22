@@ -12,6 +12,7 @@ import { Chat } from '../shared/chat';
 import { fechaNacimientoLegible } from '../shared/fechas';
 import { Ficha } from './ficha';
 import { Seudonimos, seudonimosDe } from '../shared/seudonimos';
+import { Volver } from '../shared/volver';
 import { normalizar, sinMarkdown } from '../shared/texto';
 import { esPregunta, pedidoDePregunta, pedidoDeResumen, pideResumen } from './historia';
 import { HistoriaService } from './historia.service';
@@ -20,7 +21,7 @@ import { PacientesService } from './pacientes.service';
 // El paciente como proyecto: sus consultas, su chat general, su ficha y su evolución (medicación y paraclínica)
 @Component({
   selector: 'app-paciente',
-  imports: [Chat, DatePipe, EvolucionPaciente, Ficha, RouterLink],
+  imports: [Chat, DatePipe, EvolucionPaciente, Ficha, RouterLink, Volver],
   templateUrl: './paciente.html',
   styleUrl: './paciente.scss',
 })

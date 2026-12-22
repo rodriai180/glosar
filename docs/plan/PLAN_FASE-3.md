@@ -30,16 +30,16 @@ Celular (menos de 768 px):
 └──────────────────────────────┘
 ```
 
-- [ ] Componente de navegación propio en src/app/shared/, visible solo con sesión, acceso y clave abierta
-- [ ] Celular: barra inferior fija con Pacientes, Agenda, Asistente y Menú (tres rayitas). Ícono con su texto siempre visible, y el destino actual marcado
-- [ ] Menú: panel con filas grandes en este orden: Importar paciente, Plantillas de informe, Guías clínicas, Configuración, Registro de accesos, uso de IA de hoy y Cerrar sesión. Cierra tocando afuera, con Escape y con el botón atrás; al abrirse recibe el foco
-- [ ] Escritorio (768 px o más): los mismos destinos en una barra superior, y Menú con el resto. El contenido no cambia de lugar al navegar
-- [ ] Se quita la fila de links del inicio y "Cerrar sesión" del encabezado. El uso de IA pasa al Menú y solo aparece como aviso en pantalla desde el 80 % (R13)
-- [ ] La barra se oculta en la consulta abierta y al cerrarla: ahí manda la grabación. Queda "Volver" arriba
-- [ ] Volver: un solo componente con flecha y texto, de 44 px, igual en todas las pantallas internas
-- [ ] Respeta el área segura del iPhone (`viewport-fit=cover` y `env(safe-area-inset-bottom)`), y la barra no tapa contenido ni el campo activo con el teclado abierto
-- [ ] e2e/ux.spec.ts: la excepción de links dentro de párrafos vale solo si el párrafo tiene texto propio, no si es una fila de links. Se agregan las pantallas "menu" y la lista `PENDIENTES`
-- [ ] Tests: la barra marca el destino, el menú abre y cierra, no aparece sin sesión ni sin clave
+- [x] Componente de navegación propio en src/app/shared/, visible solo con sesión, acceso y clave abierta
+- [x] Celular: barra inferior fija con Pacientes, Agenda, Asistente y Menú (tres rayitas). Ícono con su texto siempre visible, y el destino actual marcado
+- [x] Menú: panel con filas grandes en este orden: Importar paciente, Plantillas de informe, Guías clínicas, Configuración, Registro de accesos, uso de IA de hoy y Cerrar sesión. Cierra tocando afuera, con Escape y con el botón atrás; al abrirse recibe el foco
+- [x] Escritorio (768 px o más): los mismos destinos en una barra superior, y Menú con el resto. El contenido no cambia de lugar al navegar
+- [x] Se quita la fila de links del inicio y "Cerrar sesión" del encabezado. El uso de IA pasa al Menú y solo aparece como aviso en pantalla desde el 80 % (R13)
+- [x] La barra se oculta en la consulta abierta y al cerrarla: ahí manda la grabación. Queda "Volver" arriba
+- [x] Volver: un solo componente con flecha y texto, de 44 px, igual en todas las pantallas internas
+- [x] Respeta el área segura del iPhone (`viewport-fit=cover` y `env(safe-area-inset-bottom)`), y la barra no tapa contenido ni el campo activo con el teclado abierto
+- [x] e2e/ux.spec.ts: la excepción de links dentro de párrafos vale solo si el párrafo tiene texto propio, no si es una fila de links. Se agregan las pantallas "menu" y la lista `PENDIENTES`
+- [x] Tests: la barra marca el destino, el menú abre y cierra, no aparece sin sesión ni sin clave
 
 Criterio de éxito: desde cualquier pantalla con barra, Pacientes, Agenda y Asistente a 1 toque y todo lo demás a 2. `npm run verificar` pasa.
 

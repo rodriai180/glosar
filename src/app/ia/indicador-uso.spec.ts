@@ -26,3 +26,21 @@ describe('IndicadorUso', () => {
     expect(mostrar(500)).toEqual({ texto: 'IA hoy: 500 de 500 (agotada)', aviso: true });
   });
 });
+
+describe('IndicadorUso como aviso', () => {
+  function aviso(llamadas: number) {
+    TestBed.configureTestingModule({ providers: [{ provide: UsoIaService, useValue: { llamadasHoy: () => of(llamadas) } }] });
+    const fixture = TestBed.createComponent(IndicadorUso);
+    fixture.componentRef.setInput('soloAviso', true);
+    fixture.detectChanges();
+    return (fixture.nativeElement as HTMLElement).textContent!.trim();
+  }
+
+  it('R13: no se ve por debajo del 80 % y avisa desde ahí', () => {
+    expect(aviso(399)).toBe('');
+    TestBed.resetTestingModule();
+    expect(aviso(400)).toBe('IA hoy: 400 de 500 (queda poco)');
+    TestBed.resetTestingModule();
+    expect(aviso(500)).toBe('IA hoy: 500 de 500 (agotada)');
+  });
+});

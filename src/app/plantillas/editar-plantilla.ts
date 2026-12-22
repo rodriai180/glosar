@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { conOcupado } from '../shared/accion';
 import { Campo, Escala, Seccion, TIPOS_HISTORIA } from '../shared/modelo';
+import { Volver } from '../shared/volver';
 import { ESCALAS } from './escalas';
 import { DatosPlantilla, esDeTipo, PlantillasService } from './plantillas.service';
 import { PLANTILLA_SIN_TIPO, PLANTILLAS_DE_TIPO, PlantillaInforme } from './tipos';
@@ -21,10 +22,10 @@ function limpia({ nombre, tipoHistoria, secciones }: DatosPlantilla): DatosPlant
 // Sin id es una plantilla nueva (/plantillas/nueva), que empieza como copia de ?desde= o de la de Medicina interna
 @Component({
   selector: 'app-editar-plantilla',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, Volver],
   template: `
     <main class="pagina">
-      <a routerLink="/plantillas">Volver a plantillas</a>
+      <app-volver a="/plantillas" texto="Volver a plantillas" />
       <h1>{{ nueva() ? 'Nueva plantilla' : (plantilla.value()?.nombre ?? 'Plantilla') }}</h1>
       @if (deTipo()) {
         <p class="secundario">Las plantillas de los tipos de historia no se editan. Para cambiar una, hacé una copia y editala.</p>

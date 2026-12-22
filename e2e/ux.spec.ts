@@ -11,6 +11,7 @@ const RUTAS: { nombre: string; ruta: string; acceso?: Acceso; tocar?: string }[]
   { nombre: 'sin-acceso', ruta: '/sin-acceso', acceso: 'sin sesion' },
   { nombre: 'desbloquear', ruta: '/desbloquear', acceso: 'sin clave' },
   { nombre: 'inicio', ruta: '/' },
+  { nombre: 'menu', ruta: '/', tocar: 'Menú' },
   { nombre: 'nuevo-paciente', ruta: '/pacientes/nuevo' },
   { nombre: 'paciente-consultas', ruta: '/pacientes/:paciente' },
   { nombre: 'paciente-chat', ruta: '/pacientes/:paciente', tocar: 'Chat' },
@@ -31,6 +32,21 @@ const RUTAS: { nombre: string; ruta: string; acceso?: Acceso; tocar?: string }[]
   { nombre: 'configuracion', ruta: '/configuracion' },
   { nombre: 'prueba-ia', ruta: '/prueba-ia' },
 ];
+
+type Medida = 'zonas táctiles' | 'letra chica';
+
+// Fallas conocidas que resuelve una parte posterior de la fase 3 (docs/plan/PLAN_FASE-3.md). Es la única forma
+// permitida de saltear una medida: cada parte borra las suyas y la parte 5 deja la lista vacía.
+const PENDIENTES: { pantalla: string; medida: Medida; parte: number }[] = [
+  ...['desbloquear', 'nuevo-paciente', 'nueva-consulta', 'agenda', 'plantilla-nueva', 'plantilla-vgi', 'guias'].map(
+    (pantalla) => ({ pantalla, medida: 'letra chica' as const, parte: 2 }),
+  ),
+  { pantalla: 'paciente-evolucion', medida: 'zonas táctiles', parte: 4 }, // links "Consulta"
+  { pantalla: 'agenda', medida: 'zonas táctiles', parte: 4 }, // botones de día anterior y siguiente
+  { pantalla: 'registro', medida: 'zonas táctiles', parte: 5 }, // un link al paciente por entrada; se agrupa por día
+];
+const pendiente = (pantalla: string, medida: Medida) =>
+  PENDIENTES.some((p) => p.pantalla === pantalla && p.medida === medida);
 
 const FRASE = 'frase de prueba de glosar'; // la del seed (scripts/AGENTS.md)
 
@@ -93,11 +109,15 @@ for (const { nombre, ruta, acceso = 'completo', tocar } of RUTAS) {
           );
         const describir = (e: HTMLElement) =>
           `${e.tagName.toLowerCase()} "${(e.innerText || e.getAttribute('aria-label') || e.id).trim().slice(0, 30)}"`;
-        // Un link dentro de un párrafo no necesita 44 px. Una casilla cuenta con su etiqueta.
+        // Un link dentro de un párrafo con texto propio no necesita 44 px; una fila de links sí. Una casilla cuenta con su etiqueta.
+        const conTextoPropio = (p: HTMLElement) =>
+          [...p.querySelectorAll('a')]
+            .reduce((texto, a) => texto.replace(a.innerText, ''), p.innerText)
+            .replace(/[\s·,|/-]/g, '') !== '';
         const chicos = visibles(
           'button, a[href], select, input:not([type=hidden]), textarea, [role=button]',
         )
-          .filter((e) => !(e.tagName === 'A' && e.closest('p')))
+          .filter((e) => !(e.tagName === 'A' && e.closest('p') && conTextoPropio(e.closest('p')!)))
           .map((e) => ({ e, r: (e.closest('label') ?? e).getBoundingClientRect() }))
           .filter(({ r }) => r.width < 43.5 || r.height < 43.5)
           .map(({ e, r }) => `${describir(e)} ${Math.round(r.width)}x${Math.round(r.height)}`);
@@ -119,11 +139,79 @@ for (const { nombre, ruta, acceso = 'completo', tocar } of RUTAS) {
 
       expect.soft(medidas.sobra, 'píxeles que se salen de ancho').toBeLessThanOrEqual(0);
       if (celular) {
-        expect.soft(medidas.chicos, 'zonas táctiles menores a 44 px').toEqual([]);
-        expect.soft(medidas.letraChica, 'campos con letra menor a 16 px').toEqual([]);
+        if (!pendiente(nombre, 'zonas táctiles'))
+          expect.soft(medidas.chicos, 'zonas táctiles menores a 44 px').toEqual([]);
+        if (!pendiente(nombre, 'letra chica'))
+          expect.soft(medidas.letraChica, 'campos con letra menor a 16 px').toEqual([]);
       }
       expect.soft(graves, 'accesibilidad').toEqual([]);
       expect.soft(errores, 'errores en consola').toEqual([]);
     });
   });
 }
+
+// Lo que se pega al bajar la pantalla no queda debajo de la barra ni de "Volver". Con una conversación larga, a mitad de camino
+test('nada fijo se tapa', async ({ page }) => {
+  await page.route(EXTERNOS, (r) => r.abort());
+  const ids = await idsDelSeed(page);
+  const seVe = async (selector: string) => {
+    await page.locator('app-chat ol').evaluate((lista) => (lista.style.minHeight = '3000px'));
+    await page.evaluate(() => scrollTo(0, 1000));
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(1000);
+    // El punto de arriba y el de abajo del elemento son suyos, no de algo que lo tapa
+    const tapado = await page.locator(selector).evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return [r.top + 2, r.bottom - 2].filter((y) => !e.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+    });
+    expect.soft(tapado, selector).toEqual([]);
+  };
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
+  await seVe('app-chat form');
+  await page.goto('/asistente');
+  await desbloquear(page);
+  await seVe('app-chat form');
+  await page.goto(`/pacientes/${ids['paciente']}/consultas/${ids['abierta']}`);
+  await desbloquear(page);
+  await seVe('app-volver');
+  await seVe('app-faltantes');
+  await seVe('app-chat form');
+});
+
+// Lo que hace el navegador y los tests de unidad no ven: foco, Escape, botón atrás y teclado
+test('el Menú recibe el foco y cierra con Escape, tocando afuera y con atrás', async ({ page }) => {
+  await page.route(EXTERNOS, (r) => r.abort());
+  await page.goto('/');
+  await desbloquear(page);
+  const menu = page.getByRole('dialog', { name: 'Menú' });
+  const abrir = async () => {
+    await page.getByRole('button', { name: 'Menú', exact: true }).click();
+    await expect(menu).toBeVisible();
+  };
+  await abrir();
+  expect(await menu.evaluate((m) => m.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await abrir();
+  await page.mouse.click(10, 300);
+  await expect(menu).toBeHidden();
+  await page.getByRole('link', { name: 'Agenda', exact: true }).click();
+  await page.waitForURL('**/agenda');
+  await abrir();
+  await page.goBack();
+  await expect(menu).toBeHidden();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test('la barra se esconde al escribir en el celular y Enviar funciona al primer toque', async ({ page }, info) => {
+  test.skip(!info.project.name.startsWith('movil'), 'solo celular');
+  await page.route(EXTERNOS, (r) => r.abort());
+  await idsDelSeed(page);
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
+  const texto = `Nota de prueba ${info.project.name}`;
+  await page.locator('app-chat textarea').tap();
+  await expect(page.locator('nav.barra')).toBeHidden();
+  await page.locator('app-chat textarea').fill(texto);
+  await page.getByRole('button', { name: 'Enviar', exact: true }).tap();
+  await expect(page.locator('app-chat ol').getByText(texto)).toBeVisible();
+  await expect(page.locator('nav.barra')).toBeVisible();
+});

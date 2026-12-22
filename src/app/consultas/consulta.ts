@@ -7,8 +7,10 @@ import { Sugerencias } from '../guias/sugerencias';
 import { Faltantes as FaltantesDictados, NotaTranscripta } from '../ia/ia.service';
 import { PLANTILLA_SIN_TIPO } from '../plantillas/tipos';
 import { RegistroService } from '../registro/registro.service';
+import { Barra } from '../shared/barra';
 import { Chat } from '../shared/chat';
 import { MensajeConsulta } from '../shared/modelo';
+import { Volver } from '../shared/volver';
 import { EnVivo } from '../voz/en-vivo';
 import { NotaDeVoz } from '../voz/nota-de-voz';
 import { ConsultasService } from './consultas.service';
@@ -20,11 +22,11 @@ import { VistaInforme } from './vista-informe';
 // Chat de una consulta. Abierta: mensajes, secciones que faltan, pendientes y cierre. Cerrada: el informe y solo notas posteriores.
 @Component({
   selector: 'app-consulta',
-  imports: [Adjuntar, Chat, DatePipe, EnVivo, Faltantes, NotaDeVoz, Pendientes, RouterLink, Sugerencias, VistaInforme],
+  imports: [Adjuntar, Chat, DatePipe, EnVivo, Faltantes, NotaDeVoz, Pendientes, RouterLink, Sugerencias, VistaInforme, Volver],
   template: `
     <main class="pagina">
       @if (!enVivo()) {
-        <a [routerLink]="['/pacientes', pacienteId()]">Volver al paciente</a>
+        <app-volver [a]="['/pacientes', pacienteId()]" texto="Volver al paciente" />
       }
       @if (consulta.value(); as c) {
         <div class="encabezado">
@@ -113,6 +115,8 @@ export class PaginaConsulta {
   protected readonly enVivo = signal(false);
 
   constructor() {
+    // En la consulta abierta manda la grabación: sin barra de navegación (también mientras carga, para que no salte)
+    inject(Barra).ocultarMientras(() => !this.cerrada());
     const registro = inject(RegistroService);
     effect(() => void registro.registrar('ver', 'consulta', this.ids().consultaId, this.ids().pacienteId));
   }

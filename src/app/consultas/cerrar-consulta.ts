@@ -1,13 +1,15 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { Eventos, eventosDesdeRespuesta, SIN_EVENTOS } from '../evolucion/eventos';
 import { eventosCompletos, limpiarEventos, RevisarEventos } from '../evolucion/revisar-eventos';
 import { ErrorIa, IaService } from '../ia/ia.service';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { PLANTILLA_SIN_TIPO } from '../plantillas/tipos';
+import { Barra } from '../shared/barra';
 import { diaIso } from '../shared/fechas';
 import { InformeSeccion } from '../shared/modelo';
+import { Volver } from '../shared/volver';
 import { ConsultasService } from './consultas.service';
 import { pedidoDeInforme } from './informe';
 import { limpiar, RevisarInforme } from './revisar-informe';
@@ -17,10 +19,10 @@ import { conDatos, esquemaDeInforme, informeDesdeRespuesta, informeVacio } from 
 // la médica revisa sección por sección, corrige o descarta cada evento y confirma. Nada se guarda hasta que confirma.
 @Component({
   selector: 'app-cerrar-consulta',
-  imports: [RevisarEventos, RevisarInforme, RouterLink],
+  imports: [RevisarEventos, RevisarInforme, Volver],
   template: `
     <main class="pagina">
-      <a [routerLink]="volver()">Volver a la consulta</a>
+      <app-volver [a]="volver()" texto="Volver a la consulta" />
       <h1>Cerrar consulta</h1>
       @if (consulta.value()?.estado === 'cerrada') {
         <p class="secundario" role="status">Esta consulta ya está cerrada.</p>
@@ -91,6 +93,8 @@ export class CerrarConsulta {
   private generadoAlEntrar = false;
 
   constructor() {
+    // Al cerrar manda la revisión del informe: sin barra de navegación
+    inject(Barra).ocultarMientras(() => true);
     effect(() => {
       if (this.generarAlEntrar() && this.listo() && !this.generadoAlEntrar && this.consulta.value()?.estado === 'abierta') {
         this.generadoAlEntrar = true;
