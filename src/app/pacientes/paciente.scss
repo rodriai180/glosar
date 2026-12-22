@@ -2,18 +2,44 @@ h1 {
   margin-bottom: 0.25rem;
 }
 
-.estado {
-  align-self: flex-start;
-  margin-top: 0.25rem;
-  padding: 0 0.5rem;
-  font-size: 0.75rem;
-  text-transform: capitalize;
-  color: var(--color-primary);
-  border: 1px solid var(--color-accent);
-  border-radius: 1rem;
+// Cuatro pestañas en 360 px sin cortarse
+.pestanas button {
+  padding-inline: 0.25rem;
+}
 
-  &.cerrada {
-    color: var(--color-gray-text);
-    border-color: var(--color-border);
+// Una consulta abierta se destaca: es la que la médica viene a continuar
+.consultas .abierta {
+  border: 2px solid var(--color-accent);
+}
+
+.continuar {
+  align-self: flex-start;
+  margin-top: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  font-weight: 600;
+  color: var(--color-surface);
+  background: var(--color-primary);
+  border-radius: 1rem;
+}
+
+// La acción principal, a lo ancho y antes de la lista. En el celular queda abajo, sobre la barra, al alcance del pulgar
+.nueva-consulta {
+  display: block;
+  width: 100%;
+}
+
+@media (max-width: 767.98px) {
+  .consultas {
+    margin-bottom: 5rem;
+  }
+
+  .nueva-consulta {
+    position: fixed;
+    right: 1rem;
+    bottom: calc(var(--fijo-abajo) + 0.75rem);
+    left: 1rem;
+    z-index: 5;
+    width: auto;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
   }
 }

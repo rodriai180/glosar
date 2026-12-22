@@ -26,6 +26,7 @@ Plan de las dos primeras: docs/plan/cerrados/PLAN_MVP_Y_FASE2.md.
 - firebase.json todavía configura Storage (reglas y emulador) aunque la app no lo usa: adopción del método
 - Revisión de la parte 1, no bloqueante. Consulta abierta: el título queda medio tapado por el Volver fijo y Nueva consulta no tiene Volver arriba: parte 3
 - Revisión de la parte 1, no bloqueante. Menú: "IA hoy" en 16 px con el color de las filas y "Cerrar sesión" como fila propia; Volver con el mismo margen arriba, fijo o no; test de "Entrar con otra cuenta" en Sin acceso; la barra vuelve a mostrarse al navegar con un campo enfocado (navegacion.ts); restaurar `showModal` y `close` en navegacion.spec.ts: parte 5
+- Revisión de la parte 2, no bloqueante. Paciente con consulta abierta: "Abierta · Continuar" compite con "Nueva consulta" (dos botones rellenos): parte 3. Evolución: "Enalapril 10 mg al díaDesde 24/11/2026" sin espacio: parte 4. Inicio sin resultados: ocultar "Nuevo paciente" de arriba y decir "con esa búsqueda" si se buscó un documento; Nuevo paciente: Guardar apagado no dice qué falta: parte 5
 
 ## Decisiones a confirmar
 
@@ -40,6 +41,7 @@ Plan de las dos primeras: docs/plan/cerrados/PLAN_MVP_Y_FASE2.md.
 | Frase provisoria (pedido del 22/12/2026): antes de pacientes reales, crear la frase y decidir si se vuelve a exigir al entrar (DEUDA_TECNICA.md) | usuario | 4 |
 | Tramos de 60 segundos en el modo en vivo | usuario | 2 |
 | Navegación (parte 1 de la fase 3): Menú como panel desde la derecha; la barra se esconde en el celular mientras se escribe; Volver solo en pantallas internas; "Cerrar sesión" también en Sin acceso y Desbloquear, que ya no tienen encabezado | usuario | 3 |
+| Pacientes (parte 2 de la fase 3): sin pacientes no se muestra el buscador; "Crear «lo escrito»" lo pasa como documento si son solo números (en el estado de la navegación, nunca en la URL); el documento abre el teclado numérico, que en iOS no tiene punto, guion ni letras (un pasaporte extranjero no se puede escribir); en el celular "Nueva consulta" queda fija abajo, sobre la barra; las consultas muestran la fecha sin la hora; al guardar un paciente nuevo, Volver no regresa al formulario | usuario | 3 |
 | Plantillas de Medicina interna, Emergencia y Seguimiento geriátrico (provisorias) | médica | 2 |
 | Guías a cargar; secciones desde los títulos de markdown (sin títulos: "Introducción" partida por párrafos); "según las guías" responde solo con fragmentos, sin la historia; sugerencias con un botón, sin guardarse ni pasar al informe | médica | 2 |
 | Pfeiffer a Yesavage: si el umbral son errores o aciertos. Hoy la app muestra las dos escalas y decide la médica | médica | 2 |

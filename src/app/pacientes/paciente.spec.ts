@@ -110,3 +110,39 @@ describe('PaginaPaciente: chat general', () => {
     expect(pacientes.enviarMensaje).toHaveBeenCalledOnce();
   });
 });
+
+describe('PaginaPaciente: consultas', () => {
+  it('muestra fecha, tipo y motivo; una abierta se destaca con "Continuar"; Nueva consulta es la acción principal', async () => {
+    const consulta = (id: string, estado: string, dia: number, motivo: string) => ({
+      id,
+      estado,
+      motivo,
+      tipo: 'Control',
+      fecha: Timestamp.fromDate(new Date(2026, 11, dia, 9)),
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: PacientesService, useValue: { paciente: () => of({ nombre: 'Ana Pérez', documento: '1' }), mensajes: () => of([]) } },
+        { provide: ConsultasService, useValue: { consultas: () => of([consulta('c2', 'abierta', 22, 'Dolor lumbar'), consulta('c1', 'cerrada', 1, 'Presión')]) } },
+        { provide: HistoriaService, useValue: {} },
+        { provide: IaService, useValue: {} },
+        { provide: RegistroService, useValue: { registrar: vi.fn() } },
+        { provide: GuiasService, useValue: {} },
+      ],
+    });
+    const fixture = TestBed.createComponent(PaginaPaciente);
+    fixture.componentRef.setInput('pacienteId', 'pa');
+    await fixture.whenStable();
+    const elemento = fixture.nativeElement as HTMLElement;
+    const tarjetas = [...elemento.querySelectorAll<HTMLAnchorElement>('.consultas a')];
+    expect(tarjetas.map((a) => [...a.children].map((e) => e.textContent!.trim()).join(' '))).toEqual([
+      '22/12/2026 · Control Dolor lumbar Abierta · Continuar',
+      '01/12/2026 · Control Presión',
+    ]);
+    expect(tarjetas.map((a) => a.classList.contains('abierta'))).toEqual([true, false]);
+    const nueva = elemento.querySelector<HTMLAnchorElement>('a.boton.nueva-consulta')!;
+    expect(nueva.textContent!.trim()).toBe('Nueva consulta');
+    expect(nueva.getAttribute('href')).toBe('/pacientes/pa/consultas/nueva');
+  });
+});

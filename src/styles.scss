@@ -49,6 +49,13 @@ body {
   }
 }
 
+// En escritorio la barra va arriba y queda fija al bajar (src/app/shared/navegacion.ts)
+@media (min-width: 768px) {
+  body:has(.barra) {
+    --fijo-arriba: calc(3.5rem + 1px);
+  }
+}
+
 // "Volver" fijo arriba, donde no hay barra (src/app/shared/volver.ts)
 body:has(app-volver.fijo) {
   --fijo-arriba: calc(44px + env(safe-area-inset-top, 0px));
@@ -129,16 +136,22 @@ a {
   }
 }
 
+// 16 px aunque la etiqueta sea más chica: con menos, Safari en iOS agranda la pantalla al tocar el campo
 input,
 select,
 textarea {
   width: 100%;
   padding: 0.75rem;
   font: inherit;
+  font-size: 1rem;
   color: var(--color-headings);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 0.5rem;
+
+  &:not([type='checkbox'], [type='radio']) {
+    min-height: 44px;
+  }
 }
 
 // Título de la pantalla con su acción principal al lado

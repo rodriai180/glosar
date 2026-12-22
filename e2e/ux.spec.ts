@@ -38,9 +38,6 @@ type Medida = 'zonas táctiles' | 'letra chica';
 // Fallas conocidas que resuelve una parte posterior de la fase 3 (docs/plan/PLAN_FASE-3.md). Es la única forma
 // permitida de saltear una medida: cada parte borra las suyas y la parte 5 deja la lista vacía.
 const PENDIENTES: { pantalla: string; medida: Medida; parte: number }[] = [
-  ...['desbloquear', 'nuevo-paciente', 'nueva-consulta', 'agenda', 'plantilla-nueva', 'plantilla-vgi', 'guias'].map(
-    (pantalla) => ({ pantalla, medida: 'letra chica' as const, parte: 2 }),
-  ),
   { pantalla: 'paciente-evolucion', medida: 'zonas táctiles', parte: 4 }, // links "Consulta"
   { pantalla: 'agenda', medida: 'zonas táctiles', parte: 4 }, // botones de día anterior y siguiente
   { pantalla: 'registro', medida: 'zonas táctiles', parte: 5 }, // un link al paciente por entrada; se agrupa por día
@@ -151,11 +148,12 @@ for (const { nombre, ruta, acceso = 'completo', tocar } of RUTAS) {
 }
 
 // Lo que se pega al bajar la pantalla no queda debajo de la barra ni de "Volver". Con una conversación larga, a mitad de camino
-test('nada fijo se tapa', async ({ page }) => {
+test('nada fijo se tapa', async ({ page }, info) => {
   await page.route(EXTERNOS, (r) => r.abort());
   const ids = await idsDelSeed(page);
-  const seVe = async (selector: string) => {
-    await page.locator('app-chat ol').evaluate((lista) => (lista.style.minHeight = '3000px'));
+  // alargar: lo que se estira para que haya por dónde bajar
+  const seVe = async (selector: string, alargar = 'app-chat ol') => {
+    await page.locator(alargar).evaluate((lista) => (lista.style.minHeight = '3000px'));
     await page.evaluate(() => scrollTo(0, 1000));
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(1000);
     // El punto de arriba y el de abajo del elemento son suyos, no de algo que lo tapa
@@ -165,8 +163,13 @@ test('nada fijo se tapa', async ({ page }) => {
     });
     expect.soft(tapado, selector).toEqual([]);
   };
+  // En el celular "Nueva consulta" queda abajo, sobre la barra; en escritorio, en su lugar
+  if (info.project.name.startsWith('movil')) await seVe('a.nueva-consulta', '.consultas');
   await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await seVe('app-chat form');
+  await page.goto('/');
+  await desbloquear(page);
+  await seVe('[role=search]', 'app-lista-pacientes .lista');
   await page.goto('/asistente');
   await desbloquear(page);
   await seVe('app-chat form');
@@ -212,6 +215,17 @@ test('la barra se esconde al escribir en el celular y Enviar funciona al primer 
   await expect(page.locator('nav.barra')).toBeHidden();
   await page.locator('app-chat textarea').fill(texto);
   await page.getByRole('button', { name: 'Enviar', exact: true }).tap();
-  await expect(page.locator('app-chat ol').getByText(texto)).toBeVisible();
+  await expect(page.locator('app-chat ol').getByText(texto, { exact: true })).toBeVisible();
   await expect(page.locator('nav.barra')).toBeVisible();
+});
+
+test('las cuatro pestañas del paciente entran sin cortarse', async ({ page }) => {
+  await page.route(EXTERNOS, (r) => r.abort());
+  await idsDelSeed(page);
+  const cortadas = await page.locator('.pestanas button').evaluateAll((botones) =>
+    botones
+      .filter((b) => b.scrollWidth > b.clientWidth || b.getBoundingClientRect().right > innerWidth)
+      .map((b) => b.textContent!.trim()),
+  );
+  expect(cortadas).toEqual([]);
 });

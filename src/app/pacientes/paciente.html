@@ -20,14 +20,16 @@
     </nav>
 
     @if (pestana() === 'consultas') {
-      <a class="boton" [routerLink]="['/pacientes', pacienteId(), 'consultas', 'nueva']">Nueva consulta</a>
-      <ul class="lista">
+      <a class="boton nueva-consulta" [routerLink]="['/pacientes', pacienteId(), 'consultas', 'nueva']">Nueva consulta</a>
+      <ul class="lista consultas">
         @for (consulta of consultas.value(); track consulta.id) {
           <li>
-            <a [routerLink]="['/pacientes', pacienteId(), 'consultas', consulta.id]">
-              <strong>{{ consulta.fecha.toDate() | date: 'dd/MM/yyyy HH:mm' }} · {{ consulta.tipo }}</strong>
+            <a [routerLink]="['/pacientes', pacienteId(), 'consultas', consulta.id]" [class.abierta]="consulta.estado === 'abierta'">
+              <strong>{{ consulta.fecha.toDate() | date: 'dd/MM/yyyy' }} · {{ consulta.tipo }}</strong>
               <span class="secundario">{{ consulta.motivo }}</span>
-              <span class="estado" [class.cerrada]="consulta.estado === 'cerrada'">{{ consulta.estado }}</span>
+              @if (consulta.estado === 'abierta') {
+                <span class="continuar">Abierta · Continuar</span>
+              }
             </a>
           </li>
         } @empty {

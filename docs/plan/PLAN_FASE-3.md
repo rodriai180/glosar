@@ -47,15 +47,15 @@ Criterio de éxito: desde cualquier pantalla con barra, Pacientes, Agenda y Asis
 
 Objetivo: abrir la app, ver a los pacientes y entrar a uno con un toque.
 
-- [ ] styles.scss: todos los campos a 16 px y altura mínima de 44 px, con la etiqueta encima. Se resuelve una vez para las 7 pantallas que fallan
-- [ ] El buscador queda visible al desplazar la lista, tiene botón para borrar y filtra mientras se escribe. No abre el teclado solo
-- [ ] Tarjeta de paciente: nombre grande y documento abajo; toda la tarjeta se toca
-- [ ] Sin pacientes: un mensaje corto con dos acciones, Nuevo paciente e Importar paciente
-- [ ] Sin resultados: "No hay pacientes con ese nombre" y la acción de crearlo con lo que se escribió
-- [ ] Cargando, error con "Reintentar" y sin conexión, cada uno con su mensaje
-- [ ] Nuevo paciente: a la vista solo lo obligatorio; el resto detrás de "Agregar más datos". Teclado numérico para documento y teléfono. Al guardar, entra directo al paciente
-- [ ] Paciente: "Nueva consulta" es la acción principal, a lo ancho y al alcance del pulgar. Las cuatro pestañas entran a 360 px sin cortarse
-- [ ] Las consultas de la lista muestran fecha, motivo y si está abierta. Una abierta se destaca con "Continuar"
+- [x] styles.scss: todos los campos a 16 px y altura mínima de 44 px, con la etiqueta encima. Se resuelve una vez para las 7 pantallas que fallan
+- [x] El buscador queda visible al desplazar la lista, tiene botón para borrar y filtra mientras se escribe. No abre el teclado solo
+- [x] Tarjeta de paciente: nombre grande y documento abajo; toda la tarjeta se toca
+- [x] Sin pacientes: un mensaje corto con dos acciones, Nuevo paciente e Importar paciente
+- [x] Sin resultados: "No hay pacientes con ese nombre" y la acción de crearlo con lo que se escribió
+- [x] Cargando, error con "Reintentar" y sin conexión, cada uno con su mensaje
+- [x] Nuevo paciente: a la vista solo lo obligatorio; el resto detrás de "Agregar más datos". Teclado numérico para documento y teléfono. Al guardar, entra directo al paciente
+- [x] Paciente: "Nueva consulta" es la acción principal, a lo ancho y al alcance del pulgar. Las cuatro pestañas entran a 360 px sin cortarse
+- [x] Las consultas de la lista muestran fecha, motivo y si está abierta. Una abierta se destaca con "Continuar"
 
 Criterio de éxito: de abrir la app a estar en un paciente, 1 toque (T2). `npm run verificar` pasa.
 
