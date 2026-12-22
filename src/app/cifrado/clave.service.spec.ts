@@ -4,12 +4,17 @@ import { Bytes, Firestore } from '@angular/fire/firestore';
 import { Router } from '@angular/router';
 import { RegistroService } from '../registro/registro.service';
 import { envolver, nuevaClave } from './cifrado';
-import { ClaveService, MINUTOS_SIN_USO } from './clave.service';
+import {
+  ClaveService,
+  FRASE_PROVISORIA,
+  ITERACIONES_PROVISORIA,
+  MINUTOS_SIN_USO,
+} from './clave.service';
 
 describe('ClaveService: tiempo sin uso', () => {
   const navigate = vi.fn();
 
-  async function desbloqueada() {
+  async function desbloqueada(conFrase = 'frase de prueba') {
     TestBed.configureTestingModule({
       providers: [
         { provide: Firestore, useValue: {} },
@@ -21,8 +26,8 @@ describe('ClaveService: tiempo sin uso', () => {
     const servicio = TestBed.inject(ClaveService);
     const { sal, iteraciones, claveEnvuelta } = await envolver(
       await nuevaClave(),
-      'frase de prueba',
-      1000,
+      conFrase,
+      conFrase === FRASE_PROVISORIA ? ITERACIONES_PROVISORIA : 1000,
     );
     const frase = {
       sal: Bytes.fromUint8Array(sal),
@@ -32,7 +37,8 @@ describe('ClaveService: tiempo sin uso', () => {
     vi.spyOn(servicio as never as { leer: () => Promise<unknown> }, 'leer').mockResolvedValue({
       frase,
     });
-    await servicio.desbloquear('frase de prueba');
+    if (conFrase === FRASE_PROVISORIA) expect(await servicio.abrirSinFrase()).toBe(true);
+    else await servicio.desbloquear(conFrase);
     return servicio;
   }
 
@@ -63,6 +69,24 @@ describe('ClaveService: tiempo sin uso', () => {
     document.dispatchEvent(new Event('pointerdown'));
     vi.advanceTimersByTime(20 * 60_000);
     expect(servicio.clave()).not.toBeNull();
+  });
+
+  it('con la frase provisoria no se bloquea por tiempo: no hay frase que pedir', async () => {
+    const servicio = await desbloqueada(FRASE_PROVISORIA);
+    expect(servicio.sinFrase()).toBe(true);
+    vi.useFakeTimers();
+    servicio.enUso();
+    vi.advanceTimersByTime(MINUTOS_SIN_USO * 60_000);
+    expect(servicio.clave()).not.toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('con una frase propia, abrir sin frase no desbloquea', async () => {
+    const servicio = await desbloqueada();
+    servicio.olvidar();
+    expect(await servicio.abrirSinFrase()).toBe(false);
+    expect(servicio.clave()).toBeNull();
+    expect(servicio.sinFrase()).toBe(false);
   });
 
   it('olvidar borra la clave al momento (cerrar sesión)', async () => {

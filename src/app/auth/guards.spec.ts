@@ -37,14 +37,22 @@ describe('Guards de sesión', () => {
     expect(url(await ejecutar(sinSesion, { uid: 'medica' }))).toBe('/');
   });
 
-  it('sin la clave de datos desbloqueada, lleva a desbloquear y después vuelve a donde iba', () => {
-    TestBed.configureTestingModule({ providers: [{ provide: ClaveService, useValue: { clave: () => null } }] });
-    const resultado = TestBed.runInInjectionContext(() => conClave({} as never, { url: '/agenda' } as never));
-    expect(url(resultado as UrlTree)).toBe('/desbloquear?volver=%2Fagenda');
+  function conClaveCon(clave: unknown, sinFrase: boolean) {
+    TestBed.configureTestingModule({
+      providers: [{ provide: ClaveService, useValue: { clave: () => clave, abrirSinFrase: async () => sinFrase } }],
+    });
+    return TestBed.runInInjectionContext(() => conClave({} as never, { url: '/agenda' } as never)) as Promise<boolean | UrlTree>;
+  }
+
+  it('sin la clave de datos desbloqueada, lleva a desbloquear y después vuelve a donde iba', async () => {
+    expect(url(await conClaveCon(null, false))).toBe('/desbloquear?volver=%2Fagenda');
   });
 
-  it('con la clave desbloqueada, se permite', () => {
-    TestBed.configureTestingModule({ providers: [{ provide: ClaveService, useValue: { clave: () => ({}) } }] });
-    expect(TestBed.runInInjectionContext(() => conClave({} as never, { url: '/' } as never))).toBe(true);
+  it('si la médica todavía no creó su frase, la app se abre sola', async () => {
+    expect(await conClaveCon(null, true)).toBe(true);
+  });
+
+  it('con la clave desbloqueada, se permite', async () => {
+    expect(await conClaveCon({}, false)).toBe(true);
   });
 });

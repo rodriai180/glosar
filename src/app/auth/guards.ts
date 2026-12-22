@@ -20,8 +20,11 @@ export const sinSesion: CanActivateFn = async () => {
   return (await firstValueFrom(sesion.usuario$)) ? router.parseUrl('/') : true;
 };
 
-// Sin la clave de datos en memoria no se puede leer ningún paciente: primero hay que desbloquear (o crear la frase)
-export const conClave: CanActivateChildFn = (_ruta, estado) =>
-  inject(ClaveService).clave()
-    ? true
-    : inject(Router).createUrlTree(['/desbloquear'], { queryParams: { volver: estado.url } });
+// Sin la clave de datos en memoria no se puede leer ningún paciente: primero hay que desbloquear.
+// Provisorio: si la médica todavía no creó su frase (Configuración), la app se abre sola
+export const conClave: CanActivateChildFn = async (_ruta, estado) => {
+  const clave = inject(ClaveService);
+  const router = inject(Router);
+  if (clave.clave() || (await clave.abrirSinFrase())) return true;
+  return router.createUrlTree(['/desbloquear'], { queryParams: { volver: estado.url } });
+};

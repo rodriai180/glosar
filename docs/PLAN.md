@@ -21,6 +21,7 @@ Se resuelven en la parte indicada, preguntando al usuario:
 - Sincronización del calendario (parte 19). Propuesta: una dirección, de la app hacia Google.
 - Librería de PDF (parte 17). Propuesta: pdfmake.
 - Frase secreta y código de recuperación (parte 22). Propuesta: frase de al menos 12 caracteres y bloqueo a los 30 minutos sin uso.
+- Frase provisoria (parte 22, pedido del usuario el 22/12/2026 para probar el producto): la app arranca sin pedir frase y la médica crea la suya en Configuración. Hasta entonces los datos identificables no quedan protegidos. Antes de cargar pacientes reales, crear la frase y decidir si se vuelve a exigir al entrar (ver docs/DEUDA_TECNICA.md).
 - Duración de los tramos del modo en vivo (parte 28). Propuesta: 60 segundos.
 - Plantillas de Medicina interna y Emergencia (parte 24): las pasa la médica; hasta entonces, provisorias.
 - Guías clínicas a cargar (parte 29): las indica la médica. Las secciones salen de los títulos de markdown (# ...); un texto sin títulos queda como una sola sección, "Introducción", partida por párrafos. Las preguntas "según las guías" se responden solo con los fragmentos, sin la historia del paciente. Las sugerencias se piden con un botón (para no gastar IA en cada nota) y solo se muestran: no se guardan ni pasan al informe.
@@ -483,6 +484,7 @@ Cifrar en el celular todo lo que identifica al paciente, con una clave que solo 
 - [x] Producción: borrar los datos de prueba (pacientes, citas y registro, el 21/12/2026, con confirmación del usuario) y publicar reglas, índices y sitio de la parte 22. Queda en producción el índice viejo pacientes (ownerId, nombre), sin uso
 - [ ] Producción: cargar pacientes inventados desde la app (Importar paciente), ya cifrados con la clave de la médica. Pendiente: lo hace la médica con su frase secreta (conviene después de la parte 23, para que el texto quede seudonimizado)
 - [x] Anotar en docs/DEUDA_TECNICA.md: el texto clínico queda sin cifrar en Firestore (seudonimizado, parte 23) para poder mandarlo a la IA
+- [x] Provisorio, pedido del usuario el 22/12/2026: sin frase propia la app se abre sola (clave envuelta con una frase provisoria fija) y la frase se crea en Configuración, sin migrar lo cargado
 
 Tests:
 - Cifrar y descifrar devuelve el original; una frase incorrecta falla con un mensaje claro

@@ -68,6 +68,34 @@ describe('ClaveService contra los emuladores', () => {
     expect(jose.nombre).toBe('José Martínez');
   });
 
+  it('sin frase propia la app se abre sola; al crear la frase, lo ya cargado queda protegido con ella', async () => {
+    const primero = abrirApp();
+    expect(await primero.clave.abrirSinFrase()).toBe(true);
+    expect(primero.clave.sinFrase()).toBe(true);
+    await primero.pacientes.crear({
+      nombre: 'José Martínez',
+      documento: '3.210.987-6',
+      fechaNacimiento: null,
+      telefono: null,
+      email: null,
+      direccion: null,
+    });
+
+    const otro = abrirApp();
+    expect(await otro.clave.abrirSinFrase()).toBe(true);
+    const codigo = await otro.clave.crearFrase(FRASE);
+    expect(otro.clave.sinFrase()).toBe(false);
+
+    const despues = abrirApp();
+    expect(await despues.clave.abrirSinFrase()).toBe(false);
+    expect(despues.clave.clave()).toBeNull();
+    await despues.clave.desbloquear(FRASE);
+    const [jose] = await hasta(despues.pacientes.pacientes(), (l) => l.length === 1);
+    expect(jose.nombre).toBe('José Martínez');
+    await abrirApp().clave.recuperar(codigo, 'otra frase más larga');
+    // Varias derivaciones de 600.000 iteraciones: tarda más que el límite por defecto
+  }, 30_000);
+
   it('el código de recuperación desbloquea, permite crear una frase nueva y sirve una sola vez', async () => {
     const codigo = await abrirApp().clave.crear(FRASE);
 

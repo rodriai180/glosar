@@ -3,7 +3,8 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { conOcupado } from '../shared/accion';
 import { SecretoIncorrecto } from './cifrado';
-import { ClaveService, MINIMO_FRASE } from './clave.service';
+import { ClaveService, problemaFraseNueva } from './clave.service';
+import { CodigoRecuperacion } from './codigo-recuperacion';
 
 type Modo = 'cargando' | 'crear' | 'desbloquear' | 'recuperar' | 'codigo';
 
@@ -13,7 +14,7 @@ const incorrecto = (texto: string) => (error: unknown) =>
 // Frase secreta: crearla la primera vez (y guardar el código de recuperación), desbloquear al entrar, o recuperar con el código
 @Component({
   selector: 'app-desbloqueo',
-  imports: [ReactiveFormsModule],
+  imports: [CodigoRecuperacion, ReactiveFormsModule],
   template: `
     <main class="pagina">
       @switch (modo()) {
@@ -93,30 +94,10 @@ const incorrecto = (texto: string) => (error: unknown) =>
           </form>
         }
         @case ('codigo') {
-          <h1>Tu código de recuperación</h1>
-          <p>
-            Guardalo en papel, fuera del celular. Sirve una sola vez, si te olvidás de la frase. Si
-            perdés la frase y el código, los datos de tus pacientes no se pueden recuperar.
-          </p>
-          <p class="codigo">{{ codigo() }}</p>
-          <div class="formulario">
-            <button class="boton-secundario" type="button" (click)="imprimir()">Imprimir</button>
-            <button class="boton" type="button" (click)="continuar()">Ya lo guardé</button>
-          </div>
+          <app-codigo-recuperacion [codigo]="codigo()" (listo)="continuar()" />
         }
       }
     </main>
-  `,
-  styles: `
-    .codigo {
-      font-family: monospace;
-      font-size: 1.4rem;
-      letter-spacing: 0.05em;
-      text-align: center;
-      padding: 1rem;
-      border: 1px solid var(--color-border);
-      border-radius: 0.75rem;
-    }
   `,
 })
 export class Desbloqueo {
@@ -145,12 +126,9 @@ export class Desbloqueo {
     this.modo.set(modo);
   }
 
-  // null si la frase nueva sirve; si no, el motivo
   private problemaFraseNueva() {
     const { frase, repetir } = this.formulario.getRawValue();
-    if (frase.length < MINIMO_FRASE)
-      return `La frase tiene que tener al menos ${MINIMO_FRASE} caracteres.`;
-    return frase === repetir ? null : 'Las frases no coinciden.';
+    return problemaFraseNueva(frase, repetir);
   }
 
   protected crear() {
@@ -192,10 +170,6 @@ export class Desbloqueo {
     this.codigo.set(await codigo);
     this.formulario.reset();
     this.modo.set('codigo');
-  }
-
-  protected imprimir() {
-    window.print();
   }
 
   protected continuar() {

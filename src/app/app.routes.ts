@@ -46,6 +46,10 @@ export const routes: Routes = [
             loadComponent: () => import('./guias/biblioteca').then((m) => m.Biblioteca),
           },
           {
+            path: 'configuracion',
+            loadComponent: () => import('./cifrado/configuracion').then((m) => m.Configuracion),
+          },
+          {
             path: 'importar',
             loadComponent: () =>
               import('./importar-exportar/importar-paciente').then((m) => m.ImportarPaciente),

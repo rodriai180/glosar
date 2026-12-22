@@ -40,6 +40,12 @@ Si la médica pierde la frase y el código de recuperación, los datos cifrados 
 
 Pendiente: definir con la institución un esquema de custodia (por ejemplo, un segundo envoltorio de la clave con una clave de la institución guardada fuera de línea) antes de usarla con pacientes reales.
 
+## Frase provisoria para probar la app
+
+Desde el 22/12/2026, a pedido del usuario, la app no pide la frase secreta mientras la médica no la crea en Configuración. La clave de datos se envuelve con una frase fija que está en el código (`FRASE_PROVISORIA`, con una sola iteración de PBKDF2), así que hasta entonces quien acceda a la base puede descifrar los datos identificables. Mientras tanto no hay bloqueo a los 30 minutos sin uso. Al crear la frase, la misma clave se envuelve de nuevo: lo cargado no se migra y queda protegido.
+
+Pendiente: antes de cargar pacientes reales, crear la frase y decidir si se vuelve a exigirla al entrar (sacar `abrirSinFrase` del guard `conClave`).
+
 ## Registro de accesos de prueba borrado
 
 El 21/12/2026 se borraron de producción las colecciones pacientes, citas y registro con la CLI de Firebase (firebase firestore:delete), que usa credenciales de administrador y saltea las reglas. Eran datos de prueba de antes del cifrado (parte 22). Las reglas siguen sin permitir borrar el registro desde la app, pero quien tenga acceso de administrador al proyecto puede hacerlo sin dejar rastro.

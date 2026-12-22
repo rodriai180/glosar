@@ -69,6 +69,7 @@ Clave de datos de la médica, envuelta dos veces. La clave de datos es aleatoria
 - Con una frase incorrecta falla la etiqueta de AES-GCM, y eso alcanza para decir "frase incorrecta": no hace falta guardar un hash de la frase.
 - El código de recuperación es de un solo uso. Después de usarlo, la médica crea una frase nueva y la app genera un código nuevo; los dos envoltorios se reemplazan en la misma escritura.
 - Si la médica pierde la frase y el código, los datos cifrados no se recuperan. Se le avisa al crear la frase.
+- Provisorio (22/12/2026): mientras la médica no crea su frase, `frase` envuelve la clave con una frase fija del código (`FRASE_PROVISORIA`) con `iteraciones: 1`, que es lo que la distingue de una frase real, y la app se abre sola. Al crear la frase en Configuración se reemplazan los dos envoltorios; los campos no cambian.
 
 ### pacientes/{pacienteId}
 
