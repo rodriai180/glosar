@@ -1,0 +1,75 @@
+# Estado
+
+**Fase activa:** ninguna. Próxima: fase 3, a planificar con `/planificar-fase 3` a partir de docs/plan/DIAGNOSTICO_UX.md. Antes hay que bajar las pruebas humanas pendientes a 5 o menos.
+
+| Fase | Objetivo | Estado | Aprendizaje |
+|---|---|---|---|
+| MVP (partes 1 a 20) | Documentar consultas hablando, con informes, agenda y asistente | hecha, sin cierre formal | Por definir |
+| 2 (partes 21 a 30) | Pedidos de la médica del 20/12/2026: cifrado, seudonimización, VGI, Evolución, adjuntos, modo en vivo, guías, FHIR | hecha, sin cierre formal; pruebas humanas pendientes | Por definir |
+
+Plan de ambas: docs/plan/cerrados/PLAN_MVP_Y_FASE2.md.
+
+## Mapa de fases
+
+| Fase | Objetivo | Hipótesis | Depende de |
+|---|---|---|---|
+| 3 | Usabilidad en el celular: resolver DIAGNOSTICO_UX.md y la deuda abierta de la revisión de código | Por definir | pruebas humanas pendientes |
+| 4 | Publicar y probar con la médica (ex parte 32): revisar reglas y configuración de producción, quitar /prueba-ia, desplegar reglas, índices y Hosting, dominio en App Check, Auth y OAuth, `authDomain` y login en la PWA de iOS, instalar en su celular, README de deploy | Por definir | fase 3 |
+| 5 | Apps nativas con Capacitor (ex parte 31): plataformas, micrófono, login en el WebView, App Check nativo, script de build y sync. Con `/pasar-a-mobile` | Por definir | fase 4 y un motivo concreto para ser nativa |
+
+## Ideas sin ubicar
+
+- Ícono propio de la app (hoy el de Angular): parte 2
+- Cargar guías en PDF con pdfjs-dist (dependencia nueva, necesita aprobación): parte 29
+- Nombrar las reglas R1 a R15 de DOMINIO.md en los tests que ya las cubren: adopción del método
+- Lint: no hay; agregar angular-eslint es una dependencia nueva. Hasta entonces `verificar` no tiene paso de lint: adopción del método
+- firebase.json todavía configura Storage (reglas y emulador) aunque la app no lo usa: adopción del método
+
+## Decisiones a confirmar
+
+| Decisión provisoria | Quién confirma | Fase |
+|---|---|---|
+| Tareas clave T2 (consultar la historia) y T3 (organizar el día), propuestas al adoptar el método | usuario | 3 |
+| Paleta de colores (hoy provisoria en src/styles.scss) | usuario | 3 |
+| Límite diario de IA en 500 (RPM real 15; RPD a confirmar en AI Studio) | usuario | 4 |
+| Calendario sincronizado en un solo sentido, de la app a Google | usuario | MVP |
+| PDF propio sin librería (jsPDF y pdfmake son pesadas); compartir con Web Share API donde exista | usuario | MVP |
+| Frase secreta de 12 caracteres o más y bloqueo a los 30 minutos sin uso | usuario | 2 |
+| Frase provisoria (pedido del 22/12/2026): antes de pacientes reales, crear la frase y decidir si se vuelve a exigir al entrar (DEUDA_TECNICA.md) | usuario | 4 |
+| Tramos de 60 segundos en el modo en vivo | usuario | 2 |
+| Plantillas de Medicina interna, Emergencia y Seguimiento geriátrico (provisorias) | médica | 2 |
+| Guías a cargar; secciones desde los títulos de markdown (sin títulos: "Introducción" partida por párrafos); "según las guías" responde solo con fragmentos, sin la historia; sugerencias con un botón, sin guardarse ni pasar al informe | médica | 2 |
+| Pfeiffer a Yesavage: si el umbral son errores o aciertos. Hoy la app muestra las dos escalas y decide la médica | médica | 2 |
+| Rangos de escalas: Pfeiffer por errores (0-2 normal, 3-4 leve, 5-7 moderado, 8-10 importante); Yesavage "mayor a 10" como 10 o más; Lawton con cada actividad en 1 o 0 | médica | 2 |
+| Notas de voz: la IA escribe [NOMBRE] por cualquier nombre de persona y así se ve en el chat | médica | 2 |
+| Secciones cubiertas: las marca solo la transcripción de notas de voz; la médica marca o desmarca tocando | médica | 2 |
+| Pendientes del dictado: se guardan sin confirmar, marcados "(del dictado)", y la médica descarta los que sobran | médica | 2 |
+| Modo en vivo: cómo se obtiene el consentimiento del paciente (la app no lo pide ni lo registra); grabar cuenta como uso para el bloqueo de 30 minutos | médica | 2 |
+| Paraclínica: coma decimal y punto de miles ("1.234" es 1234; "0.012" y "1.05" son decimales) | médica | 2 |
+
+## Decisiones tomadas
+
+| Fecha | Decisión | Motivo |
+|---|---|---|
+| parte 4 | Login con Google | elegido por el usuario |
+| 21/12/2026 | Modelo de datos v2 aprobado (detalle en MODELO_DATOS.md, "Decisiones tomadas") | parte 21 |
+| 22/12/2026 | La app se abre sin frase hasta que la médica la crea en Configuración | pedido del usuario, para probar el producto |
+| 22/12/2026 | Adopción del Método RodriAI; el plan de partes 1 a 32 pasa a cerrados | ordenar documentos y medir usabilidad |
+
+## Pruebas humanas pendientes
+
+Con más de 5 pendientes no se abre otra fase.
+
+| Prueba | Quién | Dispositivo | Fase |
+|---|---|---|---|
+| Nota de voz en Safari iOS como PWA: graba audio/mp4 y Gemini lo transcribe | usuario | iPhone | MVP |
+| Importar el historial real de ChatGPT (anonimizado o inventado) y ver su medicación en Evolución | médica | cualquiera | MVP y 2 |
+| Google Calendar: habilitar la API y la pantalla de consentimiento OAuth (pasos en el plan cerrado, parte 19), y con una cuenta real ver la cita aparecer, moverse y borrarse | usuario | navegador | MVP |
+| Desbloqueo en el celular de la médica (/prueba-ia, "Medir desbloqueo"; si pasa de 2 s, consultar) y entrar desde otro dispositivo con su frase y ver todo | médica | su celular | 2 |
+| Cargar pacientes inventados en producción desde Importar paciente, ya cifrados | médica | su celular | 2 |
+| VGI dictada sin decir el tipo, con Gemini real: informe en formato VGI y cada nota marca sus secciones | médica | su celular | 2 |
+| Pestaña Evolución en el celular: qué tomaba en una fecha en dos toques | médica | su celular | 2 |
+| Foto de un análisis: tapar el nombre con el dedo y ver los valores en Evolución | médica | su celular | 2 |
+| 10 minutos en modo en vivo, transcritos en orden y con faltantes actualizados (Wake Lock, Safari y Chrome) | médica | su celular | 2 |
+| Pregunta sobre el tema de una guía real cargada: responde citando guía y año | médica | cualquiera | 2 |
+| Pasar un Bundle FHIR exportado por el validador oficial (validator_cli.jar) | usuario | PC | 2 |

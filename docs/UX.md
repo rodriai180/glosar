@@ -1,0 +1,77 @@
+# Contrato de usabilidad
+
+Regla general: la médica usa la app con una mano, apurada y sin leer instrucciones. Una médica que nunca la vio tiene que poder usarla sin ayuda.
+
+## Contexto de uso
+
+- Dónde y cuándo: en la consulta, con el paciente adelante (una VGI dura más de 30 minutos). Lo demás: Por definir
+- Dispositivo principal: celular (mobile first); Android con Chrome o iPhone con la PWA instalada
+- Con qué app ya está cómoda: ChatGPT. Otras: Por definir. Copiar sus patrones de uso
+
+## Tareas clave
+
+Caminos actuales. Los toques máximos que no salen de un criterio ya aprobado quedan por definir con la médica.
+
+| Tarea | Pantalla inicial | Camino | Toques máx. |
+|---|---|---|---|
+| T1 | Pacientes | paciente > Nueva consulta > Abrir consulta > grabar y parar la nota de voz > Cerrar consulta > Generar informe > Confirmar y cerrar | Por definir |
+| T2 | Pacientes | paciente > Ficha > informe | 2 (desde el paciente, parte 13) |
+| T2 | Pacientes | paciente > Evolución > fecha | 2 (desde el paciente, parte 25) |
+| T3 | Pacientes | Asistente > orden por voz, o Agenda > nueva cita | Por definir |
+
+## Pantallas
+
+| Pantalla | Ruta |
+|---|---|
+| Ingresar | /login |
+| Sin acceso | /sin-acceso |
+| Desbloquear (frase, recuperar) | /desbloquear |
+| Pacientes (inicio, buscador) | / |
+| Nuevo paciente | /pacientes/nuevo |
+| Paciente: Consultas, Chat, Ficha y Evolución (pestañas) | /pacientes/:id |
+| Nueva consulta | /pacientes/:id/consultas/nueva |
+| Consulta (abierta o cerrada; notas, voz, en vivo, adjuntos, faltantes, pendientes) | /pacientes/:id/consultas/:id |
+| Cerrar consulta (informe y eventos a revisar) | /pacientes/:id/consultas/:id/cerrar |
+| Asistente | /asistente |
+| Agenda | /agenda |
+| Plantillas, nueva, editar | /plantillas, /plantillas/nueva, /plantillas/:id |
+| Guías clínicas | /guias |
+| Importar paciente | /importar |
+| Registro de accesos | /registro |
+| Configuración (frase secreta) | /configuracion |
+| Prueba de IA (temporal, se quita al publicar) | /prueba-ia |
+
+## Navegación
+
+- Celular: barra inferior con 2 a 5 destinos: Por definir
+- Acción principal: un solo botón destacado por pantalla, al alcance del pulgar
+- La pantalla de inicio es la tarea más frecuente, no un menú de links
+- Volver siempre funciona y no pierde lo cargado
+
+Hoy: encabezado con "Glosar", el indicador de uso de IA y "Cerrar sesión"; el inicio es la lista de pacientes con una fila de siete links (Asistente, Agenda, Plantillas, Guías, Importar, Registro, Configuración).
+
+## Medidas (las controla `npm run ux`)
+
+- Se diseña a 360 px y después se amplía. Nada se sale de ancho
+- Zona táctil de 44 x 44 px como mínimo
+- Campos de texto de 16 px o más (con menos, Safari en iOS hace zoom)
+- Sin problemas de accesibilidad graves ni críticos (axe)
+- Sin errores en consola
+
+## Criterios (los mira `revisor-ux` en las capturas)
+
+- En 5 segundos se entiende qué es la pantalla y qué hacer
+- Estados resueltos: cargando, vacío (con la acción para empezar), error (con salida), sin conexión, éxito
+- Todo toque responde al instante, aunque el resultado tarde
+- Deshacer antes que preguntar "¿está seguro?". Confirmar solo lo irreversible
+- Textos en palabras de la médica, sin términos técnicos ni errores técnicos visibles
+- Valores por defecto en lugar de campos vacíos. No pedir lo que ya se sabe
+- Lo que genera la IA se ve como borrador hasta que la médica lo confirma
+
+## Diseño
+
+- Colores (provisorios, en src/styles.scss): primario #0e7c86, fondo #f7fafa, texto #0f2a33, error #b42318; además acento #2bb3a3, secundario #0b5d66, texto de apoyo #5b6b73, aviso #b54708. Paleta definitiva: Por definir
+- Tipografía: la del sistema (system-ui) · Espaciado: Por definir (el método propone múltiplos de 8 px)
+- Componentes: propios, con las clases globales de src/styles.scss (`.pagina`, `.boton`, `.boton-secundario`, `.formulario`, `.lista`, `.encabezado`). Sin Angular Material
+- Ícono: hoy el de Angular; propio, Por definir
+- Referencias: Por definir

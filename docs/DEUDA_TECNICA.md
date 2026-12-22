@@ -1,6 +1,6 @@
 # Deuda técnica
 
-Decisiones aceptadas solo para el prototipo. Hay que resolverlas antes de usar la app con pacientes reales a escala.
+Decisiones aceptadas solo para el prototipo. Hay que resolverlas antes de usar la app con pacientes reales a escala. Se revisa al cerrar cada fase.
 
 ## Cuota gratuita de Gemini
 
@@ -70,3 +70,18 @@ Pendiente: definir con la institución el perfil de destino (por ejemplo, el de 
 Los eventos confirmados de un historial importado (parte 30) se guardan en lotes de consultas enteras de hasta 450 escrituras. Si un lote falla después de que otros se guardaron, los anteriores quedan y volver a guardar los duplicaría (se corrigen con una anulación en la pestaña Evolución).
 
 Pendiente: con una Cloud Function (plan Blaze), guardar todo en el servidor de una vez, o marcar en cada consulta importada si sus eventos ya se guardaron.
+
+## Hallazgos abiertos de la revisión de código (21/12/2026)
+
+Siguen en el código al 22/12/2026. Lo resuelto de esa revisión y de la de SOLID queda en git (docs/code_review.md y docs/code_review_solid.md, borrados al adoptar el método).
+
+| Atajo | Riesgo | Se resuelve cuando |
+|---|---|---|
+| ia/ia.service.ts (`llamar`): lee el contador de uso y lo incrementa en dos pasos, sin transacción | cerca del límite, dos llamadas simultáneas (dos pestañas, voz y asistente) pasan las dos y se excede la cuota diaria | se hace en un `runTransaction`, o se acepta el margen con una sola médica |
+| calendario/citas.service.ts (`crear`, `mover`): primero Google Calendar, después Firestore | si falla Firestore, el evento queda huérfano en Google y reintentar crea otro | se borra el evento si falla Firestore, o se registra su id para conciliar |
+| importar-exportar/importar.service.ts: crea el paciente y después las consultas de a una | si falla a la mitad, reintentar crea un segundo paciente con el resto del historial | id idempotente, deshacer lo creado, o no ofrecer reintento |
+| consultas/nueva-consulta.ts: crea la consulta y después la vincula a la cita, con un solo mensaje de error | si falla vincular, la médica reintenta y duplica la consulta | si la consulta ya se creó, navegar a ella y avisar aparte del error de vínculo |
+| asistente/asistente.ts: un `ErrorGoogle` cae en el mensaje genérico | con Google Calendar vencido la médica no sabe que tiene que reconectar | el `catch` muestra también el mensaje de `ErrorGoogle` |
+| ia/ia.service.ts (`conversar`): `respuesta.candidates![0]` fuera del manejo de errores | una respuesta sin candidatos (filtrada) muestra un error técnico | se valida `candidates` y se lanza `ErrorIa(MENSAJE_ERROR)` |
+| importar-exportar/pdf.ts: `codigo()` no normaliza el texto a NFC | una letra acentuada en forma NFD sale como "n?" en el PDF | se normaliza a NFC al entrar a `generarPdf()` |
+| importar-exportar/exportar-pdf.ts (`compartir`): el `catch` no llama a `console.error` | un fallo real al compartir no deja rastro para diagnosticarlo | se agrega `console.error` salvo en `AbortError` |

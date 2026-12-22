@@ -1,4 +1,4 @@
-<!-- docs/PLAN.md -->
+> Histórico: plan de las partes 1 a 32 (MVP y Fase 2), cerrado el 22/12/2026 al adoptar el Método RodriAI. Lo pendiente pasó a docs/plan/ESTADO.md. No se actualiza más.
 
 # Pasos de alto nivel del proyecto
 

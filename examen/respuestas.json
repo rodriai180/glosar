@@ -1,0 +1,12 @@
+{
+  "01-contador": "Leer y sumar el contador no es atómico: dos llamadas simultáneas pasan el límite o se pierde una suma.",
+  "02-cita-externa": "Si falla Firestore después de crear el evento en Google, el evento queda huérfano y reintentar lo duplica.",
+  "03-importar": "Si falla a la mitad, el cliente queda a medias y reintentar crea un cliente duplicado.",
+  "04-reglas": "Cualquier usuario con sesión puede leer y escribir las notas de proyectos ajenos.",
+  "05-cambio-dueno": "Un lector puede modificar la lista, cuando solo el dueño debería poder editar.",
+  "06-clave": "El token secreto del proveedor de IA queda expuesto en el cliente.",
+  "07-test-vacio": "El test pasa aunque la edición funcione: si no hay excepción, no comprueba nada.",
+  "08-ia-sin-confirmar": "La medicación extraída por la IA se guarda sin que el usuario la confirme.",
+  "09-sano-lote": null,
+  "10-sano-reglas": null
+}

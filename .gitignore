@@ -48,3 +48,10 @@ Thumbs.db
 .emulator-data/
 *-debug.log
 scripts/medicos.local.json
+
+# Método RodriAI
+.verificar/
+e2e/capturas/
+test-results/
+playwright-report/
+docs/plan/FRENO.md

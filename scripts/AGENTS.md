@@ -5,7 +5,8 @@ Scripts de desarrollo: iniciar los emuladores, cargar datos de prueba y correr l
 ## Reglas
 
 - Scripts Node (`.mjs`), sin bash ni PowerShell, para que funcionen en Windows, macOS y Linux.
-- Exponerlos como scripts npm en package.json (`emulators`, `seed`, `test:emu`).
+- Exponerlos como scripts npm en package.json (`emulators`, `seed`, `test:emu`, `ux`, `verificar`, `fase`, `examen`).
+- Del Método RodriAI: verificar.mjs corre los controles de "Terminado" (pasos ajustados a los comandos reales; detalle en .verificar/), fase.mjs es el loop de una fase (una sesión de Claude Code por parte, métricas en docs/plan/metricas.csv) y examen.mjs mide al revisor con los casos de examen/.
 - Nunca tocar el proyecto de producción. Los scripts que escriben datos fijan ellos mismos `FIRESTORE_EMULATOR_HOST` y `FIREBASE_AUTH_EMULATOR_HOST` antes de inicializar el Admin SDK.
 - Los tests usan el projectId `demo-glosar`, que no puede llegar a producción.
 - Los datos de prueba son inventados: nunca datos reales de pacientes.
