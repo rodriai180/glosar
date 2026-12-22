@@ -24,6 +24,8 @@ Plan de las dos primeras: docs/plan/cerrados/PLAN_MVP_Y_FASE2.md.
 - Nombrar las reglas R1 a R15 de DOMINIO.md en los tests que ya las cubren: adopción del método
 - Lint: no hay; agregar angular-eslint es una dependencia nueva. Hasta entonces `verificar` no tiene paso de lint: adopción del método
 - firebase.json todavía configura Storage (reglas y emulador) aunque la app no lo usa: adopción del método
+- Revisión de la parte 1, no bloqueante. Consulta abierta: el título queda medio tapado por el Volver fijo y Nueva consulta no tiene Volver arriba: parte 3
+- Revisión de la parte 1, no bloqueante. Menú: "IA hoy" en 16 px con el color de las filas y "Cerrar sesión" como fila propia; Volver con el mismo margen arriba, fijo o no; test de "Entrar con otra cuenta" en Sin acceso; la barra vuelve a mostrarse al navegar con un campo enfocado (navegacion.ts); restaurar `showModal` y `close` en navegacion.spec.ts: parte 5
 
 ## Decisiones a confirmar
 
