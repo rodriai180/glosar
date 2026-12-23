@@ -15,8 +15,6 @@
     }
   }
 </ol>
-<div #final></div>
-
 <form [class.plegada]="plegada()" (ngSubmit)="enviarTexto()">
   @if (aviso()) {
     <p class="aviso secundario" role="status">{{ aviso() }}</p>
@@ -37,3 +35,5 @@
     <button class="boton" type="submit" [disabled]="!texto().trim()">Enviar</button>
   }
 </form>
+<!-- Después de la caja de texto: si no, bajar hasta acá dejaría el último mensaje tapado por ella -->
+<div #final class="final"></div>

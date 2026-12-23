@@ -8,18 +8,17 @@ import { ClaveService } from '../cifrado/clave.service';
 import { IndicadorUso } from '../ia/indicador-uso';
 import { Barra } from './barra';
 
-export type Destino = 'pacientes' | 'agenda' | 'asistente' | 'menu';
+export type Destino = 'pacientes' | 'agenda' | 'menu';
 
-// El destino de la barra al que pertenece una ruta; lo que no es de los tres principales está en el Menú
+// El destino de la barra al que pertenece una ruta; lo que no es de los dos principales está en el Menú
 export function destinoDe(url: string): Destino {
   const ruta = url.split(/[?#]/)[0];
   if (ruta === '/' || ruta.startsWith('/pacientes')) return 'pacientes';
   if (ruta.startsWith('/agenda')) return 'agenda';
-  if (ruta.startsWith('/asistente')) return 'asistente';
   return 'menu';
 }
 
-// Celular: barra inferior fija con los tres destinos y, arriba a la izquierda, el Menú en su franja. Escritorio: los destinos en una
+// Celular: barra inferior fija con los dos destinos y, arriba a la izquierda, el Menú en su franja. Escritorio: los destinos en una
 // barra superior y el Menú siempre a la vista, en una barra lateral fija a la izquierda. Solo con sesión, acceso y la clave abierta.
 // En el celular el Menú es un <dialog> modal: recibe el foco al abrirse y lo cierran Escape y el botón atrás de Android (nativo),
 // "Cerrar" (en el iPhone instalado no hay botón atrás), tocar afuera y cualquier navegación
@@ -37,10 +36,6 @@ export function destinoDe(url: string): Destino {
         <a routerLink="/agenda" [class.actual]="destino() === 'agenda'" [attr.aria-current]="destino() === 'agenda' ? 'page' : null">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
           Agenda
-        </a>
-        <a routerLink="/asistente" [class.actual]="destino() === 'asistente'" [attr.aria-current]="destino() === 'asistente' ? 'page' : null">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
-          Asistente
         </a>
         <button type="button" class="boton-menu" aria-haspopup="dialog" [attr.aria-expanded]="menuAbierto()" [class.actual]="destino() === 'menu'" (click)="abrirMenu()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
@@ -77,7 +72,7 @@ export function destinoDe(url: string): Destino {
       inset: auto 0 0 0;
       z-index: 10;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       padding-bottom: env(safe-area-inset-bottom);
       background: var(--color-surface);
       border-top: 1px solid var(--color-border);

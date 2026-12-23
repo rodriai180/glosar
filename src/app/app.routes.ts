@@ -32,10 +32,6 @@ export const routes: Routes = [
             loadComponent: () => import('./pacientes/nuevo-paciente').then((m) => m.NuevoPaciente),
           },
           {
-            path: 'asistente',
-            loadComponent: () => import('./asistente/asistente').then((m) => m.Asistente),
-          },
-          {
             path: 'agenda',
             loadComponent: () => import('./calendario/agenda').then((m) => m.Agenda),
           },

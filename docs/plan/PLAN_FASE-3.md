@@ -3,7 +3,7 @@
 **Por qué ahora:** las funciones están, pero la app se siente como una página web con links. 21 de 23 pantallas fallan en el celular (DIAGNOSTICO_UX.md) y documentar una consulta lleva 9 toques más escribir el motivo.
 **Hipótesis:** si la app abre en los pacientes, tiene una navegación fija y pide menos toques, una médica poco acostumbrada a la tecnología documenta una consulta sola en el primer intento. Se comprueba con las pruebas `(humano)` de la parte 5.
 **Tareas clave que mejora:** T1, T2 y T3.
-**Límite:** 5 partes, para correr con `npm run fase`.
+**Límite:** 6 partes, para correr con `npm run fase`. La 6 la sumó el usuario el 23/12/2026, antes de las pruebas humanas.
 
 Reglas de esta fase:
 - No se agregan funciones, dependencias ni campos al modelo de datos. No se tocan firestore.rules ni producción.
@@ -114,6 +114,21 @@ Objetivo: que ninguna pantalla haga dudar.
 - [ ] (humano) Alguien que nunca vio la app encuentra la agenda y un informe anterior
 
 Criterio de éxito: `npm run verificar` pasa sin excepciones y `revisor-ux` devuelve APROBADO sobre todas las pantallas.
+
+## Parte 6: Asistente en una burbuja
+
+Objetivo: pedirle algo al asistente desde cualquier pantalla, hablando y sin salir de ella.
+
+- [x] El asistente deja de ser un destino de la barra. En el celular quedan Pacientes y Agenda abajo, y el Menú arriba; en escritorio, Pacientes y Agenda
+- [x] Una burbuja abajo a la derecha en todas las pantallas con barra. Bajando hasta el final, no tapa ningún botón. En la consulta abierta y su cierre no aparece: ahí manda el Grabar de la consulta
+- [x] Al tocarla se abre un chat flotante sobre la pantalla: una ventana en la esquina en escritorio, casi toda la pantalla en el celular. Lo cierran "Cerrar", tocar afuera, Escape y el botón atrás
+- [x] Grabar es la acción principal y espera el toque: nunca empieza a grabar solo. Escribir queda en segundo plano
+- [x] Al cerrarlo se conserva la conversación. Cerrar mientras graba avisa antes, y si se cierra, el micrófono se apaga (R8)
+- [x] La orden que lleva a otra pantalla cierra el chat y va
+- [x] El chat abierto está en e2e/ux.spec.ts y T3 se cuenta desde la burbuja
+- [ ] (humano) Rodrigo: burbuja y chat en su celular, con el teclado abierto y una nota de voz real
+
+Criterio de éxito: agendar por voz en 3 toques desde cualquier pantalla con barra. `npm run verificar` pasa, y `revisor` y `revisor-ux` devuelven APROBADO.
 
 ## Cierre
 

@@ -31,7 +31,7 @@ describe('Navegacion', () => {
   async function mostrar({ usuario = {}, habilitado = true, clave = {}, oculta = false }: { usuario?: object | null; habilitado?: boolean; clave?: object | null; oculta?: boolean } = {}) {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter(['', 'agenda', 'asistente', 'plantillas', 'importar', 'pacientes/:id'].map((path) => ({ path, component: Vacia }))),
+        provideRouter(['', 'agenda', 'plantillas', 'importar', 'pacientes/:id'].map((path) => ({ path, component: Vacia }))),
         { provide: SesionService, useValue: { usuario: signal(usuario), habilitado: signal(habilitado), cerrarSesion } },
         { provide: ClaveService, useValue: { clave: signal(clave) } },
         { provide: UsoIaService, useValue: { llamadasHoy: () => of(23) } },
@@ -58,21 +58,20 @@ describe('Navegacion', () => {
   beforeEach(() => cerrarSesion.mockReset());
 
   it('cada ruta pertenece a un destino; lo que no es principal, al Menú', () => {
-    expect(['/', '/?q=1', '/pacientes/p1/consultas/c1', '/agenda', '/asistente', '/plantillas/nueva', '/registro'].map(destinoDe)).toEqual([
+    expect(['/', '/?q=1', '/pacientes/p1/consultas/c1', '/agenda', '/plantillas/nueva', '/registro'].map(destinoDe)).toEqual([
       'pacientes',
       'pacientes',
       'pacientes',
       'agenda',
-      'asistente',
       'menu',
       'menu',
     ]);
   });
 
-  it('muestra Pacientes, Agenda, Asistente y Menú, con su texto, y marca el destino actual', async () => {
+  it('muestra Pacientes, Agenda y Menú, con su texto, y marca el destino actual', async () => {
     const { elemento, ir } = await mostrar();
     const destinos = () => [...elemento.querySelectorAll<HTMLElement>('.barra a, .barra button')];
-    expect(destinos().map((d) => d.textContent!.trim())).toEqual(['Pacientes', 'Agenda', 'Asistente', 'Menú']);
+    expect(destinos().map((d) => d.textContent!.trim())).toEqual(['Pacientes', 'Agenda', 'Menú']);
     const actual = () => destinos().filter((d) => d.classList.contains('actual')).map((d) => d.textContent!.trim());
     const pagina = () => elemento.querySelector('.barra [aria-current="page"]')?.textContent!.trim();
     expect([actual(), pagina()]).toEqual([['Pacientes'], 'Pacientes']);

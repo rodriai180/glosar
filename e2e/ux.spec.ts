@@ -29,7 +29,7 @@ const RUTAS: { nombre: string; ruta: string; acceso?: Acceso; tocar?: string; ia
     ia: JSON.stringify({ s0: { c0: 'Hipertensión arterial en tratamiento.' }, s1: { c0: 'Dolor lumbar de una semana, sin irradiación.' }, medicacion: [], paraclinica: [] }),
   },
   { nombre: 'cerrar-consulta-cerrada', ruta: '/pacientes/:paciente/consultas/:cerrada/cerrar' },
-  { nombre: 'asistente', ruta: '/asistente' },
+  { nombre: 'asistente', ruta: '/', tocar: 'Asistente' },
   { nombre: 'agenda', ruta: '/agenda' },
   { nombre: 'plantillas', ruta: '/plantillas' },
   { nombre: 'plantilla-nueva', ruta: '/plantillas/nueva' },
@@ -238,9 +238,6 @@ for (const letra of [100, 130]) {
     await page.goto('/');
     await desbloquear(page);
     await seVe('[role=search]', 'app-lista-pacientes .lista');
-    await page.goto('/asistente');
-    await desbloquear(page);
-    await seVe('app-chat form');
     await page.goto(`/pacientes/${ids['paciente']}/consultas/${ids['abierta']}`);
     await desbloquear(page);
     await seVe('app-volver');
@@ -255,6 +252,157 @@ for (const letra of [100, 130]) {
     await seVe('.confirmar', 'app-revisar-informe');
   });
 }
+
+// La burbuja del asistente está encima de todas las pantallas con barra: al final de cada una, ningún botón ni campo queda debajo
+// En dos pruebas, para que corran a la vez
+for (const parte of ['paciente y consulta', 'el resto'])
+test(`la burbuja del asistente no tapa nada: ${parte}`, async ({ page }, info) => {
+  await page.route(EXTERNOS, (r) => r.abort());
+  const ids = await idsDelSeed(page);
+  const burbuja = page.getByRole('button', { name: 'Asistente', exact: true });
+  const libre = async (donde: string) => {
+    await expect(burbuja).toBeVisible();
+    for (const letra of ['100%', '130%']) {
+      await page.evaluate((l) => (document.documentElement.style.fontSize = l), letra);
+      const medirTapados = () => burbuja.evaluate((b) => {
+        scrollTo(0, document.documentElement.scrollHeight);
+        const r = b.getBoundingClientRect();
+        return [...document.querySelectorAll<HTMLElement>('main :is(a, button, input, textarea, select, summary), nav.barra :is(a, button), app-chat li')]
+          .filter((e) => e.checkVisibility() && !e.closest('dialog'))
+          .filter((e) => {
+            const s = e.getBoundingClientRect();
+            return s.width > 0 && s.left < r.right && s.right > r.left && s.top < r.bottom && s.bottom > r.top;
+          })
+          .map((e) => `${e.tagName.toLowerCase()} "${(e.innerText || e.id).trim().slice(0, 30)}"`);
+      });
+      // Mientras llegan los datos la pantalla crece y el final se corre: vale lo que queda al quedarse quieta
+      await expect.soft.poll(medirTapados, { message: `${donde}, letra al ${letra}`, timeout: 5000 }).toEqual([]);
+    }
+    await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+  };
+  if (parte === 'el resto') {
+    for (const ruta of ['/', '/agenda', '/pacientes/nuevo', '/plantillas', '/plantillas/nueva', '/plantillas/tipo-vgi', '/guias', '/importar', '/registro', '/configuracion']) {
+      // Sin recargar la app: cada recarga pide la frase
+      await page.evaluate((r) => {
+        history.pushState(null, '', r);
+        dispatchEvent(new PopStateEvent('popstate'));
+      }, ruta);
+      await expect(page.locator('main h1')).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(new URL(page.url()).pathname).toBe(ruta);
+      await libre(ruta);
+    }
+    return;
+  }
+  await libre('paciente: consultas');
+  const alto = async () => (await page.locator('.pestanas').boundingBox())!.y + (await page.evaluate(() => scrollY));
+  const pestanas = await alto();
+  for (const pestana of ['Chat', 'Ficha', 'Evolución']) {
+    await page.getByRole('button', { name: pestana, exact: true }).click();
+    await page.waitForTimeout(300);
+    expect.soft(Math.abs((await alto()) - pestanas), `las pestañas no se mueven en ${pestana}`).toBeLessThan(1);
+    await libre(`paciente: ${pestana}`);
+    if (pestana === 'Chat') await page.screenshot({ path: `e2e/capturas/${info.project.name}/burbuja-chat.png` });
+  }
+  await page.goto(`/pacientes/${ids['paciente']}/consultas/${ids['cerrada']}`);
+  await desbloquear(page);
+  await page.waitForTimeout(500);
+  await libre('consulta cerrada');
+  await page.screenshot({ path: `e2e/capturas/${info.project.name}/burbuja-consulta-cerrada.png` });
+  await page.goto(`/pacientes/${ids['paciente']}/consultas/${ids['abierta']}`);
+  await desbloquear(page);
+  await expect(page.getByRole('button', { name: 'Grabar', exact: true })).toBeVisible();
+  await expect(burbuja).toBeHidden();
+});
+
+// Lo que los tests de unidad no ven: el modal de verdad, el tamaño de la ventana, Escape y dónde queda la conversación
+test('el chat flotante abre sobre la pantalla, avisa si cierra grabando y conserva la conversación', async ({ page }, info) => {
+  await page.route(EXTERNOS, (r) => r.abort());
+  await microfonoFalso(page);
+  await simularIa(page, ({ tools }) => ({
+    text: tools ? 'Hoy ves a Juan Pérez a las 10. '.repeat(12) : JSON.stringify({ texto: '¿A quién veo hoy?', cerrar: false }),
+  }));
+  const celular = info.project.name.startsWith('movil');
+  await page.goto('/agenda');
+  await desbloquear(page);
+  const ventana = page.getByRole('dialog', { name: 'Asistente' });
+  const abrir = async () => {
+    await page.getByRole('button', { name: 'Asistente', exact: true }).click();
+    await expect(ventana.getByRole('button', { name: 'Grabar', exact: true })).toBeInViewport({ ratio: 1 });
+  };
+  await abrir();
+  const caja = (await ventana.boundingBox())!;
+  const { width, height } = page.viewportSize()!;
+  if (celular) {
+    expect([caja.x, caja.width, Math.round(caja.y + caja.height)]).toEqual([0, width, height]);
+    // La franja del Menú, y con ella el aviso de sin conexión, quedan a la vista
+    expect(caja.y).toBeGreaterThanOrEqual(48);
+  } else {
+    expect(caja.width).toBeLessThan(width / 2);
+    expect(caja.x).toBeGreaterThan(width / 2);
+  }
+  await ventana.getByRole('button', { name: 'Grabar', exact: true }).click();
+  await expect(ventana.getByRole('button', { name: /Detener/ })).toBeVisible();
+  await page.screenshot({ path: `e2e/capturas/${info.project.name}/asistente-grabando.png` });
+  let preguntas = 0;
+  page.once('dialog', (d) => (preguntas++, d.dismiss()));
+  await page.keyboard.press('Escape');
+  await expect.poll(() => preguntas).toBe(1);
+  await expect(ventana).toBeVisible();
+  for (let i = 0; i < 2; i++) {
+    if (i) await ventana.getByRole('button', { name: 'Grabar', exact: true }).click();
+    await ventana.getByRole('button', { name: /Detener/ }).click();
+    await expect(ventana.locator('li.ia')).toHaveCount(i + 1, { timeout: 15000 });
+  }
+  // Entero y sin que lo tape Grabar
+  const seVeElFinal = () =>
+    expect
+      .poll(() =>
+        ventana.locator('li.ia time').last().evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          return e.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 2));
+        }),
+      )
+      .toBe(true);
+  await seVeElFinal();
+  await page.screenshot({ path: `e2e/capturas/${info.project.name}/asistente-conversacion.png` });
+  await medir(page, 'asistente-conversacion', celular);
+  await page.keyboard.press('Escape');
+  await expect(ventana).toBeHidden();
+  await expect(page).toHaveURL(/\/agenda$/);
+  await abrir();
+  await seVeElFinal();
+});
+
+test('si la orden termina con el chat cerrado no cambia de pantalla, y al abrirlo "Ir a la consulta" está a la vista', async ({ page }, info) => {
+  await page.route(EXTERNOS, (r) => r.abort());
+  await microfonoFalso(page);
+  const { paciente } = await idsDelSeed(page);
+  await simularIa(page, ({ contents, tools }) => {
+    if (!tools) return { text: JSON.stringify({ texto: 'Abrí una consulta nueva para María', cerrar: false }) };
+    if ('functionResponse' in contents.at(-1)!.parts[0]) return { text: 'Te abrí la consulta de María López. '.repeat(20) };
+    return { functionCall: { name: 'abrir_consulta_nueva', args: { paciente_id: paciente } } };
+  });
+  // La IA tarda: da tiempo a cerrar el chat
+  await page.route(/:generateContent/, async (r) => {
+    await new Promise((seguir) => setTimeout(seguir, 700));
+    await r.fallback();
+  });
+  await page.goto('/pacientes/nuevo');
+  await desbloquear(page);
+  const ventana = page.getByRole('dialog', { name: 'Asistente' });
+  await page.getByRole('button', { name: 'Asistente', exact: true }).click();
+  await ventana.getByRole('button', { name: 'Grabar', exact: true }).click();
+  await ventana.getByRole('button', { name: /Detener/ }).click();
+  await ventana.getByRole('button', { name: 'Cerrar', exact: true }).click();
+  // Cerrada, la ventana no existe para getByRole
+  await expect(page.locator('app-asistente li.ia')).toBeAttached({ timeout: 20000 });
+  await expect(page).toHaveURL(/\/pacientes\/nuevo$/);
+  await page.getByRole('button', { name: 'Asistente', exact: true }).click();
+  await expect(ventana.getByRole('button', { name: 'Ir a la consulta' })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: `e2e/capturas/${info.project.name}/asistente-ir.png` });
+  await medir(page, 'asistente-ir', info.project.name.startsWith('movil'));
+});
 
 test('la consulta cerrada abre arriba, con el nombre y Volver a la vista', async ({ page }) => {
   await page.route(EXTERNOS, (r) => r.abort());

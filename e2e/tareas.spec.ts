@@ -85,7 +85,7 @@ test('T3: ver el día en 1 toque y agendar por voz en 3', async ({ page }) => {
 
   await link(page, 'Pacientes').tap();
   toques = 0;
-  await tocar(link(page, 'Asistente'));
+  await tocar(boton(page, 'Asistente'));
   await tocar(boton(page, 'Grabar'));
   await tocar(boton(page, /Detener/));
   // Son cuatro idas y vueltas (transcribir, buscar, agendar, responder): con todo corriendo a la vez puede pasar de 5 s

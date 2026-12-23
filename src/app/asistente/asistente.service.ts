@@ -1,9 +1,10 @@
 import { formatDate } from '@angular/common';
-import { Injectable, inject, signal } from '@angular/core';
+import { effect, Injectable, inject, signal } from '@angular/core';
 import { Content, FunctionCall, FunctionDeclaration, FunctionResponsePart, Schema } from '@angular/fire/ai';
 import { Timestamp } from '@angular/fire/firestore';
 import { firstValueFrom } from 'rxjs';
 import { CitasService } from '../calendario/citas.service';
+import { ClaveService } from '../cifrado/clave.service';
 import { ErrorIa, INSTRUCCION_SISTEMA, IaService } from '../ia/ia.service';
 import { coincide } from '../pacientes/busqueda';
 import { PacientesService } from '../pacientes/pacientes.service';
@@ -82,17 +83,28 @@ export interface Destino {
 // Vueltas máximas de funciones por mensaje, para que un error del modelo no gaste la cuota en un bucle
 const MAX_VUELTAS = 5;
 
-// Chat de órdenes, fuera de los pacientes. La conversación vive en memoria mientras la app está abierta.
+// Chat de órdenes, fuera de los pacientes. La conversación vive solo en memoria y tiene nombres reales: se olvida junto con
+// la clave (al salir, al recargar o a los 30 minutos sin uso).
 // La IA no ve nombres ni documentos: los marcadores de todos los pacientes se mantienen durante la conversación (parte 23)
 @Injectable({ providedIn: 'root' })
 export class AsistenteService {
   private readonly ia = inject(IaService);
   private readonly pacientes = inject(PacientesService);
   private readonly citas = inject(CitasService);
+  private readonly clave = inject(ClaveService).clave;
 
   readonly mensajes = signal<MensajeChat[]>([]);
-  private readonly historial: Content[] = [];
-  private readonly seudonimos = new SeudonimosDeVarios();
+  private historial: Content[] = [];
+  private seudonimos = new SeudonimosDeVarios();
+
+  constructor() {
+    effect(() => {
+      if (this.clave()) return;
+      this.mensajes.set([]);
+      this.historial = [];
+      this.seudonimos = new SeudonimosDeVarios();
+    });
+  }
 
   private agregar(autor: Autor, texto: string) {
     this.mensajes.update((mensajes) => [...mensajes, { id: String(mensajes.length), autor, texto, creado: Timestamp.now() }]);
@@ -100,19 +112,26 @@ export class AsistenteService {
 
   // Manda el mensaje y ejecuta las funciones que pida la IA hasta que responda con texto. Devuelve a dónde ir, si la orden lo pide
   async enviar(texto: string): Promise<Destino | null> {
+    // Si la app se bloquea a mitad del pedido, lo que llegue después se descarta, también si ya entró otra médica: cada
+    // desbloqueo tiene su propia clave
+    const clave = this.clave();
+    const vigente = () => this.clave() === clave;
+    const { historial, seudonimos } = this;
     this.agregar('medica', texto);
-    const largo = this.historial.length;
-    this.historial.push({ role: 'user', parts: [{ type: 'text', text: texto }] });
+    const largo = historial.length;
+    historial.push({ role: 'user', parts: [{ type: 'text', text: texto }] });
     let destino: Destino | null = null;
     try {
-      this.seudonimos.agregar(await firstValueFrom(this.pacientes.pacientes()));
+      seudonimos.agregar(await firstValueFrom(this.pacientes.pacientes()));
       for (let vuelta = 0; vuelta < MAX_VUELTAS; vuelta++) {
+        if (!vigente()) return null;
         const respuesta = await this.ia.conversar({
-          contents: this.historial,
+          contents: historial,
           tools: [{ functionDeclarations: FUNCIONES }],
           systemInstruction: instruccion(new Date()),
-        }, this.seudonimos);
-        this.historial.push(respuesta.contenido);
+        }, seudonimos);
+        if (!vigente()) return null;
+        historial.push(respuesta.contenido);
         if (!respuesta.funciones.length) {
           this.agregar('ia', sinMarkdown(respuesta.texto));
           return destino;
@@ -120,16 +139,18 @@ export class AsistenteService {
         const partes: FunctionResponsePart[] = [];
         for (const funcion of respuesta.funciones) {
           const { resultado, destino: hacia } = await this.ejecutar(funcion);
+          if (!vigente()) return null;
           destino = hacia ?? destino;
           partes.push({ type: 'functionResponse', functionResponse: { id: funcion.id, name: funcion.name, response: resultado } });
         }
         // La Gemini Developer API recibe las respuestas de las funciones con el rol user (rechaza el rol function)
-        this.historial.push({ role: 'user', parts: partes });
+        historial.push({ role: 'user', parts: partes });
       }
       throw new ErrorIa('El asistente no pudo completar el pedido. Probá de nuevo con otras palabras.');
     } catch (error) {
       // Un turno a medias (por ejemplo, una función sin su respuesta) haría fallar los mensajes siguientes
-      this.historial.length = largo;
+      historial.length = largo;
+      if (!vigente()) return null;
       throw error;
     }
   }

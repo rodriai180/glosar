@@ -5,7 +5,8 @@
 ol {
   list-style: none;
   margin: 0;
-  padding: 0 0 1rem;
+  // Al final de la conversación, el último mensaje no queda debajo de la burbuja del asistente
+  padding: 0 0 calc(1rem + var(--burbuja));
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -70,6 +71,10 @@ form {
     min-width: 0;
     resize: none;
   }
+}
+
+.final {
+  scroll-margin-bottom: var(--fijo-abajo);
 }
 
 // Si tocó Escribir sin querer: en su propia línea, encima de la caja

@@ -18,7 +18,7 @@ Caminos a los que llega la fase 3. Se cuentan desde la pantalla inicial de cada 
 | T2 | Pacientes | paciente > Ficha > informe | 2 (desde el paciente, parte 13) |
 | T2 | Pacientes | paciente > Evolución > fecha | 2 (desde el paciente, parte 25) |
 | T3 | Pacientes | Agenda (ver a quién atiende hoy) | 1 |
-| T3 | Pacientes | Asistente > Grabar > Detener (agendar por voz) | 3 |
+| T3 | Pacientes | Burbuja del asistente > Grabar > Detener (agendar por voz; desde cualquier pantalla con barra) | 3 |
 
 ## Pantallas
 
@@ -33,7 +33,7 @@ Caminos a los que llega la fase 3. Se cuentan desde la pantalla inicial de cada 
 | Nueva consulta (abre la consulta sin formulario; si hay una abierta de hoy, ofrece continuarla) | /pacientes/:id/consultas/nueva |
 | Consulta (abierta: Grabar fijo abajo, Cambiar datos y Más opciones con en vivo, adjuntos, sugerencias, faltantes y pendientes; cerrada: informe y notas posteriores) | /pacientes/:id/consultas/:id |
 | Cerrar consulta (el informe se genera solo al entrar y se lee como borrador; se toca una sección para corregirla; "Confirmar y cerrar" fijo abajo; cerrada: informe, Compartir PDF y Volver al paciente) | /pacientes/:id/consultas/:id/cerrar |
-| Asistente (Grabar como en la consulta y tres ejemplos para tocar) | /asistente |
+| Asistente (chat flotante que abre la burbuja: Grabar como en la consulta y tres ejemplos para tocar) | sin ruta: sobre cualquier pantalla con barra |
 | Agenda (abre en hoy; "Abrir consulta" en cada cita, destacada solo en la cita en curso o la próxima; Mover y Cancelar en segundo plano; "Nueva cita" arriba, junto al título; un día vacío ofrece agendar) | /agenda |
 | Plantillas, nueva, editar | /plantillas, /plantillas/nueva, /plantillas/:id |
 | Guías clínicas (la lista; "Cargar una guía" plegado) | /guias |
@@ -44,13 +44,14 @@ Caminos a los que llega la fase 3. Se cuentan desde la pantalla inicial de cada 
 
 ## Navegación
 
-- Celular: barra inferior con 3 destinos: Pacientes, Agenda y Asistente. El Menú (tres rayitas con su texto) va fijo arriba a la izquierda. Tiene Importar paciente, Plantillas, Guías, Configuración, Registro de accesos, uso de IA y Cerrar sesión
+- Celular: barra inferior con 2 destinos: Pacientes y Agenda. El Menú (tres rayitas con su texto) va fijo arriba a la izquierda. Tiene Importar paciente, Plantillas, Guías, Configuración, Registro de accesos, uso de IA y Cerrar sesión
 - Escritorio: los mismos destinos en una barra superior, alineados a la izquierda y sin íconos (son del celular), y el Menú siempre a la vista en una barra lateral fija a la izquierda, sin botón
 - La barra (src/app/shared/navegacion.ts) aparece solo con sesión, acceso y clave abierta. Se oculta en la consulta abierta y al cerrarla, y en el celular los destinos de abajo se esconden mientras se escribe en un campo
+- Asistente (src/app/asistente/burbuja.ts): una burbuja abajo a la derecha en todas las pantallas con barra; en el celular se esconde mientras se escribe. No tapa los botones fijos, y al bajar hasta el final no tapa nada: sube si la pantalla tiene algo fijo abajo, y cada pantalla deja lugar al final. Abre un chat flotante (una ventana en la esquina en escritorio, casi toda la pantalla en el celular) que cierran "Cerrar", tocar afuera, Escape y el botón atrás de Android; mientras está abierto, el resto de la pantalla espera. Grabar es la acción principal y espera el toque. Cerrado conserva la conversación hasta salir o bloquearse la app; cerrar mientras graba pregunta antes. Si la orden termina con el chat cerrado no cambia de pantalla: deja "Ir a la consulta"
 - Menú en el celular: panel desde la izquierda con filas grandes; lo cierran tocar afuera, Escape, el botón atrás y elegir una fila
 - Volver: un solo componente (src/app/shared/volver.ts), arriba, con flecha y texto, en las pantallas internas (paciente, consulta, cierre, plantilla). Los destinos de la barra y del Menú no lo llevan
 - El uso de IA está en el Menú y aparece en pantalla solo como aviso, desde el 80 % (R13)
-- Acción principal: un solo botón destacado por pantalla, al alcance del pulgar
+- Acción principal: un solo botón destacado por pantalla, al alcance del pulgar (la burbuja del asistente no cuenta: es la misma en todas)
 - La pantalla de inicio es la tarea más frecuente, no un menú de links
 - Volver siempre funciona y no pierde lo cargado
 

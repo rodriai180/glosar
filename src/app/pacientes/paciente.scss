@@ -1,3 +1,25 @@
+// La caja de texto queda abajo aunque haya pocas notas (y la burbuja del asistente, encima): el chat ocupa lo que sobra
+.pagina:has(app-chat) {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--fijo-arriba));
+
+  // En una columna flex los márgenes se suman: con estos, las pestañas no se mueven al pasar de una a otra
+  h1 {
+    margin-bottom: 0;
+  }
+
+  .pestanas {
+    margin-top: 0.125rem;
+  }
+}
+
+app-chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 h1 {
   margin-bottom: 0.25rem;
 }
@@ -29,8 +51,13 @@ h1 {
 }
 
 @media (max-width: 767.98px) {
+  // Descuenta también la barra de abajo (src/styles.scss)
+  .pagina:has(app-chat) {
+    min-height: calc(100dvh - var(--fijo-arriba) - 4.25rem - env(safe-area-inset-bottom));
+  }
+
   .consultas {
-    margin-bottom: 5rem;
+    margin-bottom: 4.5rem;
   }
 
   .nueva-consulta {

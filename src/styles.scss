@@ -19,6 +19,10 @@
   --lateral: calc(16rem + env(safe-area-inset-left, 0px));
   --fijo-arriba: calc(env(safe-area-inset-top, 0px) + var(--banda));
   --fijo-abajo: env(safe-area-inset-bottom, 0px);
+  // La burbuja del asistente (src/app/asistente/burbuja.ts): el lugar que se le deja al final de cada pantalla, y cuánto sube
+  // para no tapar los botones que la pantalla tiene fijos abajo
+  --burbuja: 0px;
+  --sobre-burbuja: 0px;
 }
 
 // La franja "Sin conexión" (src/app/shared/sin-conexion.ts)
@@ -66,6 +70,25 @@ body {
   body:has(.barra) {
     --fijo-arriba: calc(3.5rem + 1px + var(--banda));
     padding-left: var(--lateral);
+  }
+}
+
+// En un chat el lugar se deja dentro de la lista (chat.scss), para que la caja de texto siga pegada abajo
+body:has(.burbuja) {
+  --burbuja: 4.5rem;
+
+  .pagina:not(:has(app-chat)) {
+    padding-bottom: calc(1rem + var(--burbuja));
+  }
+}
+
+body:has(main app-chat) {
+  --sobre-burbuja: 6.5rem;
+}
+
+@media (max-width: 767.98px) {
+  body:has(.nueva-consulta) {
+    --sobre-burbuja: 3.75rem;
   }
 }
 

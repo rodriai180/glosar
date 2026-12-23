@@ -32,4 +32,12 @@ describe('Grabadora', () => {
     expect(await audio.text()).toBe('abcd');
     expect(detenerPista).toHaveBeenCalled();
   });
+
+  it('R8: si al llegar el permiso ya no hace falta, apaga el micrófono sin grabar', async () => {
+    detenerPista.mockReset();
+    const empezar = vi.spyOn(MediaRecorderFalso.prototype, 'start');
+    await new Grabadora().iniciar(() => false);
+    expect(detenerPista).toHaveBeenCalledOnce();
+    expect(empezar).not.toHaveBeenCalled();
+  });
 });

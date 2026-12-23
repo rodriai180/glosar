@@ -14,7 +14,7 @@ Una carpeta por funcionalidad, cada una con sus componentes, servicios y tests:
 - voz/: grabación de notas de voz
 - calendario/: agenda y sincronización con Google Calendar
 - cifrado/: frase secreta, clave de datos en memoria y cifrado de lo que identifica al paciente
-- asistente/: chat de órdenes con function calling
+- asistente/: chat de órdenes con function calling, dentro de una burbuja flotante (burbuja.ts, en app.html)
 - registro/: registro de accesos
 - importar-exportar/: importación de markdown (con eventos y plantilla propuestos por la IA, parte 30) y exportación a PDF y a FHIR R4
 - evolucion/: medicación y paraclínica en el tiempo (pestaña Evolución, gráficos, anulaciones)

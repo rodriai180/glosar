@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, NavigationError, Router, RouterOutlet } from '@angular/router';
+import { Burbuja } from './asistente/burbuja';
 import { IndicadorUso } from './ia/indicador-uso';
 import { SesionService } from './auth/sesion.service';
 import { Navegacion } from './shared/navegacion';
@@ -8,7 +9,7 @@ import { NoCargo } from './shared/no-cargo';
 import { SinConexion } from './shared/sin-conexion';
 
 @Component({
-  imports: [IndicadorUso, Navegacion, NoCargo, RouterOutlet, SinConexion],
+  imports: [Burbuja, IndicadorUso, Navegacion, NoCargo, RouterOutlet, SinConexion],
   selector: 'app-root',
   host: { '(window:online)': 'reintentar()' },
   templateUrl: './app.html',

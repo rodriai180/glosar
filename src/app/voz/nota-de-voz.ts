@@ -28,7 +28,7 @@ export const MENSAJE_SIN_MICROFONO =
       }
       @default {
         <!-- Donde no es la acción principal es solo el micrófono, para no achicar la caja de texto -->
-        <button type="button" [class]="claseBoton()" [attr.aria-label]="principal() ? null : 'Grabar nota de voz'" (click)="grabar()">
+        <button type="button" [class]="claseBoton()" [attr.aria-label]="principal() ? null : 'Grabar nota de voz'" [disabled]="estado() === 'iniciando'" (click)="grabar()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
           @if (principal()) {
             Grabar
@@ -143,33 +143,41 @@ export class NotaDeVoz {
   // Sin micrófono, la médica elige escribir
   readonly escribir = output<void>();
 
-  protected readonly estado = signal<'inactiva' | 'grabando' | 'transcribiendo' | 'fallo'>('inactiva');
+  protected readonly estado = signal<'inactiva' | 'iniciando' | 'grabando' | 'transcribiendo' | 'fallo'>('inactiva');
   protected readonly aviso = signal('');
   protected readonly sinMicrofono = signal(false);
   private readonly segundos = signal(0);
   protected readonly tiempo = computed(() => `${Math.floor(this.segundos() / 60)}:${String(this.segundos() % 60).padStart(2, '0')}`);
   readonly grabando = computed(() => this.estado() === 'grabando');
   // Salir ahora perdería lo grabado
-  readonly conAudio = computed(() => this.estado() !== 'inactiva');
+  readonly conAudio = computed(() => !['inactiva', 'iniciando'].includes(this.estado()));
 
   private audio?: Blob;
+  // Cancelar cambia el número: un permiso de micrófono que llega después ya no empieza a grabar
+  private intento = 0;
   private reloj?: ReturnType<typeof setInterval>;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => clearInterval(this.reloj));
+    inject(DestroyRef).onDestroy(() => this.cancelar());
   }
 
   protected async grabar() {
     this.aviso.set('');
     this.sinMicrofono.set(false);
+    const intento = ++this.intento;
+    const sigue = () => this.intento === intento;
+    this.estado.set('iniciando');
     try {
-      await this.grabadora.iniciar();
+      await this.grabadora.iniciar(sigue);
+      if (!sigue()) return;
       this.estado.set('grabando');
       this.aviso.set('Grabando... Tocá Detener cuando termines.');
       this.segundos.set(0);
       this.reloj = setInterval(() => this.segundos.update((s) => s + 1), 1000);
     } catch (error) {
       console.error(error);
+      if (!sigue()) return;
+      this.estado.set('inactiva');
       const sinPermiso = (error as DOMException).name === 'NotAllowedError';
       this.sinMicrofono.set(sinPermiso);
       this.aviso.set(sinPermiso ? MENSAJE_SIN_MICROFONO : 'No se pudo usar el micrófono. Podés escribir la nota.');
@@ -204,6 +212,17 @@ export class NotaDeVoz {
       const motivo = error instanceof ErrorIa ? error.message : 'No se pudo transcribir la nota de voz.';
       this.aviso.set(`${motivo} La grabación no se perdió.`);
     }
+  }
+
+  // Corta la grabación en curso, o la que está por empezar, y la tira: al cerrar el chat o irse de la pantalla el micrófono
+  // no puede quedar abierto
+  cancelar() {
+    this.intento++;
+    if (this.estado() === 'iniciando') this.estado.set('inactiva');
+    if (!this.grabando()) return;
+    clearInterval(this.reloj);
+    this.descartar();
+    this.grabadora.detener().catch((error) => console.error(error));
   }
 
   protected descartar() {

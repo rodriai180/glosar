@@ -55,6 +55,30 @@ describe('NotaDeVoz', () => {
     expect(ver()).toEqual({ boton: 'Grabar', aviso: undefined });
   });
 
+  it('R8: irse de la pantalla mientras graba apaga el micrófono y no transcribe', async () => {
+    const { fixture, tocar } = await crear();
+    await tocar();
+    fixture.destroy();
+    expect(grabadora.detener).toHaveBeenCalledOnce();
+    expect(ia.transcribir).not.toHaveBeenCalled();
+  });
+
+  it('R8: si el permiso del micrófono llega después de irse de la pantalla, no empieza a grabar', async () => {
+    let permitir!: () => void;
+    grabadora.iniciar.mockReturnValue(new Promise<void>((resolve) => (permitir = resolve)));
+    const { fixture, elemento, tocar } = await crear();
+    await tocar();
+    // Esperando el permiso, un segundo toque no abre otro micrófono
+    expect(elemento.querySelector('button')!.disabled).toBe(true);
+    const sigue = grabadora.iniciar.mock.calls[0][0];
+    expect(sigue()).toBe(true);
+    fixture.destroy();
+    expect(sigue()).toBe(false);
+    permitir();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(fixture.componentInstance.grabando()).toBe(false);
+  });
+
   it('grabando muestra el tiempo y cambia de color', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const { fixture, elemento, tocar, ver } = await crear(true);

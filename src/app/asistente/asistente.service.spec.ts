@@ -1,7 +1,9 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Timestamp } from 'firebase/firestore';
 import { of } from 'rxjs';
 import { CitasService } from '../calendario/citas.service';
+import { ClaveService } from '../cifrado/clave.service';
 import { ErrorIa, IaService } from '../ia/ia.service';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { AsistenteService, FUNCIONES, instruccion } from './asistente.service';
@@ -22,6 +24,7 @@ describe('AsistenteService', () => {
   ];
   const ia = { conversar: vi.fn() };
   const citas = { crear: vi.fn(), citas: vi.fn() };
+  const clave = signal<object | null>({});
   let asistente: AsistenteService;
   // Respuestas simuladas de la IA, en orden, y lo que recibió en cada llamada (el historial se comparte, así que se copia)
   let respuestas: unknown[] = [];
@@ -30,6 +33,7 @@ describe('AsistenteService', () => {
 
   beforeEach(() => {
     pedidos.length = 0;
+    clave.set({});
     ia.conversar.mockReset().mockImplementation(async (pedido) => {
       pedidos.push(structuredClone({ contents: pedido.contents }));
       return respuestas.shift();
@@ -39,6 +43,7 @@ describe('AsistenteService', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: IaService, useValue: ia },
+        { provide: ClaveService, useValue: { clave } },
         { provide: CitasService, useValue: citas },
         { provide: PacientesService, useValue: { pacientes: () => of(pacientes) } },
       ],
@@ -125,6 +130,38 @@ describe('AsistenteService', () => {
     respuestas = [responde('Hola.')];
     await asistente.enviar('hola');
     expect(pedidos.at(-1)!.contents.map((c) => c.role)).toEqual(['user']);
+  });
+
+  it('la conversación se olvida al salir o bloquearse: quien entra después no la ve ni la manda a la IA', async () => {
+    respuestas = [responde('Hoy ves a María López a las 10:00.')];
+    await asistente.enviar('¿a quién veo hoy?');
+    clave.set(null);
+    TestBed.tick();
+    expect(asistente.mensajes()).toEqual([]);
+    clave.set({});
+    TestBed.tick();
+    respuestas = [responde('Hola.')];
+    await asistente.enviar('hola');
+    expect(pedidos.at(-1)!.contents).toHaveLength(1);
+    expect(asistente.mensajes().map((m) => m.texto)).toEqual(['hola', 'Hola.']);
+  });
+
+  it('una respuesta que llega después de bloquearse no aparece ni ejecuta nada, tampoco si ya entró otra médica', async () => {
+    for (const despues of [null, {}]) {
+      clave.set({});
+      let llegar!: (respuesta: unknown) => void;
+      ia.conversar.mockImplementationOnce(() => new Promise((resolve) => (llegar = resolve)));
+      const pedido = asistente.enviar('agendame a María el martes a las 10');
+      await vi.waitFor(() => expect(llegar).toBeDefined());
+      clave.set(null);
+      TestBed.tick();
+      clave.set(despues);
+      TestBed.tick();
+      llegar(pide({ name: 'crear_cita', args: { paciente_id: 'pm', inicio: '2026-12-22T10:00' } }));
+      expect(await pedido).toBeNull();
+      expect(citas.crear).not.toHaveBeenCalled();
+      expect(asistente.mensajes()).toEqual([]);
+    }
   });
 
   it('corta si la IA pide funciones sin parar', async () => {

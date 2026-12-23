@@ -6,7 +6,7 @@
 |---|---|---|---|
 | MVP (partes 1 a 20) | Documentar consultas hablando, con informes, agenda y asistente | hecha, sin cierre formal | Por definir |
 | 2 (partes 21 a 30) | Pedidos de la médica del 20/12/2026: cifrado, seudonimización, VGI, Evolución, adjuntos, modo en vivo, guías, FHIR | hecha, sin cierre formal; pruebas humanas pendientes | Por definir |
-| 3 (partes 1 a 5) | Usabilidad en el celular, con la menor cantidad de toques | en curso | |
+| 3 (partes 1 a 6) | Usabilidad en el celular, con la menor cantidad de toques | en curso | |
 
 Plan de las dos primeras: docs/plan/cerrados/PLAN_MVP_Y_FASE2.md.
 
@@ -26,6 +26,7 @@ Plan de las dos primeras: docs/plan/cerrados/PLAN_MVP_Y_FASE2.md.
 - firebase.json todavía configura Storage (reglas y emulador) aunque la app no lo usa: adopción del método
 - asistente/asistente.service.ts: la descripción de `abrir_consulta_nueva` y su aviso hablan de un formulario que desde la parte 3 no existe. Cambiarlos es cambiar el prompt (hay que correr evals/ con la IA real): fase 4
 - Mejoras de uso que quedaron afuera del repaso (fase 3, parte 5): la plantilla VGI como lectura con secciones plegadas; "Hoy" elegido en Evolución parece el botón principal; avisar "Se guarda cuando vuelva la señal" al guardar sin conexión; el chat vacía el texto antes de saber si se guardó; la Ficha repite datos del encabezado
+- Mejoras de la burbuja (revisor-ux, fase 3, parte 6): un punto cuando el asistente respondió o falló con el chat cerrado; en Nuevo paciente a 360 px pisa la esquina de "Cancelar" hasta que se baja; con el chat abierto sobre un formulario a medio cargar, una orden que cambia de pantalla pierde lo escrito; el aviso al cerrar grabando dice "salir" y ella tocó "Cerrar"; un micrófono como ícono en lugar del globo; capturas del error y de escribir
 
 ## Decisiones a confirmar
 
@@ -53,6 +54,7 @@ Plan de las dos primeras: docs/plan/cerrados/PLAN_MVP_Y_FASE2.md.
 | Pendientes del dictado: se guardan sin confirmar, marcados "(del dictado)", y la médica descarta los que sobran | médica | 2 |
 | Modo en vivo: cómo se obtiene el consentimiento del paciente (la app no lo pide ni lo registra); grabar cuenta como uso para el bloqueo de 30 minutos | médica | 2 |
 | Paraclínica: coma decimal y punto de miles ("1.234" es 1234; "0.012" y "1.05" son decimales) | médica | 2 |
+| Asistente en burbuja (parte 6 de la fase 3): con el chat abierto el resto de la pantalla espera, también en escritorio (tocar afuera lo cierra), para no grabar dos cosas a la vez; la conversación se olvida al salir o a los 30 minutos sin uso (con la frase creada); si la orden termina con el chat cerrado, no cambia de pantalla y deja "Ir a la consulta" | usuario | 3 |
 
 ## Decisiones tomadas
 
@@ -63,6 +65,7 @@ Plan de las dos primeras: docs/plan/cerrados/PLAN_MVP_Y_FASE2.md.
 | 22/12/2026 | La app se abre sin frase hasta que la médica la crea en Configuración | pedido del usuario, para probar el producto |
 | 22/12/2026 | Adopción del Método RodriAI; el plan de partes 1 a 32 pasa a cerrados | ordenar documentos y medir usabilidad |
 | 22/12/2026 | La fase 3 se abre con más de 5 pruebas humanas pendientes; se hacen al terminarla | pedido del usuario: no conviene probar pantallas que van a cambiar |
+| 23/12/2026 | El asistente deja de ser un destino de la barra: es una burbuja abajo a la derecha que abre un chat flotante, con Grabar primero. Va como parte 6 de la fase 3, antes de las pruebas humanas | pedido del usuario |
 | 23/12/2026 | En escritorio la barra superior va a la izquierda y sin íconos, y el contenido usa todo el ancho | pedido del usuario |
 | 23/12/2026 | En escritorio el Menú deja de ser un botón de la barra: queda siempre a la vista, fijo a la izquierda | pedido del usuario |
 | 23/12/2026 | En el celular el Menú pasa de la barra inferior a arriba a la izquierda; abajo quedan Pacientes, Agenda y Asistente | pedido del usuario: es donde lo tienen las demás apps |
@@ -87,6 +90,7 @@ Con más de 5 pendientes no se abre otra fase.
 | Pasar un Bundle FHIR exportado por el validador oficial (validator_cli.jar) | usuario | PC | 2 |
 | Cierre, agenda y asistente en el celular (parte 4): "Compartir PDF" abre el menú de compartir en Android Chrome y en la PWA del iPhone; cuánto tarda el informe real con Gemini y si "Armando el informe..." alcanza para esperar; si entiende que las secciones punteadas se tocan para corregir; Grabar en el asistente | usuario | Android y iPhone | 3 |
 | Consulta en el celular (parte 3): permiso de micrófono la primera vez en Android e iOS; grabar, cortar la red, Detener y Reintentar con una mano; el contador y el rojo de "Detener" al sol; el aviso al salir grabando en la PWA de iOS; una grabación de más de 5 minutos | usuario | Android y iPhone | 3 |
+| Burbuja y chat del asistente (parte 6): con el teclado abierto se ve lo que escribe, el botón atrás lo cierra y una nota de voz real agenda | usuario | Android y iPhone | 3 |
 | T1, T2 y T3 completas en su celular (parte 5); anotar dónde dudó. De paso: abrir la app instalada en modo avión y usarla con la letra del sistema grande | usuario | Android y iPhone | 3 |
 | T1 en su celular, sin ayuda ni explicación previa (parte 5). Anotar toques, tiempo y dónde dudó | médica | su celular | 3 |
 | Encontrar la agenda y un informe anterior sin haber visto nunca la app (parte 5) | alguien nuevo | cualquier celular | 3 |
