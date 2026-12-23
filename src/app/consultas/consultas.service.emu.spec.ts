@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { RulesTestEnvironment } from '@firebase/rules-unit-testing';
+import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { firstValueFrom } from 'rxjs';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { borrarCuentas, emuladores, entornoDePrueba, habilitar, hasta, informeDeTexto, nuevaConsulta } from '../testing/emuladores';
+import { PLANTILLAS_DE_TIPO } from '../plantillas/tipos';
 import { ConsultasService } from './consultas.service';
 
 const { auth, providers, iniciarSesion } = emuladores('consultas-emu');
@@ -87,6 +89,31 @@ describe('ConsultasService contra los emuladores', () => {
     await expect(
       consultas.cerrar(pacienteId, id, informeDeTexto('Otro informe')),
     ).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('R3, R6 y R14: Cambiar datos corrige fecha, tipo, plantilla y motivo mientras está abierta; cerrada, no', async () => {
+    const id = await abrir();
+    const { id: pid, nombre, secciones } = PLANTILLAS_DE_TIPO['Geriatría (VGI)'];
+    const datos = { fecha: new Date(2026, 11, 19, 8), tipo: 'Primera vez' as const, tipoHistoria: 'Geriatría (VGI)' as const, plantilla: { id: pid, nombre, secciones }, motivo: 'Caídas de Ana Pérez' };
+    await consultas.cambiarDatos(pacienteId, id, datos);
+    const cambiada = await hasta(consultas.consulta(pacienteId, id), (c) => c?.motivo === 'Caídas de Ana Pérez');
+
+    // R6: el motivo se guarda seudonimizado; R14: el cambio queda en el registro de accesos
+    let guardado = '';
+    let entradas: string[] = [];
+    await env.withSecurityRulesDisabled(async (contexto) => {
+      const db = contexto.firestore();
+      guardado = (await getDoc(doc(db, 'pacientes', pacienteId, 'consultas', id))).data()!['motivo'];
+      entradas = (await getDocs(collection(db, 'registro'))).docs.map((d) => d.data()).filter((e) => e['entidadId'] === id).map((e) => e['accion']);
+    });
+    expect(guardado).not.toMatch(/Ana|Pérez/);
+    expect(guardado).toContain('[PACIENTE');
+    expect(entradas.sort()).toEqual(['crear', 'editar']);
+    expect(cambiada).toMatchObject({ tipo: 'Primera vez', tipoHistoria: 'Geriatría (VGI)', plantilla: { id: 'tipo-vgi' }, estado: 'abierta' });
+    expect(cambiada!.fecha.toDate()).toEqual(new Date(2026, 11, 19, 8));
+
+    await consultas.cerrar(pacienteId, id, informeDeTexto('Informe'));
+    await expect(consultas.cambiarDatos(pacienteId, id, { ...datos, motivo: 'Otro' })).rejects.toMatchObject({ code: 'permission-denied' });
   });
 
   it('cerrada, no acepta mensajes nuevos y sí notas posteriores', async () => {

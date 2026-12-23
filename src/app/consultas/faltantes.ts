@@ -1,7 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 
-// Qué secciones de la plantilla faltan en la consulta. Queda fija arriba mientras la médica dicta (siempre a la vista)
-// y cerrada, con las faltantes nombradas; abierta, se marcan o desmarcan tocándolas. Las marca también la transcripción
+// Qué secciones de la plantilla faltan en la consulta, dentro de "Más opciones" (la cantidad se ve sin abrirlo).
+// Plegada, con las faltantes nombradas; abierta, se marcan o desmarcan tocándolas. Las marca también la transcripción
 // de cada nota de voz
 @Component({
   selector: 'app-faltantes',
@@ -22,11 +22,7 @@ import { Component, computed, input, output } from '@angular/core';
   styles: `
     :host {
       display: block;
-      position: sticky;
-      top: var(--fijo-arriba);
-      z-index: 1;
       padding-bottom: 1rem;
-      background: var(--color-background);
     }
     .faltantes {
       padding: 0.75rem 1rem;

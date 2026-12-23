@@ -53,3 +53,36 @@ describe('Chat', () => {
     expect(textarea.value).toBe('');
   });
 });
+
+@Component({
+  imports: [Chat],
+  template: `<app-chat [mensajes]="[]" escrituraPlegada (enviar)="enviados.push($event)"><button type="button">Grabar</button></app-chat>`,
+})
+class AnfitrionPlegado {
+  readonly enviados: string[] = [];
+}
+
+describe('Chat con la escritura plegada', () => {
+  it('muestra la acción proyectada y "Escribir"; al tocarlo aparece la caja con el foco, y al enviar se pliega', async () => {
+    const fixture = TestBed.createComponent(AnfitrionPlegado);
+    await fixture.whenStable();
+    const elemento = fixture.nativeElement as HTMLElement;
+    const botones = () => [...elemento.querySelectorAll('form button')].map((b) => b.textContent!.trim());
+    expect(elemento.querySelector('textarea')).toBeNull();
+    expect(botones()).toEqual(['Grabar', 'Escribir']);
+
+    [...elemento.querySelectorAll<HTMLButtonElement>('form button')].find((b) => b.textContent!.trim() === 'Escribir')!.click();
+    await fixture.whenStable();
+    const textarea = elemento.querySelector('textarea')!;
+    expect(document.activeElement).toBe(textarea);
+    expect(botones()).toEqual(['Grabar', 'Enviar']);
+
+    textarea.value = 'Sin fiebre';
+    textarea.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    elemento.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.enviados).toEqual(['Sin fiebre']);
+    expect(elemento.querySelector('textarea')).toBeNull();
+  });
+});

@@ -27,6 +27,8 @@ Plan de las dos primeras: docs/plan/cerrados/PLAN_MVP_Y_FASE2.md.
 - Revisión de la parte 1, no bloqueante. Consulta abierta: el título queda medio tapado por el Volver fijo y Nueva consulta no tiene Volver arriba: parte 3
 - Revisión de la parte 1, no bloqueante. Menú: "IA hoy" en 16 px con el color de las filas y "Cerrar sesión" como fila propia; Volver con el mismo margen arriba, fijo o no; test de "Entrar con otra cuenta" en Sin acceso; la barra vuelve a mostrarse al navegar con un campo enfocado (navegacion.ts); restaurar `showModal` y `close` en navegacion.spec.ts: parte 5
 - Revisión de la parte 2, no bloqueante. Paciente con consulta abierta: "Abierta · Continuar" compite con "Nueva consulta" (dos botones rellenos): parte 3. Evolución: "Enalapril 10 mg al díaDesde 24/11/2026" sin espacio: parte 4. Inicio sin resultados: ocultar "Nuevo paciente" de arriba y decir "con esa búsqueda" si se buscó un documento; Nuevo paciente: Guardar apagado no dice qué falta: parte 5
+- Revisión de la parte 3, no bloqueante. Consulta: mostrar el nombre del paciente en el título; si se toca "Escribir" sin querer, volver a "Grabar" grande sin tener que mandar algo; aviso de fallo más corto (ocupa un tercio de la pantalla); qué pasa al tocar "Escribir" o "Cerrar consulta" mientras graba (test o desactivarlos): parte 5
+- e2e/sesion.setup.ts: el ingreso por la ventana emergente del emulador de Auth a veces no termina (en la parte 3 falló los 3 intentos una vez y pasó al volver a correr). Hace que `npm run ux` falle sin motivo: parte 5
 
 ## Decisiones a confirmar
 
@@ -42,6 +44,7 @@ Plan de las dos primeras: docs/plan/cerrados/PLAN_MVP_Y_FASE2.md.
 | Tramos de 60 segundos en el modo en vivo | usuario | 2 |
 | Navegación (parte 1 de la fase 3): Menú como panel desde la derecha; la barra se esconde en el celular mientras se escribe; Volver solo en pantallas internas; "Cerrar sesión" también en Sin acceso y Desbloquear, que ya no tienen encabezado | usuario | 3 |
 | Pacientes (parte 2 de la fase 3): sin pacientes no se muestra el buscador; "Crear «lo escrito»" lo pasa como documento si son solo números (en el estado de la navegación, nunca en la URL); el documento abre el teclado numérico, que en iOS no tiene punto, guion ni letras (un pasaporte extranjero no se puede escribir); en el celular "Nueva consulta" queda fija abajo, sobre la barra; las consultas muestran la fecha sin la hora; al guardar un paciente nuevo, Volver no regresa al formulario | usuario | 3 |
+| Documentar hablando (parte 3 de la fase 3): Nueva consulta abre sin formulario y se corrige en "Cambiar datos" (plegado); "ya hay una abierta de hoy" se ofrece también desde una cita (Continuar la vincula a esa); la nota de voz que falla queda en memoria hasta Reintentar o Descartar, y se pierde al recargar la página; salir mientras graba lo pregunta con la ventana del navegador; con la consulta abierta, escribir queda en "Escribir" y se pliega al enviar | usuario | 3 |
 | Plantillas de Medicina interna, Emergencia y Seguimiento geriátrico (provisorias) | médica | 2 |
 | Guías a cargar; secciones desde los títulos de markdown (sin títulos: "Introducción" partida por párrafos); "según las guías" responde solo con fragmentos, sin la historia; sugerencias con un botón, sin guardarse ni pasar al informe | médica | 2 |
 | Pfeiffer a Yesavage: si el umbral son errores o aciertos. Hoy la app muestra las dos escalas y decide la médica | médica | 2 |
@@ -80,3 +83,4 @@ Con más de 5 pendientes no se abre otra fase.
 | 10 minutos en modo en vivo, transcritos en orden y con faltantes actualizados (Wake Lock, Safari y Chrome) | médica | su celular | 2 |
 | Pregunta sobre el tema de una guía real cargada: responde citando guía y año | médica | cualquiera | 2 |
 | Pasar un Bundle FHIR exportado por el validador oficial (validator_cli.jar) | usuario | PC | 2 |
+| Consulta en el celular (parte 3): permiso de micrófono la primera vez en Android e iOS; grabar, cortar la red, Detener y Reintentar con una mano; el contador y el rojo de "Detener" al sol; el aviso al salir grabando en la PWA de iOS; una grabación de más de 5 minutos | usuario | Android y iPhone | 3 |

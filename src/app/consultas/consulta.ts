@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Adjuntar } from '../adjuntos/adjuntar';
@@ -13,16 +13,20 @@ import { MensajeConsulta } from '../shared/modelo';
 import { Volver } from '../shared/volver';
 import { EnVivo } from '../voz/en-vivo';
 import { NotaDeVoz } from '../voz/nota-de-voz';
+import { CambiarDatos } from './cambiar-datos';
 import { ConsultasService } from './consultas.service';
 import { Faltantes } from './faltantes';
 import { Pendientes } from './pendientes';
 import { PendientesService } from './pendientes.service';
 import { VistaInforme } from './vista-informe';
 
-// Chat de una consulta. Abierta: mensajes, secciones que faltan, pendientes y cierre. Cerrada: el informe y solo notas posteriores.
+// Chat de una consulta. Abierta: la acción principal es Grabar (fija abajo, con Escribir al lado); los datos se corrigen
+// en "Cambiar datos" y lo demás (en vivo, adjuntar, sugerencias, faltantes, pendientes) está en "Más opciones".
+// Cerrada: el informe y solo notas posteriores.
 @Component({
   selector: 'app-consulta',
-  imports: [Adjuntar, Chat, DatePipe, EnVivo, Faltantes, NotaDeVoz, Pendientes, RouterLink, Sugerencias, VistaInforme, Volver],
+  imports: [Adjuntar, CambiarDatos, Chat, DatePipe, EnVivo, Faltantes, NotaDeVoz, Pendientes, RouterLink, Sugerencias, VistaInforme, Volver],
+  host: { '(window:beforeunload)': 'alCerrarPestana($event)' },
   template: `
     <main class="pagina">
       @if (!enVivo()) {
@@ -38,6 +42,12 @@ import { VistaInforme } from './vista-informe';
           }
         </div>
         <p class="secundario">{{ c.tipoHistoria ? c.tipoHistoria + ' · ' : '' }}{{ c.motivo }}</p>
+        @if (avisoVinculo) {
+          <p class="aviso-vinculo" role="alert">{{ avisoVinculo }}</p>
+        }
+        @if (!cerrada()) {
+          <app-cambiar-datos [pacienteId]="pacienteId()" [consulta]="c" />
+        }
         @if (cerrada()) {
           <p class="secundario" role="status">
             Consulta cerrada el {{ c.cerrada?.toDate() | date: 'dd/MM/yyyy HH:mm' }}. Solo se pueden agregar notas posteriores.
@@ -49,28 +59,42 @@ import { VistaInforme } from './vista-informe';
             </section>
           }
         }
-        @if (!cerrada()) {
-          <app-faltantes [secciones]="titulos()" [cubiertas]="c.seccionesCubiertas ?? []" (cambiar)="marcar([$event.titulo], $event.cubierta)" />
-        }
-        <app-pendientes [pacienteId]="pacienteId()" [consultaId]="consultaId()" [abierta]="!cerrada()" />
-        @if (!cerrada()) {
-          <app-en-vivo [pacienteId]="pacienteId()" [secciones]="plantilla().secciones" (transcripto)="enviar($event, 'vivo')" (faltantes)="guardarFaltantes($event)" (activa)="enVivo.set($event)" />
-          <details class="adjuntar">
-            <summary>Adjuntar estudio (foto o PDF)</summary>
-            <app-adjuntar [pacienteId]="pacienteId()" [consultaId]="consultaId()" />
-          </details>
-          <details class="adjuntar">
-            <summary>Sugerencias según las guías</summary>
-            <app-sugerencias [pacienteId]="pacienteId()" [consulta]="textoConsulta()" />
+        @if (cerrada()) {
+          <app-pendientes [pacienteId]="pacienteId()" [consultaId]="consultaId()" [abierta]="false" />
+        } @else {
+          <!-- Con el modo en vivo grabando queda abierto: ahí está su botón para detener -->
+          <details class="mas-opciones" [open]="masOpciones() || enVivo()" (toggle)="masOpciones.set($any($event.target).open)">
+            <summary>
+              Más opciones
+              <span class="cantidades">{{ faltan() === 1 ? '1 sección falta' : faltan() + ' secciones faltan' }} · {{ cantidadPendientes() === 1 ? '1 pendiente' : cantidadPendientes() + ' pendientes' }}</span>
+            </summary>
+            <app-faltantes [secciones]="titulos()" [cubiertas]="c.seccionesCubiertas ?? []" (cambiar)="marcar([$event.titulo], $event.cubierta)" />
+            <app-pendientes [pacienteId]="pacienteId()" [consultaId]="consultaId()" [abierta]="true" />
+            <app-en-vivo [pacienteId]="pacienteId()" [secciones]="plantilla().secciones" (transcripto)="enviar($event, 'vivo')" (faltantes)="guardarFaltantes($event)" (activa)="enVivo.set($event)" />
+            <details class="adjuntar">
+              <summary>Adjuntar estudio (foto o PDF)</summary>
+              <app-adjuntar [pacienteId]="pacienteId()" [consultaId]="consultaId()" />
+            </details>
+            <details class="adjuntar">
+              <summary>Sugerencias según las guías</summary>
+              <app-sugerencias [pacienteId]="pacienteId()" [consulta]="textoConsulta()" />
+            </details>
           </details>
         }
         <app-chat
+          #chat
+          [escrituraPlegada]="!cerrada()"
           [mensajes]="mensajes.value() ?? []"
           [placeholder]="cerrada() ? 'Agregá una nota posterior' : 'Escribí una nota de la consulta'"
           [aviso]="aviso()"
           (enviar)="enviar($event)"
         >
-          <app-nota-de-voz [secciones]="cerrada() ? [] : plantilla().secciones" (transcripta)="notaDeVoz($event)" />
+          <app-nota-de-voz
+            [principal]="!cerrada() && !chat.escribiendo()"
+            [secciones]="cerrada() ? [] : plantilla().secciones"
+            (transcripta)="notaDeVoz($event)"
+            (escribir)="chat.abrirEscritura()"
+          />
         </app-chat>
       } @else {
         <p class="secundario">Cargando...</p>
@@ -78,12 +102,43 @@ import { VistaInforme } from './vista-informe';
     </main>
   `,
   styles: `
+    // Grabar queda abajo, al alcance del pulgar, aunque haya pocos mensajes: el chat ocupa lo que sobra de la pantalla
+    .pagina {
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100dvh - env(safe-area-inset-top, 0px));
+    }
+    app-chat {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .mas-opciones,
     .adjuntar {
       padding: 0.75rem 1rem;
       margin-bottom: 1rem;
       background: var(--color-surface);
       border: 1px solid var(--color-border);
       border-radius: 0.75rem;
+    }
+    .mas-opciones > summary {
+      min-height: 44px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 0.5rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .cantidades {
+      font-weight: 400;
+      color: var(--color-gray-text);
+    }
+    .mas-opciones > :not(summary) {
+      margin-top: 1rem;
+    }
+    .aviso-vinculo {
+      color: var(--color-aviso);
     }
     .informe {
       padding: 0.75rem 1rem;
@@ -113,12 +168,25 @@ export class PaginaConsulta {
   protected readonly aviso = signal('');
   // Con la grabación en vivo en curso no se cierra ni se vuelve al paciente: salir de la página perdería lo último grabado
   protected readonly enVivo = signal(false);
+  protected readonly masOpciones = signal(false);
+  protected readonly faltan = computed(() => this.titulos().filter((t) => !(this.consulta.value()?.seccionesCubiertas ?? []).includes(t)).length);
+  private readonly pendientesVista = viewChild(Pendientes);
+  protected readonly cantidadPendientes = computed(() => this.pendientesVista()?.cantidad() ?? 0);
+  private readonly notaVista = viewChild(NotaDeVoz);
+  // Lo mira sinGrabacionEnCurso (salir-grabando.ts) antes de salir de la página
+  readonly grabando = computed(() => this.enVivo() || !!this.notaVista()?.conAudio());
+  // Desde la agenda, si la consulta se abrió pero no quedó vinculada a la cita (nueva-consulta.ts)
+  protected readonly avisoVinculo = (this.router.currentNavigation()?.extras.state?.['aviso'] as string | undefined) ?? '';
 
   constructor() {
     // En la consulta abierta manda la grabación: sin barra de navegación (también mientras carga, para que no salte)
     inject(Barra).ocultarMientras(() => !this.cerrada());
     const registro = inject(RegistroService);
     effect(() => void registro.registrar('ver', 'consulta', this.ids().consultaId, this.ids().pacienteId));
+  }
+
+  protected alCerrarPestana(evento: BeforeUnloadEvent) {
+    if (this.grabando()) evento.preventDefault();
   }
 
   protected enviar(texto: string, origen: MensajeConsulta['origen'] = 'texto') {

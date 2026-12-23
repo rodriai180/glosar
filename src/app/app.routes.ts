@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { conClave, conSesion, sinSesion } from './auth/guards';
+import { sinGrabacionEnCurso } from './consultas/salir-grabando';
 
 export const routes: Routes = [
   {
@@ -85,6 +86,7 @@ export const routes: Routes = [
           {
             path: 'pacientes/:pacienteId/consultas/:consultaId',
             loadComponent: () => import('./consultas/consulta').then((m) => m.PaginaConsulta),
+            canDeactivate: [sinGrabacionEnCurso],
           },
           {
             path: 'pacientes/:pacienteId/consultas/:consultaId/cerrar',

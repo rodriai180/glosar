@@ -69,15 +69,15 @@ Camino de T1, de 9 toques más escribir a 6 sin escribir:
 paciente > Nueva consulta > Grabar > Detener > Cerrar consulta > Confirmar
 ```
 
-- [ ] "Nueva consulta" abre la consulta directamente con valores por defecto: ahora, tipo de historia de la última consulta (o el primero), su plantilla y tipo "Control". El motivo deja de ser obligatorio en la pantalla
-- [ ] Un doble toque no crea dos consultas. Si ya hay una abierta de hoy con el mismo paciente, ofrece continuarla
-- [ ] Desde una cita o el asistente se conservan la fecha, el motivo y el vínculo. Si la consulta se crea pero falla el vínculo, se entra igual y se avisa aparte (hallazgo abierto en DEUDA_TECNICA.md)
-- [ ] Dentro de la consulta, "Cambiar datos" permite corregir fecha, tipo, plantilla y motivo mientras está abierta
-- [ ] La consulta tiene una acción principal: un botón grande y fijo "Grabar", al alcance del pulgar. Grabando muestra "Detener", el tiempo y un cambio visible de estado. Escribir una nota queda al lado, más chico
-- [ ] Modo en vivo, adjuntar, sugerencias, faltantes y pendientes se agrupan en "Más opciones", con la cantidad de faltantes y pendientes a la vista
-- [ ] Si falla la transcripción: mensaje claro y "Reintentar" sin volver a grabar, con el audio solo en memoria (R8)
-- [ ] Salir mientras graba avisa antes de perder la grabación
-- [ ] Sin permiso de micrófono: explica en palabras simples cómo darlo y ofrece escribir
+- [x] "Nueva consulta" abre la consulta directamente con valores por defecto: ahora, tipo de historia de la última consulta (o el primero), su plantilla y tipo "Control". El motivo deja de ser obligatorio en la pantalla
+- [x] Un doble toque no crea dos consultas. Si ya hay una abierta de hoy con el mismo paciente, ofrece continuarla
+- [x] Desde una cita o el asistente se conservan la fecha, el motivo y el vínculo. Si la consulta se crea pero falla el vínculo, se entra igual y se avisa aparte (hallazgo abierto en DEUDA_TECNICA.md)
+- [x] Dentro de la consulta, "Cambiar datos" permite corregir fecha, tipo, plantilla y motivo mientras está abierta
+- [x] La consulta tiene una acción principal: un botón grande y fijo "Grabar", al alcance del pulgar. Grabando muestra "Detener", el tiempo y un cambio visible de estado. Escribir una nota queda al lado, más chico
+- [x] Modo en vivo, adjuntar, sugerencias, faltantes y pendientes se agrupan en "Más opciones", con la cantidad de faltantes y pendientes a la vista
+- [x] Si falla la transcripción: mensaje claro y "Reintentar" sin volver a grabar, con el audio solo en memoria (R8)
+- [x] Salir mientras graba avisa antes de perder la grabación
+- [x] Sin permiso de micrófono: explica en palabras simples cómo darlo y ofrece escribir
 
 Criterio de éxito: `npm run verificar` pasa y, desde el inicio, la médica está grabando en 3 toques.
 

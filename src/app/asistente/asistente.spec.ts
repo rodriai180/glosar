@@ -51,3 +51,16 @@ describe('Asistente', () => {
     expect(asistente.enviar).toHaveBeenCalledWith('¿a quién veo hoy?');
   });
 });
+
+describe('Asistente sin micrófono', () => {
+  it('"Escribir la nota" lleva a la caja de texto', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: AsistenteService, useValue: { mensajes: signal([]), enviar: vi.fn() } }, { provide: IaService, useValue: {} }],
+    });
+    const fixture = TestBed.createComponent(Asistente);
+    await fixture.whenStable();
+    (fixture.debugElement.query(By.directive(NotaDeVoz)).componentInstance as NotaDeVoz).escribir.emit();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe((fixture.nativeElement as HTMLElement).querySelector('app-chat textarea'));
+  });
+});

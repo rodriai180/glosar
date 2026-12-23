@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { afterRenderEffect, Component, ElementRef, input, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, afterRenderEffect, booleanAttribute, Component, computed, ElementRef, inject, Injector, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Timestamp } from 'firebase/firestore';
 import { Autor, MensajeConsulta } from './modelo';
@@ -13,7 +13,8 @@ export interface MensajeChat {
   origen?: MensajeConsulta['origen'];
 }
 
-// Lista de mensajes y caja de texto. Lo usan el chat del paciente y el de la consulta.
+// Lista de mensajes y caja de texto. Lo usan el chat del paciente, el de la consulta y el asistente.
+// Con escrituraPlegada (consulta abierta) la acción principal es la proyectada (Grabar) y la caja aparece al tocar Escribir
 @Component({
   selector: 'app-chat',
   imports: [DatePipe, FormsModule],
@@ -25,9 +26,14 @@ export class Chat {
   readonly placeholder = input('Escribí un mensaje');
   // Estado o error que se muestra arriba de la caja de texto (por ejemplo, la IA respondiendo)
   readonly aviso = input('');
+  readonly escrituraPlegada = input(false, { transform: booleanAttribute });
   readonly enviar = output<string>();
 
   protected readonly texto = signal('');
+  readonly escribiendo = signal(false);
+  protected readonly plegada = computed(() => this.escrituraPlegada() && !this.escribiendo());
+  private readonly caja = viewChild<ElementRef<HTMLTextAreaElement>>('caja');
+  private readonly injector = inject(Injector);
   private readonly final = viewChild.required<ElementRef<HTMLElement>>('final');
 
   constructor() {
@@ -38,10 +44,17 @@ export class Chat {
     });
   }
 
+  // La médica pidió escribir: la caja aparece con el foco
+  abrirEscritura() {
+    this.escribiendo.set(true);
+    afterNextRender(() => this.caja()?.nativeElement.focus(), { injector: this.injector });
+  }
+
   protected enviarTexto() {
     const texto = this.texto().trim();
     if (!texto) return;
     this.enviar.emit(texto);
     this.texto.set('');
+    this.escribiendo.set(false);
   }
 }

@@ -30,8 +30,8 @@ Caminos a los que llega la fase 3. Se cuentan desde la pantalla inicial de cada 
 | Pacientes (inicio, buscador) | / |
 | Nuevo paciente | /pacientes/nuevo |
 | Paciente: Consultas, Chat, Ficha y Evolución (pestañas) | /pacientes/:id |
-| Nueva consulta | /pacientes/:id/consultas/nueva |
-| Consulta (abierta o cerrada; notas, voz, en vivo, adjuntos, faltantes, pendientes) | /pacientes/:id/consultas/:id |
+| Nueva consulta (abre la consulta sin formulario; si hay una abierta de hoy, ofrece continuarla) | /pacientes/:id/consultas/nueva |
+| Consulta (abierta: Grabar fijo abajo, Cambiar datos y Más opciones con en vivo, adjuntos, sugerencias, faltantes y pendientes; cerrada: informe y notas posteriores) | /pacientes/:id/consultas/:id |
 | Cerrar consulta (informe y eventos a revisar) | /pacientes/:id/consultas/:id/cerrar |
 | Asistente | /asistente |
 | Agenda | /agenda |

@@ -92,6 +92,14 @@ export class ConsultasService {
     return ref.id;
   }
 
+  // "Cambiar datos" de una consulta abierta (las reglas no dejan cambiar una cerrada, R3)
+  async cambiarDatos(pacienteId: string, consultaId: string, datos: DatosConsulta) {
+    const seudonimos = await this.seudonimos(pacienteId);
+    const ref = enContexto(this.injector, () => doc(this.consultasDe(pacienteId), consultaId));
+    const cambio = { ...datos, motivo: seudonimos.ocultar(datos.motivo), fecha: Timestamp.fromDate(datos.fecha) };
+    await this.registro.guardar((lote) => lote.update(ref, cambio), 'editar', 'consulta', consultaId, pacienteId);
+  }
+
   // Solo se llama cuando la médica confirma el informe: se guarda junto con el cierre, en una sola escritura,
   // con la medicación y la paraclínica que aceptó (la entrada del registro es la del cierre)
   async cerrar(pacienteId: string, consultaId: string, informe: DatosInforme, eventos: EventosConfirmados = SIN_EVENTOS) {

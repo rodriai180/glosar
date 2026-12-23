@@ -1,60 +1,58 @@
-import { Component, computed, effect, inject, input, OnInit, signal, untracked } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { DatePipe } from '@angular/common';
+import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CitasService } from '../calendario/citas.service';
 import { PlantillasService } from '../plantillas/plantillas.service';
-import { PLANTILLAS_DE_TIPO } from '../plantillas/tipos';
-import { conOcupado } from '../shared/accion';
-import { paraInput } from '../shared/fechas';
-import { TIPOS_CONSULTA, TIPOS_HISTORIA, TipoConsulta, TipoHistoria } from '../shared/modelo';
+import { ConId, Consulta, TIPOS_HISTORIA } from '../shared/modelo';
+import { Volver } from '../shared/volver';
 import { ConsultasService } from './consultas.service';
+import { copiaDePlantilla, esDeHoy, opcionesDePlantilla, plantillaPropuesta } from './datos-consulta';
 
-// Desde la agenda llega con la cita (?cita=id&fecha=...): la fecha viene de la cita y la consulta queda vinculada a ella.
+export const AVISO_SIN_VINCULO =
+  'La consulta se abrió, pero no quedó unida a la cita de la agenda. Podés seguir: la cita sigue en la agenda.';
+
+// "Nueva consulta" abre la consulta sin formulario, con valores por defecto: ahora, el tipo de historia de la última
+// consulta (o el primero), la plantilla propuesta para ese tipo y tipo "Control". Se corrigen en "Cambiar datos".
+// Desde la agenda llega con la cita (?cita=id&fecha=...): fecha de la cita y la consulta queda vinculada a ella.
 // Desde el asistente puede llegar con el motivo (?motivo=...).
-// El tipo de historia viene con el de la última consulta del paciente, y la plantilla con la propuesta para ese tipo;
-// la plantilla se copia en la consulta al abrirla
+// Si ya hay una abierta de hoy, ofrece continuarla. La consulta se crea una sola vez: si falla el vínculo con la cita
+// se entra igual y se avisa en la consulta (reintentar duplicaría la consulta)
 @Component({
   selector: 'app-nueva-consulta',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, Volver],
   template: `
     <main class="pagina">
-      <h1>Nueva consulta</h1>
-      <form class="formulario" [formGroup]="formulario" (ngSubmit)="guardar()">
-        <label>Fecha y hora <input type="datetime-local" formControlName="fecha" /></label>
-        <label>
-          Tipo de historia
-          <select formControlName="tipoHistoria">
-            @for (tipo of tiposHistoria; track tipo) {
-              <option [value]="tipo">{{ tipo }}</option>
-            }
-          </select>
-        </label>
-        <label>
-          Plantilla
-          <select formControlName="plantillaId">
-            @for (plantilla of opciones(); track plantilla.id) {
-              <option [value]="plantilla.id">{{ plantilla.nombre }}</option>
-            }
-          </select>
-        </label>
-        <label>
-          Tipo de consulta
-          <select formControlName="tipo">
-            @for (tipo of tipos; track tipo) {
-              <option [value]="tipo">{{ tipo }}</option>
-            }
-          </select>
-        </label>
-        <label>Motivo <textarea formControlName="motivo" rows="3"></textarea></label>
-        @if (error()) {
-          <p class="error" role="alert">{{ error() }}</p>
+      <app-volver [a]="['/pacientes', pacienteId()]" texto="Volver al paciente" />
+      @switch (estado()) {
+        @case ('hay abierta') {
+          @if (abiertaHoy(); as c) {
+            <h1>Ya hay una consulta abierta de hoy</h1>
+            <p class="secundario">{{ c.fecha.toDate() | date: 'HH:mm' }} · {{ c.tipo }}{{ c.motivo ? ' · ' + c.motivo : '' }}</p>
+            <div class="acciones">
+              <button class="boton" type="button" (click)="entrar(c.id)">Continuar esa consulta</button>
+              <button class="boton-secundario" type="button" (click)="crear()">Abrir otra nueva</button>
+            </div>
+          }
         }
-        <button class="boton" type="submit" [disabled]="formulario.invalid || guardando()">Abrir consulta</button>
-        <a class="boton-secundario" [routerLink]="['/pacientes', pacienteId()]">Cancelar</a>
-      </form>
+        @case ('error') {
+          <h1>Nueva consulta</h1>
+          <p class="error" role="alert">No se pudo abrir la consulta. Revisá la conexión y probá de nuevo.</p>
+          <button class="boton" type="button" (click)="crear()">Reintentar</button>
+        }
+        @default {
+          <h1>Nueva consulta</h1>
+          <p class="secundario" role="status">Abriendo la consulta...</p>
+        }
+      }
     </main>
+  `,
+  styles: `
+    .acciones {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
   `,
 })
 export class NuevaConsulta implements OnInit {
@@ -68,55 +66,63 @@ export class NuevaConsulta implements OnInit {
   readonly fecha = input<string>();
   readonly motivo = input<string>();
 
-  protected readonly tipos = TIPOS_CONSULTA;
-  protected readonly tiposHistoria = TIPOS_HISTORIA;
-  protected readonly guardando = signal(false);
-  protected readonly error = signal('');
-  protected readonly formulario = inject(FormBuilder).nonNullable.group({
-    fecha: [paraInput(new Date()), Validators.required],
-    tipoHistoria: [TIPOS_HISTORIA[0] as TipoHistoria],
-    plantillaId: ['', Validators.required],
-    tipo: ['Control' as TipoConsulta],
-    motivo: ['', Validators.required],
-  });
-
-  private readonly todas = toSignal(this.plantillas.plantillas());
-  private readonly porTipo = toSignal(this.plantillas.porTipo());
-  private readonly tipoHistoria = toSignal(this.formulario.controls.tipoHistoria.valueChanges, { initialValue: TIPOS_HISTORIA[0] });
-  // La del tipo, las propias de ese tipo y las que sirven para cualquiera
-  protected readonly opciones = computed(() => {
-    const tipo = this.tipoHistoria();
-    return (this.todas() ?? [PLANTILLAS_DE_TIPO[tipo]]).filter((p) => p.tipoHistoria === tipo || p.tipoHistoria === null);
-  });
-
-  constructor() {
-    effect(() => {
-      const opciones = this.opciones();
-      const propuesta = this.porTipo()?.[this.tipoHistoria()];
-      untracked(() => this.formulario.controls.plantillaId.setValue(opciones.some((p) => p.id === propuesta) ? propuesta! : opciones[0].id));
-    });
-  }
+  protected readonly estado = signal<'abriendo' | 'hay abierta' | 'error'>('abriendo');
+  protected readonly abiertaHoy = signal<ConId<Consulta> | undefined>(undefined);
+  private anteriores: ConId<Consulta>[] = [];
+  private creando = false;
 
   async ngOnInit() {
-    if (this.fecha()) this.formulario.controls.fecha.setValue(this.fecha()!);
-    if (this.motivo()) this.formulario.controls.motivo.setValue(this.motivo()!);
-    const anteriores = await firstValueFrom(this.consultas.consultas(this.pacienteId()));
-    const ultimo = anteriores.find((consulta) => consulta.tipoHistoria)?.tipoHistoria;
-    if (ultimo) this.formulario.controls.tipoHistoria.setValue(ultimo);
+    try {
+      this.anteriores = await firstValueFrom(this.consultas.consultas(this.pacienteId()));
+    } catch (error) {
+      console.error(error);
+      this.estado.set('error');
+      return;
+    }
+    const abierta = this.anteriores.find((c) => c.estado === 'abierta' && esDeHoy(c.fecha.toDate()));
+    if (abierta) {
+      this.abiertaHoy.set(abierta);
+      this.estado.set('hay abierta');
+    } else await this.crear();
   }
 
-  protected guardar() {
-    const { fecha, tipo, tipoHistoria, plantillaId, motivo } = this.formulario.getRawValue();
-    const { id, nombre, secciones } = this.opciones().find((p) => p.id === plantillaId)!;
-    return conOcupado(
-      this.guardando,
-      this.error,
-      async () => {
-        const consultaId = await this.consultas.crear(this.pacienteId(), { fecha: new Date(fecha), tipo, tipoHistoria, plantilla: { id, nombre, secciones }, motivo: motivo.trim() });
-        if (this.cita()) await this.citas.vincularConsulta(this.cita()!, this.pacienteId(), consultaId);
-        await this.router.navigate(['/pacientes', this.pacienteId(), 'consultas', consultaId]);
-      },
-      'No se pudo abrir la consulta. Probá de nuevo.',
-    );
+  protected async crear() {
+    if (this.creando) return;
+    this.creando = true;
+    this.estado.set('abriendo');
+    let consultaId: string;
+    try {
+      const tipoHistoria = this.anteriores.find((c) => c.tipoHistoria)?.tipoHistoria ?? TIPOS_HISTORIA[0];
+      const [todas, porTipo] = await Promise.all([firstValueFrom(this.plantillas.plantillas()), firstValueFrom(this.plantillas.porTipo())]);
+      const plantilla = plantillaPropuesta(opcionesDePlantilla(todas, tipoHistoria), porTipo[tipoHistoria]);
+      const fecha = this.fecha() ? new Date(this.fecha()!) : new Date();
+      consultaId = await this.consultas.crear(this.pacienteId(), {
+        fecha,
+        tipo: 'Control',
+        tipoHistoria,
+        plantilla: copiaDePlantilla(plantilla),
+        motivo: this.motivo()?.trim() ?? '',
+      });
+    } catch (error) {
+      console.error(error);
+      this.creando = false;
+      this.estado.set('error');
+      return;
+    }
+    await this.entrar(consultaId);
+  }
+
+  // replaceUrl: Volver desde la consulta va al paciente, no a esta pantalla (que abriría otra)
+  protected async entrar(consultaId: string) {
+    let aviso: string | undefined;
+    if (this.cita()) {
+      try {
+        await this.citas.vincularConsulta(this.cita()!, this.pacienteId(), consultaId);
+      } catch (error) {
+        console.error(error);
+        aviso = AVISO_SIN_VINCULO;
+      }
+    }
+    await this.router.navigate(['/pacientes', this.pacienteId(), 'consultas', consultaId], { replaceUrl: true, state: aviso ? { aviso } : {} });
   }
 }

@@ -79,9 +79,12 @@ export class Pendientes {
   readonly abierta = input.required<boolean>();
 
   private readonly pendientes = rxResource({ params: () => this.pacienteId(), stream: ({ params }) => this.servicio.pendientes(params) });
-  private readonly abiertos = computed(() => (this.pendientes.value() ?? []).filter((p) => p.estado === 'pendiente'));
+  // hasValue: la consulta lee la cantidad aun antes de que este componente tenga sus inputs
+  private readonly abiertos = computed(() => (this.pendientes.hasValue() ? this.pendientes.value() : []).filter((p) => p.estado === 'pendiente'));
   protected readonly anteriores = computed(() => this.abiertos().filter((p) => p.consultaOrigenId !== this.consultaId()));
   protected readonly paraLaProxima = computed(() => this.abiertos().filter((p) => p.consultaOrigenId === this.consultaId()));
+  // Para mostrar la cantidad en "Más opciones" de la consulta
+  readonly cantidad = computed(() => this.abiertos().length);
   protected readonly texto = signal('');
   protected readonly error = signal('');
 

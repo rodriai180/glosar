@@ -53,8 +53,9 @@ li {
   color: var(--color-primary);
 }
 
-// La caja de texto queda fija abajo, como en cualquier chat
+// La caja de texto queda fija abajo, como en cualquier chat (margin-top: abajo de todo si el chat ocupa la pantalla)
 form {
+  margin-top: auto;
   position: sticky;
   bottom: var(--fijo-abajo);
   display: flex;

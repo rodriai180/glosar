@@ -13,8 +13,8 @@ import { AsistenteService } from './asistente.service';
     <main class="pagina">
       <h1>Asistente</h1>
       <p class="secundario">Pedile cosas como "agendame a María el martes a las 10", "abrí una consulta nueva para Juan" o "¿a quién veo hoy?".</p>
-      <app-chat [mensajes]="asistente.mensajes()" placeholder="Pedile algo al asistente" [aviso]="aviso()" (enviar)="enviar($event)">
-        <app-nota-de-voz (transcripta)="notaDeVoz($event)" />
+      <app-chat #chat [mensajes]="asistente.mensajes()" placeholder="Pedile algo al asistente" [aviso]="aviso()" (enviar)="enviar($event)">
+        <app-nota-de-voz (transcripta)="notaDeVoz($event)" (escribir)="chat.abrirEscritura()" />
       </app-chat>
     </main>
   `,

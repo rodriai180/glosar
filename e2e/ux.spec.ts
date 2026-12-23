@@ -78,6 +78,53 @@ async function idsDelSeed(page: Page) {
   };
 }
 
+// Medidas de docs/UX.md sobre lo que está en pantalla: ancho, zonas táctiles y letra (en el celular) y accesibilidad
+async function medir(page: Page, nombre: string, celular: boolean) {
+  const medidas = await page.evaluate(() => {
+    const visibles = (selector: string) =>
+      [...document.querySelectorAll<HTMLElement>(selector)].filter(
+        (e) => e.checkVisibility() && e.getClientRects().length > 0,
+      );
+    const describir = (e: HTMLElement) =>
+      `${e.tagName.toLowerCase()} "${(e.innerText || e.getAttribute('aria-label') || e.id).trim().slice(0, 30)}"`;
+    // Un link dentro de un párrafo con texto propio no necesita 44 px; una fila de links sí. Una casilla cuenta con su etiqueta.
+    const conTextoPropio = (p: HTMLElement) =>
+      [...p.querySelectorAll('a')]
+        .reduce((texto, a) => texto.replace(a.innerText, ''), p.innerText)
+        .replace(/[\s·,|/-]/g, '') !== '';
+    const chicos = visibles(
+      'button, a[href], select, input:not([type=hidden]), textarea, [role=button]',
+    )
+      .filter((e) => !(e.tagName === 'A' && e.closest('p') && conTextoPropio(e.closest('p')!)))
+      .map((e) => ({ e, r: (e.closest('label') ?? e).getBoundingClientRect() }))
+      .filter(({ r }) => r.width < 43.5 || r.height < 43.5)
+      .map(({ e, r }) => `${describir(e)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+    const letraChica = visibles(
+      'input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea',
+    )
+      .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16)
+      .map(describir);
+    return {
+      sobra: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      chicos,
+      letraChica,
+    };
+  });
+  const axe = await new AxeBuilder({ page }).analyze();
+  const graves = axe.violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+
+  expect.soft(medidas.sobra, 'píxeles que se salen de ancho').toBeLessThanOrEqual(0);
+  if (celular) {
+    if (!pendiente(nombre, 'zonas táctiles'))
+      expect.soft(medidas.chicos, 'zonas táctiles menores a 44 px').toEqual([]);
+    if (!pendiente(nombre, 'letra chica'))
+      expect.soft(medidas.letraChica, 'campos con letra menor a 16 px').toEqual([]);
+  }
+  expect.soft(graves, 'accesibilidad').toEqual([]);
+}
+
 for (const { nombre, ruta, acceso = 'completo', tocar } of RUTAS) {
   test.describe(() => {
     if (acceso === 'sin sesion') test.use({ storageState: { cookies: [], origins: [] } });
@@ -99,49 +146,7 @@ for (const { nombre, ruta, acceso = 'completo', tocar } of RUTAS) {
       await page.screenshot({ path: `e2e/capturas/${info.project.name}/${nombre}.png` });
 
       const celular = info.project.name.startsWith('movil');
-      const medidas = await page.evaluate(() => {
-        const visibles = (selector: string) =>
-          [...document.querySelectorAll<HTMLElement>(selector)].filter(
-            (e) => e.checkVisibility() && e.getClientRects().length > 0,
-          );
-        const describir = (e: HTMLElement) =>
-          `${e.tagName.toLowerCase()} "${(e.innerText || e.getAttribute('aria-label') || e.id).trim().slice(0, 30)}"`;
-        // Un link dentro de un párrafo con texto propio no necesita 44 px; una fila de links sí. Una casilla cuenta con su etiqueta.
-        const conTextoPropio = (p: HTMLElement) =>
-          [...p.querySelectorAll('a')]
-            .reduce((texto, a) => texto.replace(a.innerText, ''), p.innerText)
-            .replace(/[\s·,|/-]/g, '') !== '';
-        const chicos = visibles(
-          'button, a[href], select, input:not([type=hidden]), textarea, [role=button]',
-        )
-          .filter((e) => !(e.tagName === 'A' && e.closest('p') && conTextoPropio(e.closest('p')!)))
-          .map((e) => ({ e, r: (e.closest('label') ?? e).getBoundingClientRect() }))
-          .filter(({ r }) => r.width < 43.5 || r.height < 43.5)
-          .map(({ e, r }) => `${describir(e)} ${Math.round(r.width)}x${Math.round(r.height)}`);
-        const letraChica = visibles(
-          'input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea',
-        )
-          .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16)
-          .map(describir);
-        return {
-          sobra: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          chicos,
-          letraChica,
-        };
-      });
-      const axe = await new AxeBuilder({ page }).analyze();
-      const graves = axe.violations
-        .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-        .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
-
-      expect.soft(medidas.sobra, 'píxeles que se salen de ancho').toBeLessThanOrEqual(0);
-      if (celular) {
-        if (!pendiente(nombre, 'zonas táctiles'))
-          expect.soft(medidas.chicos, 'zonas táctiles menores a 44 px').toEqual([]);
-        if (!pendiente(nombre, 'letra chica'))
-          expect.soft(medidas.letraChica, 'campos con letra menor a 16 px').toEqual([]);
-      }
-      expect.soft(graves, 'accesibilidad').toEqual([]);
+      await medir(page, nombre, celular);
       expect.soft(errores, 'errores en consola').toEqual([]);
     });
   });
@@ -176,7 +181,8 @@ test('nada fijo se tapa', async ({ page }, info) => {
   await page.goto(`/pacientes/${ids['paciente']}/consultas/${ids['abierta']}`);
   await desbloquear(page);
   await seVe('app-volver');
-  await seVe('app-faltantes');
+  // Grabar, la acción principal, fija abajo (faltantes ya no es fijo: está en "Más opciones")
+  await seVe('app-nota-de-voz button');
   await seVe('app-chat form');
 });
 
@@ -228,4 +234,53 @@ test('las cuatro pestañas del paciente entran sin cortarse', async ({ page }) =
       .map((b) => b.textContent!.trim()),
   );
   expect(cortadas).toEqual([]);
+});
+
+// Los estados de la nota de voz que no se ven al entrar: grabando y transcripción fallida. El micrófono es falso y la IA
+// está bloqueada (EXTERNOS), así que la transcripción falla siempre. Sin control de consola: el fallo se registra a propósito
+test('grabando y con la transcripción fallida, la consulta entra en pantalla', async ({ page }, info) => {
+  await page.route(EXTERNOS, (r) => r.abort());
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => new MediaStream();
+    class GrabadorFalso {
+      mimeType = 'audio/webm';
+      ondataavailable?: (evento: { data: Blob }) => void;
+      onstop?: () => void;
+      constructor(readonly stream: MediaStream) {}
+      start() {}
+      stop() {
+        this.ondataavailable?.({ data: new Blob(['audio']) });
+        this.onstop?.();
+      }
+    }
+    Object.assign(window, { MediaRecorder: GrabadorFalso });
+  });
+  const ids = await idsDelSeed(page);
+  const celular = info.project.name.startsWith('movil');
+  const capturar = async (nombre: string) => {
+    await page.screenshot({ path: `e2e/capturas/${info.project.name}/${nombre}.png` });
+    await medir(page, nombre, celular);
+  };
+  const grabarYFallar = async (boton: string) => {
+    await page.getByRole('button', { name: boton, exact: true }).click();
+    const detener = page.getByRole('button', { name: /Detener/ });
+    await expect(detener).toBeVisible();
+    return async () => {
+      await detener.click();
+      await expect(page.getByRole('button', { name: 'Reintentar', exact: true })).toBeVisible({ timeout: 30000 });
+    };
+  };
+
+  await page.goto(`/pacientes/${ids['paciente']}/consultas/${ids['abierta']}`);
+  await desbloquear(page);
+  const fallar = await grabarYFallar('Grabar');
+  await capturar('consulta-grabando');
+  await fallar();
+  await capturar('consulta-fallo');
+  await page.getByRole('button', { name: 'Descartar la grabación' }).click();
+
+  await page.goto(`/pacientes/${ids['paciente']}/consultas/${ids['cerrada']}`);
+  await desbloquear(page);
+  await (await grabarYFallar('Grabar nota de voz'))();
+  await capturar('consulta-cerrada-fallo');
 });

@@ -9,7 +9,8 @@ import { PacientesService } from '../pacientes/pacientes.service';
 import { ClaveService } from '../cifrado/clave.service';
 import { GuiasService } from '../guias/guias.service';
 import { EnVivo } from '../voz/en-vivo';
-import { PLANTILLAS_DE_TIPO } from '../plantillas/tipos';
+import { PlantillasService } from '../plantillas/plantillas.service';
+import { DE_TIPO, PLANTILLAS_DE_TIPO } from '../plantillas/tipos';
 import { RegistroService } from '../registro/registro.service';
 import { Barra } from '../shared/barra';
 import { NotaDeVoz } from '../voz/nota-de-voz';
@@ -20,16 +21,18 @@ import { PendientesService } from './pendientes.service';
 describe('PaginaConsulta', () => {
   const fecha = Timestamp.fromDate(new Date(2026, 11, 18, 10, 30));
   const consultas = { consulta: vi.fn(), mensajes: () => of([]), enviarMensaje: vi.fn(), marcarSecciones: vi.fn() };
-  const pendientes = { pendientes: () => of([]), crear: vi.fn(), cerrar: vi.fn() };
+  const pendientes = { pendientes: vi.fn(), crear: vi.fn(), cerrar: vi.fn() };
   const vgi = PLANTILLAS_DE_TIPO['Geriatría (VGI)'];
   const registro = { registrar: vi.fn() };
 
-  async function abrir(estado: 'abierta' | 'cerrada', informe: unknown = null, extra: object = {}) {
-    consultas.consulta.mockReturnValue(of({ fecha, tipo: 'Control', motivo: 'Dolor lumbar', estado, cerrada: estado === 'cerrada' ? fecha : null, informe, ...extra }));
+  async function abrir(estado: 'abierta' | 'cerrada', informe: unknown = null, extra: object = {}, estadoNavegacion?: object) {
+    consultas.consulta.mockReturnValue(of({ id: 'co', fecha, tipo: 'Control', motivo: 'Dolor lumbar', estado, cerrada: estado === 'cerrada' ? fecha : null, informe, ...extra }));
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: ConsultasService, useValue: consultas }, { provide: IaService, useValue: {} }, { provide: RegistroService, useValue: registro }, { provide: PendientesService, useValue: pendientes }, { provide: AdjuntosService, useValue: { adjuntos: () => of([]) } }, { provide: PacientesService, useValue: {} }, { provide: ClaveService, useValue: {} }, { provide: GuiasService, useValue: {} }],
+      providers: [provideRouter([]), { provide: ConsultasService, useValue: consultas }, { provide: IaService, useValue: {} }, { provide: RegistroService, useValue: registro }, { provide: PendientesService, useValue: pendientes }, { provide: AdjuntosService, useValue: { adjuntos: () => of([]) } }, { provide: PacientesService, useValue: {} }, { provide: ClaveService, useValue: {} }, { provide: GuiasService, useValue: {} }, { provide: PlantillasService, useValue: { plantillas: () => of(DE_TIPO), porTipo: () => of({}) } }],
     });
-    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const router = TestBed.inject(Router);
+    const navegar = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    if (estadoNavegacion) vi.spyOn(router, 'currentNavigation').mockReturnValue({ extras: { state: estadoNavegacion } } as never);
     const fixture = TestBed.createComponent(PaginaConsulta);
     fixture.componentRef.setInput('pacienteId', 'pa');
     fixture.componentRef.setInput('consultaId', 'co');
@@ -46,6 +49,7 @@ describe('PaginaConsulta', () => {
     consultas.enviarMensaje.mockReset().mockResolvedValue(undefined);
     consultas.marcarSecciones.mockReset().mockResolvedValue(undefined);
     pendientes.crear.mockReset().mockResolvedValue(undefined);
+    pendientes.pendientes.mockReset().mockReturnValue(of([]));
     registro.registrar.mockReset().mockResolvedValue(undefined);
   });
 
@@ -156,5 +160,82 @@ describe('PaginaConsulta', () => {
     const { elemento, notaDeVoz } = await abrir('cerrada', { texto: 'Informe', plantillaId: null, plantillaNombre: 'x', confirmado: fecha }, { plantilla: vgi });
     expect(elemento.querySelector('app-faltantes')).toBeNull();
     expect(notaDeVoz().secciones()).toEqual([]);
+  });
+});
+
+describe('PaginaConsulta: documentar hablando', () => {
+  const fecha = Timestamp.fromDate(new Date(2026, 11, 18, 10, 30));
+  const vgi = PLANTILLAS_DE_TIPO['Geriatría (VGI)'];
+  const pendiente = (id: string, consultaOrigenId: string) => ({ id, texto: 'Pedir TSH', autor: 'medica', consultaOrigenId, estado: 'pendiente', creado: fecha });
+
+  async function abrir(estado: 'abierta' | 'cerrada', estadoNavegacion?: object) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ConsultasService, useValue: { consulta: () => of({ id: 'co', fecha, tipo: 'Control', motivo: '', estado, cerrada: null, informe: null, plantilla: vgi, seccionesCubiertas: ['Ficha patronímica'] }), mensajes: () => of([]) } },
+        { provide: PendientesService, useValue: { pendientes: () => of([pendiente('p1', 'anterior'), pendiente('p2', 'co'), { ...pendiente('p3', 'co'), estado: 'hecho' }]) } },
+        { provide: IaService, useValue: {} },
+        { provide: RegistroService, useValue: { registrar: vi.fn() } },
+        { provide: AdjuntosService, useValue: { adjuntos: () => of([]) } },
+        { provide: PacientesService, useValue: {} },
+        { provide: ClaveService, useValue: {} },
+        { provide: GuiasService, useValue: {} },
+        { provide: PlantillasService, useValue: { plantillas: () => of(DE_TIPO), porTipo: () => of({}) } },
+      ],
+    });
+    if (estadoNavegacion) vi.spyOn(TestBed.inject(Router), 'currentNavigation').mockReturnValue({ extras: { state: estadoNavegacion } } as never);
+    const fixture = TestBed.createComponent(PaginaConsulta);
+    fixture.componentRef.setInput('pacienteId', 'pa');
+    fixture.componentRef.setInput('consultaId', 'co');
+    await fixture.whenStable();
+    const elemento = fixture.nativeElement as HTMLElement;
+    const instancia = <T>(tipo: new (...args: never[]) => T) => fixture.debugElement.query(By.directive(tipo)).componentInstance as T;
+    return { fixture, elemento, instancia };
+  }
+
+  it('abierta: Grabar es la acción principal y escribir queda al lado, plegado', async () => {
+    const { fixture, elemento, instancia } = await abrir('abierta');
+    expect(instancia(NotaDeVoz).principal()).toBe(true);
+    expect(elemento.querySelector('app-chat textarea')).toBeNull();
+    [...elemento.querySelectorAll<HTMLButtonElement>('app-chat button')].find((b) => b.textContent!.trim() === 'Escribir')!.click();
+    await fixture.whenStable();
+    expect(elemento.querySelector('app-chat textarea')).not.toBeNull();
+    expect(instancia(NotaDeVoz).principal()).toBe(false);
+  });
+
+  it('cerrada: la caja de notas posteriores está a la vista y Grabar no es la principal', async () => {
+    const { elemento, instancia } = await abrir('cerrada');
+    expect(elemento.querySelector('app-chat textarea')).not.toBeNull();
+    expect(instancia(NotaDeVoz).principal()).toBe(false);
+  });
+
+  it('en vivo, adjuntar, sugerencias, faltantes y pendientes van en "Más opciones", con las cantidades a la vista', async () => {
+    const { elemento } = await abrir('abierta');
+    const mas = elemento.querySelector<HTMLDetailsElement>('details.mas-opciones')!;
+    expect(mas.open).toBe(false);
+    expect(mas.querySelector('summary')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Más opciones 6 secciones faltan · 2 pendientes');
+    for (const pieza of ['app-faltantes', 'app-pendientes', 'app-en-vivo', 'app-adjuntar', 'app-sugerencias']) expect(mas.querySelector(pieza)).not.toBeNull();
+  });
+
+  it('con el modo en vivo grabando, "Más opciones" queda abierto y salir de la página pregunta', async () => {
+    const { fixture, elemento, instancia } = await abrir('abierta');
+    expect(fixture.componentInstance.grabando()).toBe(false);
+    instancia(EnVivo).activa.emit(true);
+    await fixture.whenStable();
+    expect(elemento.querySelector<HTMLDetailsElement>('details.mas-opciones')!.open).toBe(true);
+    expect(fixture.componentInstance.grabando()).toBe(true);
+  });
+
+  it('si la consulta se abrió sin quedar unida a la cita, lo avisa aparte', async () => {
+    const { elemento } = await abrir('abierta', { aviso: 'La consulta se abrió, pero no quedó unida a la cita de la agenda.' });
+    expect(elemento.querySelector('[role=alert]')!.textContent).toContain('no quedó unida a la cita');
+  });
+
+  it('"Cambiar datos" está solo mientras está abierta', async () => {
+    const { elemento } = await abrir('abierta');
+    expect(elemento.querySelector('app-cambiar-datos summary')!.textContent!.trim()).toBe('Cambiar datos');
+    TestBed.resetTestingModule();
+    const cerrada = await abrir('cerrada');
+    expect(cerrada.elemento.querySelector('app-cambiar-datos')).toBeNull();
   });
 });
