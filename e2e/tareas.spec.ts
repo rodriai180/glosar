@@ -88,6 +88,7 @@ test('T3: ver el día en 1 toque y agendar por voz en 3', async ({ page }) => {
   await tocar(link(page, 'Asistente'));
   await tocar(boton(page, 'Grabar'));
   await tocar(boton(page, /Detener/));
-  await expect(page.getByText('Listo, agendado para mañana a las 10.')).toBeVisible();
+  // Son cuatro idas y vueltas (transcribir, buscar, agendar, responder): con todo corriendo a la vez puede pasar de 5 s
+  await expect(page.getByText('Listo, agendado para mañana a las 10.')).toBeVisible({ timeout: 15000 });
   expect(toques).toBeLessThanOrEqual(3);
 });

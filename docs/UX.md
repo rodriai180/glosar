@@ -45,7 +45,7 @@ Caminos a los que llega la fase 3. Se cuentan desde la pantalla inicial de cada 
 ## Navegación
 
 - Celular: barra inferior con 3 destinos: Pacientes, Agenda y Asistente. El Menú (tres rayitas con su texto) va fijo arriba a la izquierda. Tiene Importar paciente, Plantillas, Guías, Configuración, Registro de accesos, uso de IA y Cerrar sesión
-- Escritorio: los mismos destinos en una barra superior, y el Menú siempre a la vista en una barra lateral fija a la izquierda, sin botón
+- Escritorio: los mismos destinos en una barra superior, alineados a la izquierda y sin íconos (son del celular), y el Menú siempre a la vista en una barra lateral fija a la izquierda, sin botón
 - La barra (src/app/shared/navegacion.ts) aparece solo con sesión, acceso y clave abierta. Se oculta en la consulta abierta y al cerrarla, y en el celular los destinos de abajo se esconden mientras se escribe en un campo
 - Menú en el celular: panel desde la izquierda con filas grandes; lo cierran tocar afuera, Escape, el botón atrás y elegir una fila
 - Volver: un solo componente (src/app/shared/volver.ts), arriba, con flecha y texto, en las pantallas internas (paciente, consulta, cierre, plantilla). Los destinos de la barra y del Menú no lo llevan
@@ -58,7 +58,7 @@ Sin encabezado: Cerrar sesión está en el Menú y, para salir sin entrar, en Si
 
 ## Medidas (las controla `npm run ux`)
 
-- Se diseña a 360 px y después se amplía. Nada se sale de ancho
+- Se diseña a 360 px y después se amplía. Nada se sale de ancho. En escritorio el contenido usa todo el ancho, menos Login, Desbloquear y Sin acceso
 - Zona táctil de 44 x 44 px como mínimo
 - Campos de texto de 16 px o más (con menos, Safari en iOS hace zoom)
 - Sin problemas de accesibilidad graves ni críticos (axe)

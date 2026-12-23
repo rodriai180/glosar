@@ -5,7 +5,7 @@ import { SesionService } from './sesion.service';
 @Component({
   selector: 'app-sin-acceso',
   template: `
-    <main class="pagina">
+    <main class="pagina angosta">
       <h1>Sin acceso</h1>
       <p class="secundario">Tu cuenta no está habilitada para usar Glosar. Si creés que es un error, pedí que la habiliten.</p>
       @if (sesion.usuario()) {

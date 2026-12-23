@@ -63,6 +63,7 @@ Plan de las dos primeras: docs/plan/cerrados/PLAN_MVP_Y_FASE2.md.
 | 22/12/2026 | La app se abre sin frase hasta que la médica la crea en Configuración | pedido del usuario, para probar el producto |
 | 22/12/2026 | Adopción del Método RodriAI; el plan de partes 1 a 32 pasa a cerrados | ordenar documentos y medir usabilidad |
 | 22/12/2026 | La fase 3 se abre con más de 5 pruebas humanas pendientes; se hacen al terminarla | pedido del usuario: no conviene probar pantallas que van a cambiar |
+| 23/12/2026 | En escritorio la barra superior va a la izquierda y sin íconos, y el contenido usa todo el ancho | pedido del usuario |
 | 23/12/2026 | En escritorio el Menú deja de ser un botón de la barra: queda siempre a la vista, fijo a la izquierda | pedido del usuario |
 | 23/12/2026 | En el celular el Menú pasa de la barra inferior a arriba a la izquierda; abajo quedan Pacientes, Agenda y Asistente | pedido del usuario: es donde lo tienen las demás apps |
 | 22/12/2026 | Navegación: barra inferior con Pacientes, Agenda, Asistente y Menú (tres rayitas) en el celular; barra superior en escritorio | pedido del usuario: usuarias poco acostumbradas a la tecnología, pocos toques |

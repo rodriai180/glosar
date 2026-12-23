@@ -18,7 +18,7 @@ const incorrecto = (texto: string) => (error: unknown) =>
   selector: 'app-desbloqueo',
   imports: [CodigoRecuperacion, NoCargo, ReactiveFormsModule],
   template: `
-    <main class="pagina">
+    <main class="pagina angosta">
       @switch (modo()) {
         @case ('cargando') {
           <p class="secundario">Cargando...</p>

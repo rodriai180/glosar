@@ -249,7 +249,6 @@ export function destinoDe(url: string): Destino {
         position: sticky;
         inset: var(--banda) 0 auto 0;
         display: flex;
-        justify-content: center;
         gap: 0.5rem;
         padding-bottom: 0;
         border-top: 0;
@@ -262,13 +261,15 @@ export function destinoDe(url: string): Destino {
         display: flex;
       }
       .barra a {
-        flex-direction: row;
-        gap: 0.5rem;
         min-height: 3.5rem;
         padding: 0 1rem;
         font-size: 1rem;
         border-top: 0;
         border-bottom: 3px solid transparent;
+      }
+      /* Los íconos son para el celular */
+      .barra svg {
+        display: none;
       }
       .barra .actual {
         border-bottom-color: var(--color-accent);

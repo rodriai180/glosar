@@ -96,6 +96,13 @@ a {
   padding: 1rem;
 }
 
+// En escritorio usa todo el ancho; .angosta: las de antes de entrar (Desbloquear, Sin acceso), centradas
+@media (min-width: 768px) {
+  .pagina:not(.angosta) {
+    max-width: none;
+  }
+}
+
 .secundario {
   color: var(--color-gray-text);
   font-size: 0.875rem;

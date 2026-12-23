@@ -311,7 +311,7 @@ test('el Menú recibe el foco y cierra con Escape, tocando afuera y con atrás',
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('en escritorio el Menú queda fijo a la izquierda, sin botón y sin tapar el contenido', async ({ page }, info) => {
+test('en escritorio el Menú queda fijo a la izquierda, la barra sin íconos y el contenido usa todo el ancho', async ({ page }, info) => {
   test.skip(info.project.name !== 'escritorio', 'solo escritorio');
   await page.route(EXTERNOS, (r) => r.abort());
   await page.goto('/');
@@ -326,8 +326,12 @@ test('en escritorio el Menú queda fijo a la izquierda, sin botón y sin tapar e
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
     const caja = (await lateral.boundingBox())!;
     expect([caja.x, caja.y, caja.height]).toEqual([0, 0, 800]);
-    expect((await page.locator('main').boundingBox())!.x).toBeGreaterThanOrEqual(caja.width);
-    expect((await page.locator('nav.barra').boundingBox())!.x).toBeGreaterThanOrEqual(caja.width);
+    const main = (await page.locator('main').boundingBox())!;
+    // El borde del body: descuenta el lugar reservado para la barra de desplazamiento (scrollbar-gutter)
+    const ancho = await page.evaluate(() => document.body.getBoundingClientRect().right);
+    expect([main.x, main.x + main.width]).toEqual([caja.width, ancho]);
+    expect((await page.locator('nav.barra a').first().boundingBox())!.x).toBe(caja.width);
+    await expect(page.locator('nav.barra svg').first()).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `e2e/capturas/escritorio/lateral-${width}.png` });
   }
