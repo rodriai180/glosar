@@ -1,5 +1,5 @@
 import { formatDate } from '@angular/common';
-import { Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { booleanAttribute, Component, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { HistoriaService } from '../pacientes/historia.service';
 import { RegistroService } from '../registro/registro.service';
 import { bloquesDelPaciente } from './exportar';
@@ -7,16 +7,17 @@ import { generarPdf } from './pdf';
 
 // En dos pasos: primero se arma el PDF (lee todo el paciente) y después se descarga o se comparte.
 // Compartir tiene que salir directo de un toque de la médica, por eso no va en el mismo paso que la lectura.
-// Con consultaId, el PDF lleva solo esa consulta
+// Con consultaId, el PDF lleva solo esa consulta. Con preparar (al cerrar una consulta) se arma solo, sin un toque.
+// El registro de accesos anota la exportación al descargar o compartir, que es cuando el PDF sale de la app
 @Component({
   selector: 'app-exportar-pdf',
   template: `
     @if (archivo(); as archivo) {
       <div class="acciones">
-        <a class="boton" [href]="url()" [download]="archivo.name">Descargar PDF</a>
         @if (puedeCompartir()) {
-          <button class="boton-secundario" type="button" (click)="compartir(archivo)">Compartir PDF</button>
+          <button class="boton" type="button" (click)="compartir(archivo)">Compartir PDF</button>
         }
+        <a [class]="puedeCompartir() ? 'boton-secundario' : 'boton'" [href]="url()" [download]="archivo.name" (click)="registrar()">Descargar PDF</a>
       </div>
     } @else {
       <button class="boton-secundario" type="button" [disabled]="generando()" (click)="generar()">
@@ -28,16 +29,24 @@ import { generarPdf } from './pdf';
     }
   `,
   styles: `
+    :host {
+      display: block;
+    }
     .acciones {
       display: flex;
       gap: 0.5rem;
       flex-wrap: wrap;
+
+      > * {
+        flex: 1 1 10rem;
+      }
     }
   `,
 })
-export class ExportarPdf {
+export class ExportarPdf implements OnInit {
   readonly pacienteId = input.required<string>();
   readonly consultaId = input<string>();
+  readonly preparar = input(false, { transform: booleanAttribute });
 
   private readonly historia = inject(HistoriaService);
   private readonly registro = inject(RegistroService);
@@ -49,6 +58,10 @@ export class ExportarPdf {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => URL.revokeObjectURL(this.url()));
+  }
+
+  ngOnInit() {
+    if (this.preparar()) void this.generar();
   }
 
   protected async generar() {
@@ -63,7 +76,6 @@ export class ExportarPdf {
       const archivo = new File([pdf], `${titulo}.pdf`, { type: 'application/pdf' });
       this.url.set(URL.createObjectURL(archivo));
       this.puedeCompartir.set(!!navigator.canShare?.({ files: [archivo] }));
-      await this.registro.registrar('exportar', consulta ? 'consulta' : 'paciente', consulta?.consulta.id ?? this.pacienteId(), this.pacienteId());
       this.archivo.set(archivo);
     } catch (error) {
       console.error(error);
@@ -73,7 +85,13 @@ export class ExportarPdf {
     }
   }
 
+  protected registrar() {
+    const consultaId = this.consultaId();
+    this.registro.registrar('exportar', consultaId ? 'consulta' : 'paciente', consultaId ?? this.pacienteId(), this.pacienteId()).catch((error) => console.error(error));
+  }
+
   protected async compartir(archivo: File) {
+    this.registrar();
     try {
       await navigator.share({ files: [archivo], title: archivo.name });
     } catch (e) {

@@ -24,6 +24,8 @@ export interface MensajeChat {
 export class Chat {
   readonly mensajes = input.required<MensajeChat[]>();
   readonly placeholder = input('Escribí un mensaje');
+  // Lo que dice la lista vacía; sin texto no muestra nada (el asistente muestra ejemplos en su lugar)
+  readonly sinMensajes = input('Todavía no hay mensajes.');
   // Estado o error que se muestra arriba de la caja de texto (por ejemplo, la IA respondiendo)
   readonly aviso = input('');
   readonly escrituraPlegada = input(false, { transform: booleanAttribute });
@@ -44,10 +46,18 @@ export class Chat {
     });
   }
 
-  // La médica pidió escribir: la caja aparece con el foco
-  abrirEscritura() {
+  // La médica pidió escribir: la caja aparece con el foco, y con el texto de un ejemplo si lo eligió
+  abrirEscritura(texto?: string) {
     this.escribiendo.set(true);
-    afterNextRender(() => this.caja()?.nativeElement.focus(), { injector: this.injector });
+    if (texto) this.texto.set(texto);
+    afterNextRender(
+      () => {
+        const caja = this.caja()?.nativeElement;
+        caja?.focus();
+        caja?.setSelectionRange(caja.value.length, caja.value.length);
+      },
+      { injector: this.injector },
+    );
   }
 
   protected enviarTexto() {

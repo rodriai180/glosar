@@ -17,7 +17,15 @@ import { Grafico } from './grafico';
   imports: [FormsModule, Grafico, ListaAdjuntos, RouterLink],
   template: `
     <h2>Medicación</h2>
-    <label class="fecha">Al <input type="date" name="fecha" [ngModel]="fecha()" (ngModelChange)="fecha.set($event)" /></label>
+    <!-- Un toque por fecha: hoy y las de las consultas del paciente; cualquier otra, con el calendario -->
+    <div class="fechas" role="group" aria-label="Medicación al">
+      @for (f of fechasRapidas(); track f.valor) {
+        <button type="button" [class]="fecha() === f.valor ? 'boton' : 'boton-secundario'" [attr.aria-pressed]="fecha() === f.valor" (click)="fecha.set(f.valor)">
+          {{ f.texto }}
+        </button>
+      }
+    </div>
+    <label class="fecha">Otra fecha <input type="date" name="fecha" [ngModel]="fecha()" (ngModelChange)="fecha.set($event)" /></label>
     <ul class="lista vigentes">
       @for (v of vigentes(); track v.farmaco) {
         <li>
@@ -99,9 +107,40 @@ import { Grafico } from './grafico';
     }
   `,
   styles: `
+    /* Cada registro en su tarjeta, un dato por línea; el link a la consulta, con zona táctil completa */
+    .vigentes li:not(.secundario),
+    .movimientos li:not(.secundario) {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.25rem;
+      padding: 0.75rem 1rem;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 0.5rem;
+    }
+    .lista a,
+    td a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0;
+      color: var(--color-primary);
+      text-decoration: underline;
+      background: none;
+      border: 0;
+    }
+    .fechas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
     .fecha {
       display: block;
       margin-bottom: 0.5rem;
+      font-size: 0.875rem;
+      color: var(--color-gray-text);
     }
     .anulado strong,
     .anulado td:not(:last-child) {
@@ -142,6 +181,12 @@ export class EvolucionPaciente {
   protected readonly puntos = computed(() => this.series().get(this.estudio()));
 
   private readonly fechasDeConsultas = computed(() => new Map(this.consultas().map((c) => [c.id, c.fecha.toDate()])));
+  // Hoy y los días de las últimas consultas (las consultas llegan de la más reciente a la más vieja)
+  protected readonly fechasRapidas = computed(() => {
+    const hoy = diaIso(new Date());
+    const dias = [...new Set(this.consultas().map((c) => diaIso(c.fecha.toDate())))].filter((d) => d !== hoy).slice(0, 4);
+    return [{ valor: hoy, texto: 'Hoy' }, ...dias.map((d) => ({ valor: d, texto: fechaLegible(d) }))];
+  });
 
   protected readonly legible = fechaLegible;
   protected readonly texto = movimientoComoTexto;

@@ -11,7 +11,8 @@ import { GoogleCalendarService } from './google-calendar.service';
 
 const DURACIONES = [15, 30, 45, 60];
 
-// Agenda de citas, por día o por semana. Desde una cita se abre (o se inicia) la consulta del paciente
+// Agenda de citas, por día o por semana; abre en hoy. La acción de cada cita es abrir la consulta del paciente (o iniciarla);
+// mover y cancelar quedan en segundo plano, y el formulario de una cita nueva aparece al tocar "Nueva cita"
 @Component({
   selector: 'app-agenda',
   imports: [DatePipe, ReactiveFormsModule],
@@ -20,7 +21,7 @@ const DURACIONES = [15, 30, 45, 60];
       <h1>Agenda</h1>
       @if (google.configurado) {
         @if (google.conectado()) {
-          <p class="secundario">Google Calendar conectado: las citas se copian ahí con el nombre del paciente y la hora.</p>
+          <p class="secundario">Google Calendar conectado: las citas se copian ahí solo con las iniciales del paciente y la hora.</p>
         } @else {
           <button class="boton-secundario" type="button" [disabled]="!google.listo()" (click)="conectar()">Conectar Google Calendar</button>
         }
@@ -43,6 +44,10 @@ const DURACIONES = [15, 30, 45, 60];
         <button class="boton-secundario" type="button" (click)="dia.set(hoy())">Hoy</button>
       </div>
 
+      @if (citas.error()) {
+        <p class="error" role="alert">No se pudieron cargar las citas. Revisá la conexión.</p>
+        <button class="boton-secundario" type="button" (click)="citas.reload()">Reintentar</button>
+      }
       @for (grupo of dias(); track grupo.dia.getTime()) {
         @if (vista() === 'semana') {
           <h2>{{ grupo.dia | date: 'EEEE d/MM' }}</h2>
@@ -50,10 +55,11 @@ const DURACIONES = [15, 30, 45, 60];
         <ul class="citas">
           @for (cita of grupo.citas; track cita.id) {
             <li>
-              <div>
-                <strong>{{ cita.inicio.toDate() | date: 'HH:mm' }}</strong> {{ nombres().get(cita.pacienteId) }}
-                <span class="secundario">({{ cita.duracionMinutos }} min{{ google.configurado && !cita.googleEventId ? ', sin sincronizar' : '' }})</span>
+              <div class="cita">
+                <strong class="hora">{{ cita.inicio.toDate() | date: 'HH:mm' }}</strong>
+                <span class="paciente">{{ nombres().get(cita.pacienteId) }}</span>
               </div>
+              <span class="secundario">{{ cita.duracionMinutos }} min{{ google.configurado && !cita.googleEventId ? ', sin sincronizar' : '' }}</span>
               @if (moviendo() === cita.id) {
                 <div class="acciones">
                   <input type="datetime-local" aria-label="Nueva fecha y hora" [value]="paraInput(cita.inicio.toDate())" #nueva />
@@ -67,17 +73,17 @@ const DURACIONES = [15, 30, 45, 60];
                   <button class="boton-secundario" type="button" (click)="cancelando.set(null)">No</button>
                 </div>
               } @else {
-                <div class="acciones">
-                  <button class="boton-secundario" type="button" (click)="abrirConsulta(cita)">
-                    {{ cita.consultaId ? 'Abrir consulta' : 'Iniciar consulta' }}
-                  </button>
-                  <button class="boton-secundario" type="button" (click)="moviendo.set(cita.id)">Mover</button>
-                  <button class="boton-secundario" type="button" (click)="cancelando.set(cita.id)">Cancelar</button>
+                <button class="boton" type="button" (click)="abrirConsulta(cita)">Abrir consulta</button>
+                <div class="otras">
+                  <button class="enlace" type="button" (click)="moviendo.set(cita.id)">Mover</button>
+                  <button class="enlace" type="button" (click)="cancelando.set(cita.id)">Cancelar cita</button>
                 </div>
               }
             </li>
           } @empty {
-            <li class="secundario">{{ citas.hasValue() ? 'Sin citas.' : 'Cargando...' }}</li>
+            @if (!citas.error()) {
+              <li class="secundario">{{ citas.hasValue() ? 'Sin citas.' : 'Cargando...' }}</li>
+            }
           }
         </ul>
       }
@@ -85,28 +91,30 @@ const DURACIONES = [15, 30, 45, 60];
         <p class="error" role="alert">{{ error() }}</p>
       }
 
-      <h2>Nueva cita</h2>
-      <form class="formulario" [formGroup]="formulario" (ngSubmit)="agendar()">
-        <label>
-          Paciente
-          <select formControlName="pacienteId">
-            <option value="" disabled>Elegí un paciente</option>
-            @for (paciente of pacientes(); track paciente.id) {
-              <option [value]="paciente.id">{{ paciente.nombre }}</option>
-            }
-          </select>
-        </label>
-        <label>Fecha y hora <input type="datetime-local" formControlName="inicio" /></label>
-        <label>
-          Duración
-          <select formControlName="duracionMinutos">
-            @for (minutos of duraciones; track minutos) {
-              <option [ngValue]="minutos">{{ minutos }} minutos</option>
-            }
-          </select>
-        </label>
-        <button class="boton" type="submit" [disabled]="formulario.invalid || guardando()">Agendar</button>
-      </form>
+      <details class="tarjeta" [open]="nuevaCita()" (toggle)="nuevaCita.set($any($event.target).open)">
+        <summary>Nueva cita</summary>
+        <form class="formulario" [formGroup]="formulario" (ngSubmit)="agendar()">
+          <label>
+            Paciente
+            <select formControlName="pacienteId">
+              <option value="" disabled>Elegí un paciente</option>
+              @for (paciente of pacientes(); track paciente.id) {
+                <option [value]="paciente.id">{{ paciente.nombre }}</option>
+              }
+            </select>
+          </label>
+          <label>Fecha y hora <input type="datetime-local" formControlName="inicio" /></label>
+          <label>
+            Duración
+            <select formControlName="duracionMinutos">
+              @for (minutos of duraciones; track minutos) {
+                <option [ngValue]="minutos">{{ minutos }} minutos</option>
+              }
+            </select>
+          </label>
+          <button class="boton" type="submit" [disabled]="formulario.invalid || guardando()">Agendar</button>
+        </form>
+      </details>
     </main>
   `,
   styles: `
@@ -120,6 +128,10 @@ const DURACIONES = [15, 30, 45, 60];
         flex: 1;
         text-align: center;
       }
+      .boton-secundario {
+        min-width: 44px;
+        min-height: 44px;
+      }
     }
     .citas {
       list-style: none;
@@ -132,6 +144,48 @@ const DURACIONES = [15, 30, 45, 60];
         gap: 0.5rem;
         padding: 0.75rem 0;
         border-bottom: 1px solid var(--color-border);
+      }
+    }
+    .cita {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+    }
+    .hora {
+      font-size: 1.5rem;
+    }
+    .paciente {
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    .otras {
+      display: flex;
+      gap: 0.5rem;
+    }
+    /* Acciones en segundo plano: texto sin borde, con zona táctil completa */
+    .enlace {
+      min-height: 44px;
+      padding: 0 0.75rem;
+      font: inherit;
+      color: var(--color-primary);
+      text-decoration: underline;
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+    .tarjeta {
+      padding: 0.75rem 1rem;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 0.75rem;
+
+      summary {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        font-weight: 600;
+        color: var(--color-primary);
+        cursor: pointer;
       }
     }
     .acciones {
@@ -162,7 +216,7 @@ export class Agenda {
     const grupos: { dia: Date; citas: ConId<Cita>[] }[] = [];
     for (let dia = desde; dia < hasta; dia = sumarDias(dia, 1)) {
       const siguiente = sumarDias(dia, 1);
-      grupos.push({ dia, citas: (this.citas.value() ?? []).filter((c) => c.inicio.toDate() >= dia && c.inicio.toDate() < siguiente) });
+      grupos.push({ dia, citas: (this.citas.hasValue() ? this.citas.value() : []).filter((c) => c.inicio.toDate() >= dia && c.inicio.toDate() < siguiente) });
     }
     return grupos;
   });
@@ -172,6 +226,7 @@ export class Agenda {
   protected readonly moviendo = signal<string | null>(null);
   protected readonly cancelando = signal<string | null>(null);
   protected readonly guardando = signal(false);
+  protected readonly nuevaCita = signal(false);
   protected readonly error = signal('');
   protected readonly formulario = inject(FormBuilder).nonNullable.group({
     pacienteId: ['', Validators.required],
@@ -206,6 +261,7 @@ export class Agenda {
       await this.citasService.crear({ pacienteId, inicio: new Date(inicio), duracionMinutos });
       this.dia.set(inicioDelDia(new Date(inicio)));
       this.formulario.controls.pacienteId.reset();
+      this.nuevaCita.set(false);
     } catch (error) {
       console.error(error);
       this.error.set('No se pudo agendar la cita. Probá de nuevo.');

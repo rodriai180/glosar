@@ -49,6 +49,16 @@ describe('Ficha', () => {
     expect(items[2].querySelector('a')!.getAttribute('href')).toBe('/pacientes/pa/consultas/c1');
   });
 
+  it('T2: la historia va antes que adjuntos y exportar, y un toque en la consulta abre su informe', () => {
+    const elemento = mostrar([consulta('c1', 2, 'Motivo: primera vez')]);
+    expect([...elemento.querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['Historia', 'Estudios adjuntos', 'Exportar']);
+    const detalle = elemento.querySelector('.historia details') as HTMLDetailsElement;
+    expect(detalle.open).toBe(false);
+    detalle.querySelector('summary')!.click();
+    expect(detalle.open).toBe(true);
+    expect(detalle.querySelector('app-vista-informe')!.textContent).toContain('Motivo: primera vez');
+  });
+
   it('sin consultas lo dice', () => {
     expect(mostrar([]).textContent).toContain('Todavía no hay consultas.');
   });

@@ -8,7 +8,8 @@ import { ExportarPdf } from '../importar-exportar/exportar-pdf';
 import { fechaNacimientoLegible } from '../shared/fechas';
 import { ConId, Consulta, Paciente } from '../shared/modelo';
 
-// Ficha del paciente: sus datos, los estudios adjuntos y la historia, con cada consulta y su informe (más recientes primero)
+// Ficha del paciente: sus datos, la historia con cada consulta y su informe (más recientes primero; un toque abre el informe),
+// los estudios adjuntos y, al final, exportar y el registro de accesos
 @Component({
   selector: 'app-ficha',
   imports: [DatePipe, RouterLink, ExportarFhir, ExportarPdf, ListaAdjuntos, VistaInforme],
@@ -25,15 +26,6 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
       <dt>Dirección</dt>
       <dd>{{ paciente().direccion ?? 'Sin dato' }}</dd>
     </dl>
-    <div class="exportar">
-      <app-exportar-pdf [pacienteId]="pacienteId()" />
-      <app-exportar-fhir [pacienteId]="pacienteId()" />
-    </div>
-    <p><a class="boton-secundario" routerLink="/registro" [queryParams]="{ paciente: pacienteId() }">Registro de accesos del paciente</a></p>
-
-    <h2>Estudios adjuntos</h2>
-    <app-lista-adjuntos [pacienteId]="pacienteId()" />
-
     <h2>Historia</h2>
     <ol class="historia">
       @for (consulta of consultas(); track consulta.id) {
@@ -49,13 +41,23 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
               <p class="secundario">Consulta abierta, todavía sin informe.</p>
             }
             <a [routerLink]="['/pacientes', pacienteId(), 'consultas', consulta.id]">Abrir consulta</a>
+            <app-exportar-pdf [pacienteId]="pacienteId()" [consultaId]="consulta.id" />
           </details>
-          <app-exportar-pdf [pacienteId]="pacienteId()" [consultaId]="consulta.id" />
         </li>
       } @empty {
         <li class="secundario">Todavía no hay consultas.</li>
       }
     </ol>
+
+    <h2>Estudios adjuntos</h2>
+    <app-lista-adjuntos [pacienteId]="pacienteId()" />
+
+    <h2>Exportar</h2>
+    <div class="exportar">
+      <app-exportar-pdf [pacienteId]="pacienteId()" />
+      <app-exportar-fhir [pacienteId]="pacienteId()" />
+    </div>
+    <p><a class="boton-secundario" routerLink="/registro" [queryParams]="{ paciente: pacienteId() }">Registro de accesos del paciente</a></p>
   `,
   styles: `
     .exportar {
@@ -97,6 +99,16 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
       display: flex;
       flex-direction: column;
       cursor: pointer;
+    }
+    details > a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-top: 0.5rem;
+    }
+    details app-exportar-pdf {
+      display: block;
+      margin-top: 0.5rem;
     }
   `,
 })

@@ -1,4 +1,13 @@
+import { copyFileSync, readdirSync, renameSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
+
+// OneDrive deja los archivos ya sincronizados como puntos de reanálisis: Node los ve como enlaces y Playwright los
+// saltea ("No tests found"). Una copia con el mismo contenido vuelve a ser un archivo común
+for (const archivo of readdirSync('e2e', { withFileTypes: true })) {
+  if (!archivo.isSymbolicLink()) continue;
+  copyFileSync(`e2e/${archivo.name}`, `e2e/${archivo.name}.tmp`);
+  renameSync(`e2e/${archivo.name}.tmp`, `e2e/${archivo.name}`);
+}
 
 // 127.0.0.1 y no localhost: el emulador de Auth está en 127.0.0.1 y, si la página es de otro sitio,
 // el navegador bloquea el almacenamiento del iframe de login.

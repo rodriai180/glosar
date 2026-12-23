@@ -5,8 +5,9 @@ import { expect, test, type Page } from '@playwright/test';
 
 type Acceso = 'sin sesion' | 'sin clave' | 'completo';
 
-// :paciente es María López; :abierta y :cerrada, sus consultas del seed. tocar: botón que se toca antes de medir (pestañas)
-const RUTAS: { nombre: string; ruta: string; acceso?: Acceso; tocar?: string }[] = [
+// :paciente es María López; :abierta y :cerrada, sus consultas del seed. tocar: botón que se toca antes de medir (pestañas).
+// ia: lo que responde la IA simulada en esa pantalla (simularIa)
+const RUTAS: { nombre: string; ruta: string; acceso?: Acceso; tocar?: string; ia?: string }[] = [
   { nombre: 'login', ruta: '/login', acceso: 'sin sesion' },
   { nombre: 'sin-acceso', ruta: '/sin-acceso', acceso: 'sin sesion' },
   { nombre: 'desbloquear', ruta: '/desbloquear', acceso: 'sin clave' },
@@ -20,7 +21,13 @@ const RUTAS: { nombre: string; ruta: string; acceso?: Acceso; tocar?: string }[]
   { nombre: 'nueva-consulta', ruta: '/pacientes/:paciente/consultas/nueva' },
   { nombre: 'consulta-abierta', ruta: '/pacientes/:paciente/consultas/:abierta' },
   { nombre: 'consulta-cerrada', ruta: '/pacientes/:paciente/consultas/:cerrada' },
-  { nombre: 'cerrar-consulta', ruta: '/pacientes/:paciente/consultas/:abierta/cerrar' },
+  {
+    nombre: 'cerrar-consulta',
+    ruta: '/pacientes/:paciente/consultas/:abierta/cerrar',
+    // En el orden de la plantilla de Medicina interna: Antecedentes, Motivo de consulta
+    ia: JSON.stringify({ s0: { c0: 'Hipertensión arterial en tratamiento.' }, s1: { c0: 'Dolor lumbar de una semana, sin irradiación.' }, medicacion: [], paraclinica: [] }),
+  },
+  { nombre: 'cerrar-consulta-cerrada', ruta: '/pacientes/:paciente/consultas/:cerrada/cerrar' },
   { nombre: 'asistente', ruta: '/asistente' },
   { nombre: 'agenda', ruta: '/agenda' },
   { nombre: 'plantillas', ruta: '/plantillas' },
@@ -38,8 +45,6 @@ type Medida = 'zonas táctiles' | 'letra chica';
 // Fallas conocidas que resuelve una parte posterior de la fase 3 (docs/plan/PLAN_FASE-3.md). Es la única forma
 // permitida de saltear una medida: cada parte borra las suyas y la parte 5 deja la lista vacía.
 const PENDIENTES: { pantalla: string; medida: Medida; parte: number }[] = [
-  { pantalla: 'paciente-evolucion', medida: 'zonas táctiles', parte: 4 }, // links "Consulta"
-  { pantalla: 'agenda', medida: 'zonas táctiles', parte: 4 }, // botones de día anterior y siguiente
   { pantalla: 'registro', medida: 'zonas táctiles', parte: 5 }, // un link al paciente por entrada; se agrupa por día
 ];
 const pendiente = (pantalla: string, medida: Medida) =>
@@ -51,6 +56,14 @@ const FRASE = 'frase de prueba de glosar'; // la del seed (scripts/AGENTS.md)
 // Se bloquean, y los errores de consola que deja ese bloqueo no son de la app.
 const EXTERNOS =
   /firebasevertexai\.googleapis\.com|generativelanguage\.googleapis\.com|firebaseappcheck\.googleapis\.com/;
+
+// La IA simulada: responde siempre el mismo texto, con la forma de una respuesta de Gemini. Se registra después de
+// bloquear EXTERNOS, así gana sobre el bloqueo. Nunca se llama a la IA real
+async function simularIa(page: Page, texto: string) {
+  await page.route(/:generateContent/, (r) =>
+    r.fulfill({ json: { candidates: [{ content: { role: 'model', parts: [{ text: texto }] }, finishReason: 'STOP', index: 0 }] } }),
+  );
+}
 
 // La sesión ya viene de e2e/sesion.setup.ts; la clave vive en memoria, así que cada carga de página pide la frase
 async function desbloquear(page: Page) {
@@ -125,7 +138,7 @@ async function medir(page: Page, nombre: string, celular: boolean) {
   expect.soft(graves, 'accesibilidad').toEqual([]);
 }
 
-for (const { nombre, ruta, acceso = 'completo', tocar } of RUTAS) {
+for (const { nombre, ruta, acceso = 'completo', tocar, ia } of RUTAS) {
   test.describe(() => {
     if (acceso === 'sin sesion') test.use({ storageState: { cookies: [], origins: [] } });
     test(nombre, async ({ page }, info) => {
@@ -137,10 +150,13 @@ for (const { nombre, ruta, acceso = 'completo', tocar } of RUTAS) {
       );
 
       await page.route(EXTERNOS, (r) => r.abort());
+      if (ia) await simularIa(page, ia);
       const ids: Record<string, string> = ruta.includes(':') ? await idsDelSeed(page) : {};
       await page.goto(ruta.replace(/:(\w+)/g, (_, clave) => ids[clave]));
       if (acceso === 'completo') await desbloquear(page);
       if (tocar) await page.getByRole('button', { name: tocar, exact: true }).click();
+      // Con la IA simulada, se mide la pantalla con lo que respondió (en el cierre, el borrador del informe)
+      if (ia) await expect(page.getByRole('button', { name: 'Confirmar y cerrar' })).toBeVisible({ timeout: 15000 });
       await page.locator('body').waitFor();
       await page.waitForTimeout(500);
       await page.screenshot({ path: `e2e/capturas/${info.project.name}/${nombre}.png` });
@@ -184,6 +200,12 @@ test('nada fijo se tapa', async ({ page }, info) => {
   // Grabar, la acción principal, fija abajo (faltantes ya no es fijo: está en "Más opciones")
   await seVe('app-nota-de-voz button');
   await seVe('app-chat form');
+  // Al cerrar, "Confirmar y cerrar" queda fijo abajo mientras se lee el borrador
+  await simularIa(page, JSON.stringify({ s0: { c0: 'Dolor lumbar de una semana.' } }));
+  await page.goto(`/pacientes/${ids['paciente']}/consultas/${ids['abierta']}/cerrar`);
+  await desbloquear(page);
+  await expect(page.getByRole('button', { name: 'Confirmar y cerrar' })).toBeVisible({ timeout: 15000 });
+  await seVe('.confirmar', 'app-revisar-informe');
 });
 
 // Lo que hace el navegador y los tests de unidad no ven: foco, Escape, botón atrás y teclado
@@ -278,6 +300,7 @@ test('grabando y con la transcripción fallida, la consulta entra en pantalla', 
   await fallar();
   await capturar('consulta-fallo');
   await page.getByRole('button', { name: 'Descartar la grabación' }).click();
+  await expect(page.getByRole('button', { name: 'Grabar', exact: true })).toBeVisible();
 
   await page.goto(`/pacientes/${ids['paciente']}/consultas/${ids['cerrada']}`);
   await desbloquear(page);

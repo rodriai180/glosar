@@ -32,9 +32,9 @@ Caminos a los que llega la fase 3. Se cuentan desde la pantalla inicial de cada 
 | Paciente: Consultas, Chat, Ficha y Evolución (pestañas) | /pacientes/:id |
 | Nueva consulta (abre la consulta sin formulario; si hay una abierta de hoy, ofrece continuarla) | /pacientes/:id/consultas/nueva |
 | Consulta (abierta: Grabar fijo abajo, Cambiar datos y Más opciones con en vivo, adjuntos, sugerencias, faltantes y pendientes; cerrada: informe y notas posteriores) | /pacientes/:id/consultas/:id |
-| Cerrar consulta (informe y eventos a revisar) | /pacientes/:id/consultas/:id/cerrar |
-| Asistente | /asistente |
-| Agenda | /agenda |
+| Cerrar consulta (el informe se genera solo al entrar y se lee como borrador; se toca una sección para corregirla; "Confirmar y cerrar" fijo abajo; cerrada: informe, Compartir PDF y Volver al paciente) | /pacientes/:id/consultas/:id/cerrar |
+| Asistente (Grabar como en la consulta y tres ejemplos para tocar) | /asistente |
+| Agenda (abre en hoy; "Abrir consulta" en cada cita; Mover y Cancelar en segundo plano; "Nueva cita" plegada) | /agenda |
 | Plantillas, nueva, editar | /plantillas, /plantillas/nueva, /plantillas/:id |
 | Guías clínicas | /guias |
 | Importar paciente | /importar |

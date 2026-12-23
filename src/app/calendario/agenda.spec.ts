@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Timestamp } from 'firebase/firestore';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { inicioDeSemana, sumarDias } from '../shared/fechas';
 import { Agenda } from './agenda';
@@ -56,26 +56,47 @@ describe('Agenda', () => {
     google.conectar.mockReset().mockImplementation(async () => void orden.push('conectar'));
   });
 
-  it('muestra las citas del día y avisa cuáles no están en Google Calendar', async () => {
+  it('abre en hoy, con la hora y el paciente de cada cita, y avisa cuáles no están en Google Calendar', async () => {
     const { elemento } = await abrir();
     expect(citas.citas).toHaveBeenCalledWith(hoy, sumarDias(hoy, 1));
-    const items = [...elemento.querySelectorAll('.citas li')].map((li) => li.querySelector('div')!.textContent!.replace(/\s+/g, ' ').trim());
-    expect(items).toEqual(['09:00 Ana Pérez (30 min)', '11:00 Ana Pérez (30 min, sin sincronizar)']);
+    const items = [...elemento.querySelectorAll('.citas li')].map((li) => [li.querySelector('.hora')!.textContent, li.querySelector('.paciente')!.textContent, li.querySelector('.secundario')!.textContent]);
+    expect(items).toEqual([
+      ['09:00', 'Ana Pérez', '30 min'],
+      ['11:00', 'Ana Pérez', '30 min, sin sincronizar'],
+    ]);
+  });
+
+  it('"Abrir consulta" es la acción principal de la cita; Mover y Cancelar quedan en segundo plano', async () => {
+    const { elemento } = await abrir();
+    for (const li of elemento.querySelectorAll('.citas li')) {
+      const botones = [...li.querySelectorAll('button')].map((b) => [b.textContent!.trim(), b.className]);
+      expect(botones).toEqual([['Abrir consulta', 'boton'], ['Mover', 'enlace'], ['Cancelar cita', 'enlace']]);
+    }
+  });
+
+  it('si no se pueden leer las citas lo dice y deja reintentar', async () => {
+    citas.citas.mockReturnValue(throwError(() => new Error('sin red')));
+    const { elemento, tocar } = await abrir();
+    expect(elemento.querySelector('[role=alert]')!.textContent).toContain('No se pudieron cargar las citas.');
+    expect(elemento.textContent).not.toContain('Cargando...');
+    citas.citas.mockReturnValue(of([]));
+    await tocar('Reintentar');
+    expect(elemento.textContent).toContain('Sin citas.');
   });
 
   it('la vista de semana pide de lunes a lunes y muestra los siete días', async () => {
     const { elemento, tocar } = await abrir();
     await tocar('Semana');
     expect(citas.citas).toHaveBeenLastCalledWith(inicioDeSemana(hoy), sumarDias(inicioDeSemana(hoy), 7));
-    expect(elemento.querySelectorAll('h2').length).toBe(8); // siete días y "Nueva cita"
+    expect(elemento.querySelectorAll('h2').length).toBe(7);
   });
 
-  it('desde una cita se abre su consulta, o se inicia una nueva con la fecha de la cita', async () => {
+  it('desde una cita se abre su consulta, o se abre una nueva con la fecha de la cita', async () => {
     const { elemento, tocar, navegar } = await abrir();
     const [primera, segunda] = elemento.querySelectorAll('.citas li');
     await tocar('Abrir consulta', primera);
     expect(navegar).toHaveBeenCalledWith(['/pacientes', 'pa', 'consultas', 'co1']);
-    await tocar('Iniciar consulta', segunda);
+    await tocar('Abrir consulta', segunda);
     expect(navegar).toHaveBeenLastCalledWith(['/pacientes', 'pa', 'consultas', 'nueva'], {
       queryParams: { cita: 'c2', fecha: `${alas(11).toLocaleDateString('sv')}T11:00` },
     });
@@ -95,15 +116,21 @@ describe('Agenda', () => {
   it('cancelar pide confirmación', async () => {
     const { elemento, tocar } = await abrir();
     const segunda = elemento.querySelectorAll('.citas li')[1];
-    await tocar('Cancelar', segunda);
+    await tocar('Cancelar cita', segunda);
     expect(citas.cancelar).not.toHaveBeenCalled();
     await tocar('Sí, cancelar', segunda);
     expect(citas.cancelar).toHaveBeenCalledWith(expect.objectContaining({ id: 'c2' }));
     expect(google.conectar).not.toHaveBeenCalled();
   });
 
-  it('agenda una cita para el paciente elegido', async () => {
+  it('el formulario aparece al tocar "Nueva cita" y agenda una cita para el paciente elegido', async () => {
     const { fixture, elemento } = await abrir();
+    const nueva = elemento.querySelector('details')!;
+    expect(nueva.open).toBe(false);
+    expect(nueva.querySelector('summary')!.textContent).toBe('Nueva cita');
+    nueva.open = true;
+    nueva.dispatchEvent(new Event('toggle'));
+    await fixture.whenStable();
     const select = elemento.querySelector<HTMLSelectElement>('select[formControlName=pacienteId]')!;
     select.value = 'pb';
     select.dispatchEvent(new Event('change'));
@@ -114,6 +141,7 @@ describe('Agenda', () => {
     elemento.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
     await fixture.whenStable();
     expect(citas.crear).toHaveBeenCalledWith({ pacienteId: 'pb', inicio: new Date(2027, 0, 5, 10), duracionMinutos: 30 });
+    expect(nueva.open).toBe(false);
   });
 
   it('al conectar Google Calendar envía las citas pendientes', async () => {

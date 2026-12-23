@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { Informe } from '../shared/modelo';
-import { seccionesDe, valorComoTexto } from './secciones';
+import { camposConDatos, seccionesDe } from './secciones';
 
 // Un informe confirmado, por secciones. Los de la v1 se ven como una sección de texto
 @Component({
@@ -13,12 +13,8 @@ import { seccionesDe, valorComoTexto } from './secciones';
           <h3>{{ seccion.titulo }}</h3>
         }
         @for (campo of seccion.campos; track $index) {
-          <p class="texto">
-            @if (campo.conNombre) {
-              <span class="secundario">{{ campo.nombre }}: </span>
-            }
-            {{ campo.texto }}
-          </p>
+          <!-- En una sola línea: con pre-wrap, el salto y la sangría se verían como un espacio al principio -->
+          <p class="texto">@if (campo.conNombre) {<span class="secundario">{{ campo.nombre }}: </span>}{{ campo.texto }}</p>
         } @empty {
           <p class="secundario">Sin datos</p>
         }
@@ -42,11 +38,5 @@ export class VistaInforme {
   readonly informe = input.required<Informe>();
 
   // Cada campo ya en texto; los vacíos no se muestran, y una sección sin nada dice "Sin datos"
-  protected readonly secciones = computed(() =>
-    seccionesDe(this.informe()).map((seccion) => {
-      const unico = seccion.campos.length === 1 && seccion.campos[0].nombre === seccion.titulo;
-      const campos = seccion.campos.map((campo) => ({ nombre: campo.nombre, texto: valorComoTexto(campo), conNombre: !unico })).filter((c) => c.texto);
-      return { titulo: seccion.titulo, campos };
-    }),
-  );
+  protected readonly secciones = computed(() => seccionesDe(this.informe()).map((seccion) => ({ titulo: seccion.titulo, campos: camposConDatos(seccion) })));
 }

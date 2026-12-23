@@ -85,14 +85,14 @@ Criterio de éxito: `npm run verificar` pasa y, desde el inicio, la médica est�
 
 Objetivo: terminar la consulta y encontrar lo anterior sin buscar.
 
-- [ ] "Cerrar consulta" empieza a generar el informe sola, una vez por entrada, y muestra que está trabajando. "Generar de nuevo" queda como acción secundaria y avisa que reemplaza lo corregido
-- [ ] Sin notas en la consulta no llama a la IA: lo explica y ofrece volver
-- [ ] El informe se muestra para leer; se toca una sección para corregirla. Se ve que es un borrador hasta confirmar (R9)
-- [ ] "Confirmar y cerrar" fijo abajo. Si está deshabilitado, dice qué falta
-- [ ] Al cerrar, muestra el informe con dos acciones: Compartir PDF y Volver al paciente
-- [ ] Un informe anterior o la medicación en una fecha: 2 toques desde el paciente (T2)
-- [ ] Agenda: abre en hoy, con hora y paciente grandes. "Abrir consulta" es la acción principal de la cita; Mover y Cancelar quedan en segundo plano. El formulario de cita aparece al tocar "Nueva cita"
-- [ ] Asistente: botón de grabar como en la consulta y tres ejemplos que se pueden tocar. Un error de Google dice que hay que reconectar (hallazgo abierto en DEUDA_TECNICA.md)
+- [x] "Cerrar consulta" empieza a generar el informe sola, una vez por entrada, y muestra que está trabajando. "Generar de nuevo" queda como acción secundaria y avisa que reemplaza lo corregido
+- [x] Sin notas en la consulta no llama a la IA: lo explica y ofrece volver
+- [x] El informe se muestra para leer; se toca una sección para corregirla. Se ve que es un borrador hasta confirmar (R9)
+- [x] "Confirmar y cerrar" fijo abajo. Si está deshabilitado, dice qué falta
+- [x] Al cerrar, muestra el informe con dos acciones: Compartir PDF y Volver al paciente
+- [x] Un informe anterior o la medicación en una fecha: 2 toques desde el paciente (T2)
+- [x] Agenda: abre en hoy, con hora y paciente grandes. "Abrir consulta" es la acción principal de la cita; Mover y Cancelar quedan en segundo plano. El formulario de cita aparece al tocar "Nueva cita"
+- [x] Asistente: botón de grabar como en la consulta y tres ejemplos que se pueden tocar. Un error de Google dice que hay que reconectar (hallazgo abierto en DEUDA_TECNICA.md)
 
 Criterio de éxito: T1 en 6 toques, T2 en 2 desde el paciente, ver el día en 1 (T3). `npm run verificar` pasa.
 

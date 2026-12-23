@@ -10,7 +10,9 @@
       <time class="secundario">{{ mensaje.creado?.toDate() | date: 'dd/MM HH:mm' }}</time>
     </li>
   } @empty {
-    <li class="vacio secundario">Todavía no hay mensajes.</li>
+    @if (sinMensajes()) {
+      <li class="vacio secundario">{{ sinMensajes() }}</li>
+    }
   }
 </ol>
 <div #final></div>

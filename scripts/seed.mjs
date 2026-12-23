@@ -173,6 +173,7 @@ async function cargarPacientes(ownerId, clave) {
     {
       datos: { nombre: 'Juan Pérez', documento: '4.567.890-1', fechaNacimiento: '1975-02-03', telefono: null, email: null, direccion: null },
       chat: [],
+      citaHoy: 15,
       consultas: [
         {
           fecha: haceDias(60),
@@ -184,15 +185,19 @@ async function cargarPacientes(ownerId, clave) {
         },
       ],
     },
-    { datos: { nombre: 'José Martínez', documento: '3.210.987-6', fechaNacimiento: null, telefono: null, email: null, direccion: null }, chat: [], consultas: [] },
+    { datos: { nombre: 'José Martínez', documento: '3.210.987-6', fechaNacimiento: null, telefono: null, email: null, direccion: null }, chat: [], consultas: [], citaHoy: 16 },
   ];
 
-  for (const { datos, chat, consultas } of pacientes) {
+  for (const { datos, chat, consultas, citaHoy } of pacientes) {
     // Lo que identifica al paciente, cifrado con la clave de la médica (como lo guarda la app)
     const cifrados = await cifrar(clave, new TextEncoder().encode(JSON.stringify(datos)));
     const paciente = await db.collection('pacientes').add({ ownerId, datos: cifrados, creado: haceDias(90) });
     for (const texto of chat) {
       await paciente.collection('mensajes').add({ autor: 'medica', texto, creado: haceDias(90) });
+    }
+    // Una cita de hoy a esa hora, para ver la agenda con citas
+    if (citaHoy) {
+      await db.collection('citas').add({ ownerId, pacienteId: paciente.id, inicio: haceDias(0, citaHoy), duracionMinutos: 30, consultaId: null, googleEventId: null });
     }
     // Las cerradas tienen su informe confirmado, como las que cierra la médica (parte 12)
     for (const { fecha, tipo, motivo, cerrada, mensajes, posteriores = [], informe, medicacion = [], paraclinica = [], pendientes = [], adjunto } of consultas) {

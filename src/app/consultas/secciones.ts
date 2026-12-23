@@ -88,12 +88,17 @@ export function valorComoTexto(campo: InformeCampo) {
   return campo.nombre === ESCALAS[campo.escala].nombre ? texto.slice(campo.nombre.length + 2) : texto;
 }
 
+// Los campos con datos de una sección, ya en texto. Un campo único que se llama como su sección no repite el nombre
+export function camposConDatos(seccion: InformeSeccion) {
+  const conNombre = seccion.campos.length > 1 || seccion.campos[0]?.nombre !== seccion.titulo;
+  return seccion.campos.map((campo) => ({ nombre: campo.nombre, texto: valorComoTexto(campo).trim(), conNombre })).filter((campo) => campo.texto);
+}
+
 // El informe en texto, para la historia que va a la IA y para el PDF. Los campos vacíos no van
 export function seccionComoTexto(seccion: InformeSeccion) {
-  const unico = seccion.campos.length === 1 && seccion.campos[0].nombre === seccion.titulo;
-  const lineas = seccion.campos.map((campo) => [campo, valorComoTexto(campo)] as const).filter(([, valor]) => valor);
-  if (!lineas.length) return `${seccion.titulo}: sin datos`;
-  return unico ? `${seccion.titulo}: ${lineas[0][1]}` : `${seccion.titulo}:\n${lineas.map(([campo, valor]) => `- ${campo.nombre}: ${valor}`).join('\n')}`;
+  const campos = camposConDatos(seccion);
+  if (!campos.length) return `${seccion.titulo}: sin datos`;
+  return campos[0].conNombre ? `${seccion.titulo}:\n${campos.map((c) => `- ${c.nombre}: ${c.texto}`).join('\n')}` : `${seccion.titulo}: ${campos[0].texto}`;
 }
 
 export function informeComoTexto(informe: InformeGuardado) {

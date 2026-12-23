@@ -69,7 +69,7 @@ describe('PaginaConsulta', () => {
     const { dictar, navegar } = await abrir('abierta');
     await dictar('', true);
     expect(consultas.enviarMensaje).not.toHaveBeenCalled();
-    expect(navegar).toHaveBeenCalledWith(['/pacientes', 'pa', 'consultas', 'co', 'cerrar'], { queryParams: { generar: 1 } });
+    expect(navegar).toHaveBeenCalledWith(['/pacientes', 'pa', 'consultas', 'co', 'cerrar']);
   });
 
   it('si la nota trae contenido y el pedido de cierre, guarda el contenido y después abre la revisión', async () => {

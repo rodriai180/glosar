@@ -217,7 +217,7 @@ export class PaginaConsulta {
     await this.guardarFaltantes(faltantes);
     if (cerrar && this.enVivo()) this.aviso.set('Terminá la grabación en vivo para cerrar la consulta.');
     else if (cerrar && !this.cerrada()) {
-      await this.router.navigate(['/pacientes', this.pacienteId(), 'consultas', this.consultaId(), 'cerrar'], { queryParams: { generar: 1 } });
+      await this.router.navigate(['/pacientes', this.pacienteId(), 'consultas', this.consultaId(), 'cerrar']);
     }
   }
 }

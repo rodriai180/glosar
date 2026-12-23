@@ -48,6 +48,18 @@ describe('EvolucionPaciente', () => {
     expect(vigentes()).toEqual(['Loratadina 10 mg | Desde 10/01/2026 | Consulta del 10/01/2026']);
   });
 
+  it('T2: la medicación en la fecha de una consulta está a un toque (hoy y las fechas de las consultas)', async () => {
+    const { fixture, elemento } = await abrir();
+    const fechas = [...elemento.querySelectorAll<HTMLButtonElement>('.fechas button')];
+    expect(fechas.map((b) => b.textContent!.trim())).toEqual(['Hoy', '01/06/2026', '10/01/2026']);
+    expect(fechas[0].getAttribute('aria-pressed')).toBe('true');
+    fechas[2].click();
+    await fixture.whenStable();
+    expect(elemento.querySelector('.vigentes li strong')!.textContent).toBe('Loratadina 10 mg');
+    expect(fechas[2].getAttribute('aria-pressed')).toBe('true');
+    expect(fechas[2].className).toBe('boton');
+  });
+
   it('lista los cambios (los anulados, marcados y sin botón) y la paraclínica con su gráfico', async () => {
     const { elemento } = await abrir();
     const movimientos = [...elemento.querySelectorAll('.movimientos li')];
