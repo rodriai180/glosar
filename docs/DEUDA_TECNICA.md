@@ -71,6 +71,18 @@ Los eventos confirmados de un historial importado (parte 30) se guardan en lotes
 
 Pendiente: con una Cloud Function (plan Blaze), guardar todo en el servidor de una vez, o marcar en cada consulta importada si sus eventos ya se guardaron.
 
+## Guardar sin conexión depende de no cerrar la app
+
+Firestore no usa su copia local en disco: lo que se guarda sin señal queda en memoria y sale cuando vuelve, pero se pierde si se cierra o recarga la app. La franja "Sin conexión. Dejá la app abierta." lo avisa. Los audios sin transcribir tampoco sobreviven a una recarga (R8).
+
+Pendiente: evaluar la persistencia local de Firestore (`persistentLocalCache`). Dejaría el texto clínico guardado en el celular, así que primero hay que decidir cómo protegerlo.
+
+## Tamaño de la descarga inicial
+
+El build de producción baja unos 1.000 kB al abrir (258 kB comprimidos), casi todo Firebase y Angular, apenas por encima del aviso de 1 MB de angular.json. El aviso no frena el build.
+
+Pendiente: al publicar (fase 4), medir cuánto tarda en abrir en el celular de la médica con datos móviles y, si molesta, cargar App Check y la IA después de la primera pantalla.
+
 ## Hallazgos abiertos de la revisión de código (21/12/2026)
 
 Siguen en el código al 22/12/2026. Lo resuelto de esa revisión y de la de SOLID queda en git (docs/code_review.md y docs/code_review_solid.md, borrados al adoptar el método).

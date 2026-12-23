@@ -59,15 +59,31 @@ form {
   position: sticky;
   bottom: var(--fijo-abajo);
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: flex-end;
   padding: 0.75rem 0;
   background: var(--color-background);
 
   textarea {
-    flex: 1;
+    flex: 1 1 5rem;
+    min-width: 0;
     resize: none;
   }
+}
+
+// Si tocó Escribir sin querer: en su propia línea, encima de la caja
+.volver {
+  flex: 0 0 100%;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
 
 // Encima de la caja de texto, sin moverla

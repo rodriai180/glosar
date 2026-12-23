@@ -1,5 +1,11 @@
+<app-sin-conexion />
+<app-navegacion />
 @if (sesion.habilitado()) {
   <app-indicador-uso role="status" soloAviso />
 }
-<app-navegacion />
+@if (noAbrio()) {
+  <section class="pagina">
+    <app-no-cargo texto="No se pudo abrir la pantalla." (reintentar)="reintentar()" />
+  </section>
+}
 <router-outlet />

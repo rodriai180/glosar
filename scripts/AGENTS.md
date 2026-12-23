@@ -13,4 +13,4 @@ Scripts de desarrollo: iniciar los emuladores, cargar datos de prueba y correr l
 - El seed es idempotente: correrlo dos veces deja el mismo estado.
 - Los datos exportados del emulador no se suben a git.
 - Para habilitar cuentas reales en los emuladores, listarlas en `scripts/medicos.local.json` (`[{ "email", "nombre" }]`, ignorado por git); el seed las carga.
-- Clave de datos de prueba (parte 21): el seed crea `claves/{uid}` para cada médica de los emuladores con la frase `frase de prueba de glosar` y el código de recuperación `PRUEBA-GLOSAR-2026`. Los pacientes (nombre, documento y contacto) y los adjuntos del seed van cifrados con esa clave.
+- Clave de datos de prueba (parte 21): el seed crea `claves/{uid}` para cada médica de los emuladores con la frase provisoria de la app, así se entra sin que pida nada. Con `npm run seed -- --con-frase` (lo usa `npm run ux`) quedan con la frase `frase de prueba de glosar` y el código de recuperación `PRUEBA-GLOSAR-2026`. Los pacientes (nombre, documento y contacto) y los adjuntos del seed van cifrados con esa clave.

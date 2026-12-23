@@ -118,6 +118,13 @@ export const MENSAJE_SIN_MICROFONO =
     .aviso p {
       margin: 0;
     }
+    :host(.principal) .aviso button {
+      flex: none;
+      min-height: 44px;
+      padding-block: 0;
+      font-size: 1rem;
+      font-weight: 400;
+    }
     .error {
       color: var(--color-error);
     }
@@ -141,6 +148,7 @@ export class NotaDeVoz {
   protected readonly sinMicrofono = signal(false);
   private readonly segundos = signal(0);
   protected readonly tiempo = computed(() => `${Math.floor(this.segundos() / 60)}:${String(this.segundos() % 60).padStart(2, '0')}`);
+  readonly grabando = computed(() => this.estado() === 'grabando');
   // Salir ahora perdería lo grabado
   readonly conAudio = computed(() => this.estado() !== 'inactiva');
 
@@ -194,7 +202,7 @@ export class NotaDeVoz {
       console.error(error);
       this.estado.set('fallo');
       const motivo = error instanceof ErrorIa ? error.message : 'No se pudo transcribir la nota de voz.';
-      this.aviso.set(`${motivo} La grabación sigue acá: tocá Reintentar.`);
+      this.aviso.set(`${motivo} La grabación no se perdió.`);
     }
   }
 

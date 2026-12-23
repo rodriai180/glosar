@@ -6,9 +6,13 @@ export const SESION = '.verificar/sesion.json';
 
 setup('sesion', async ({ page }) => {
   await page.goto('/login');
-  const ventana = page.waitForEvent('popup');
+  const abierta = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Ingresar con Google' }).click();
-  await (await ventana).getByText('medica@glosar.test').click();
+  const ventana = await abierta;
+  // La ventana del emulador muestra las cuentas antes de escuchar los toques (primero baja una librería externa):
+  // un toque antes de que termine de cargar se pierde y el ingreso no sigue
+  await ventana.waitForLoadState();
+  await ventana.getByText('medica@glosar.test').click();
   await page.waitForURL(/\/desbloquear/);
   await page.context().storageState({ path: SESION, indexedDB: true });
 });

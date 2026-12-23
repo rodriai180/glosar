@@ -15,6 +15,8 @@ describe('Navegacion', () => {
   const cerrarSesion = vi.fn();
 
   // jsdom no implementa <dialog> modal; en el navegador, showModal además lleva el foco al menú y Escape lo cierra
+  const { showModal, close } = HTMLDialogElement.prototype;
+  afterAll(() => Object.assign(HTMLDialogElement.prototype, { showModal, close }));
   beforeAll(() => {
     HTMLDialogElement.prototype.showModal = function () {
       this.open = true;
@@ -45,7 +47,7 @@ describe('Navegacion', () => {
     await ir('/');
     const elemento = fixture.nativeElement as HTMLElement;
     const menu = () => elemento.querySelector('dialog')!;
-    const botonMenu = () => elemento.querySelector<HTMLButtonElement>('.barra button')!;
+    const botonMenu = () => elemento.querySelector<HTMLButtonElement>('.barra .boton-menu')!;
     const abrir = async () => {
       botonMenu().click();
       await fixture.whenStable();
@@ -129,6 +131,17 @@ describe('Navegacion', () => {
     expect(menu().open).toBe(false);
   });
 
+  it('el Menú también está fijo al costado (escritorio), con lo mismo y sin "Cerrar"; marca la fila actual', async () => {
+    const { elemento, menu, ir } = await mostrar();
+    const lateral = elemento.querySelector('aside')!;
+    const filas = (e: Element) => [...e.querySelectorAll('li a')].map((a) => a.getAttribute('href'));
+    expect(filas(lateral)).toEqual(filas(menu()));
+    expect(lateral.textContent).toContain('IA hoy: 23 de 500');
+    expect([...lateral.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Cerrar sesión']);
+    await ir('/plantillas');
+    expect(lateral.querySelector('[aria-current="page"]')?.textContent!.trim()).toBe('Plantillas de informe');
+  });
+
   it('Cerrar sesión está en el menú', async () => {
     const { menu, abrir } = await mostrar();
     await abrir();
@@ -144,6 +157,17 @@ describe('Navegacion', () => {
     expect(elemento.querySelector('.barra')!.classList).toContain('escribiendo');
     campo.blur();
     await fixture.whenStable();
+    expect(elemento.querySelector('.barra')!.classList).not.toContain('escribiendo');
+    campo.remove();
+  });
+
+  it('si navega con un campo enfocado, la barra vuelve a mostrarse', async () => {
+    const { elemento, fixture, ir } = await mostrar();
+    const campo = document.body.appendChild(document.createElement('textarea'));
+    campo.focus();
+    await fixture.whenStable();
+    expect(elemento.querySelector('.barra')!.classList).toContain('escribiendo');
+    await ir('/agenda');
     expect(elemento.querySelector('.barra')!.classList).not.toContain('escribiendo');
     campo.remove();
   });

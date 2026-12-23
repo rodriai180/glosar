@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive } from '@angular/router';
@@ -18,13 +19,14 @@ export function destinoDe(url: string): Destino {
   return 'menu';
 }
 
-// Celular: barra inferior fija. Escritorio: barra superior. Solo con sesión, acceso y la clave abierta.
-// El Menú es un <dialog> modal: recibe el foco al abrirse y lo cierran Escape y el botón atrás de Android (nativo),
+// Celular: barra inferior fija con los tres destinos y, arriba a la izquierda, el Menú en su franja. Escritorio: los destinos en una
+// barra superior y el Menú siempre a la vista, en una barra lateral fija a la izquierda. Solo con sesión, acceso y la clave abierta.
+// En el celular el Menú es un <dialog> modal: recibe el foco al abrirse y lo cierran Escape y el botón atrás de Android (nativo),
 // "Cerrar" (en el iPhone instalado no hay botón atrás), tocar afuera y cualquier navegación
 @Component({
   selector: 'app-navegacion',
-  imports: [IndicadorUso, RouterLink, RouterLinkActive],
-  host: { '(document:focusin)': 'foco($event)', '(document:focusout)': 'escribiendo.set(false)' },
+  imports: [IndicadorUso, NgTemplateOutlet, RouterLink, RouterLinkActive],
+  host: { '[class.con-barra]': 'visible()', '(document:focusin)': 'foco($event)', '(document:focusout)': 'escribiendo.set(false)' },
   template: `
     @if (visible()) {
       <nav class="barra" [class.escribiendo]="escribiendo()" aria-label="Principal">
@@ -40,7 +42,7 @@ export function destinoDe(url: string): Destino {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
           Asistente
         </a>
-        <button type="button" aria-haspopup="dialog" [attr.aria-expanded]="menuAbierto()" [class.actual]="destino() === 'menu'" (click)="abrirMenu()">
+        <button type="button" class="boton-menu" aria-haspopup="dialog" [attr.aria-expanded]="menuAbierto()" [class.actual]="destino() === 'menu'" (click)="abrirMenu()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
           Menú
         </button>
@@ -51,16 +53,23 @@ export function destinoDe(url: string): Destino {
             <h2 id="titulo-menu">Menú</h2>
             <button type="button" class="cerrar" (click)="cerrarMenu()">Cerrar</button>
           </div>
-          <ul>
-            @for (fila of filas; track fila.ruta) {
-              <li><a [routerLink]="fila.ruta" routerLinkActive="actual" ariaCurrentWhenActive="page" (click)="cerrarMenu()">{{ fila.texto }}</a></li>
-            }
-          </ul>
-          <p><app-indicador-uso /></p>
-          <button type="button" (click)="sesion.cerrarSesion()">Cerrar sesión</button>
+          <ng-container [ngTemplateOutlet]="contenido" />
         </div>
       </dialog>
+      <aside class="lateral panel" aria-label="Menú">
+        <h2>Menú</h2>
+        <ng-container [ngTemplateOutlet]="contenido" />
+      </aside>
     }
+    <ng-template #contenido>
+      <ul>
+        @for (fila of filas; track fila.ruta) {
+          <li><a [routerLink]="fila.ruta" routerLinkActive="actual" ariaCurrentWhenActive="page" (click)="cerrarMenu()">{{ fila.texto }}</a></li>
+        }
+      </ul>
+      <p><app-indicador-uso /></p>
+      <button type="button" (click)="sesion.cerrarSesion()">Cerrar sesión</button>
+    </ng-template>
   `,
   styles: `
     .barra {
@@ -68,12 +77,17 @@ export function destinoDe(url: string): Destino {
       inset: auto 0 0 0;
       z-index: 10;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       padding-bottom: env(safe-area-inset-bottom);
       background: var(--color-surface);
       border-top: 1px solid var(--color-border);
     }
+    /* Con el teclado abierto se esconden los destinos de abajo; el Menú, arriba, queda */
     .barra.escribiendo {
+      padding: 0;
+      border: 0;
+    }
+    .barra.escribiendo a {
       display: none;
     }
     .barra a,
@@ -113,7 +127,7 @@ export function destinoDe(url: string): Destino {
       max-width: none;
       height: 100%;
       max-height: none;
-      margin: 0 0 0 auto;
+      margin: 0 auto 0 0;
       padding: 0;
       border: 0;
       background: var(--color-surface);
@@ -182,10 +196,58 @@ export function destinoDe(url: string): Destino {
       margin: 0;
       padding: 1rem 0.5rem;
     }
+    @media (max-width: 767.98px) {
+      /* El lugar que ocupa la franja del Menú, que es fija (--franja-menu, src/styles.scss) */
+      :host(.con-barra) {
+        display: block;
+        height: var(--franja-menu);
+      }
+      .barra::before,
+      .barra .boton-menu {
+        position: fixed;
+        top: calc(env(safe-area-inset-top, 0px) + var(--banda));
+        left: 0;
+        height: var(--franja-menu);
+      }
+      .barra::before {
+        content: '';
+        right: 0;
+        background: var(--color-surface);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .barra .boton-menu {
+        flex-direction: row;
+        gap: 0.5rem;
+        min-height: 0;
+        padding: 0 1rem;
+        margin-left: env(safe-area-inset-left);
+        font-size: 1rem;
+        border: 0;
+      }
+      .lateral {
+        display: none;
+      }
+    }
     @media (min-width: 768px) {
+      .barra .boton-menu {
+        display: none;
+      }
+      .lateral {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 10;
+        width: var(--lateral);
+        overflow-y: auto;
+        padding-left: calc(1rem + env(safe-area-inset-left, 0px));
+        background: var(--color-surface);
+        border-right: 1px solid var(--color-border);
+      }
+      .lateral h2 {
+        margin-bottom: 0.5rem;
+      }
       .barra {
         position: sticky;
-        inset: 0 0 auto 0;
+        inset: var(--banda) 0 auto 0;
         display: flex;
         justify-content: center;
         gap: 0.5rem;
@@ -194,10 +256,12 @@ export function destinoDe(url: string): Destino {
         border-bottom: 1px solid var(--color-border);
       }
       .barra.escribiendo {
+        border-bottom: 1px solid var(--color-border);
+      }
+      .barra.escribiendo a {
         display: flex;
       }
-      .barra a,
-      .barra button {
+      .barra a {
         flex-direction: row;
         gap: 0.5rem;
         min-height: 3.5rem;
@@ -244,7 +308,11 @@ export class Navegacion {
   constructor() {
     // El botón atrás del navegador y cualquier otra navegación cierran el menú
     this.router.events.pipe(filter((evento) => evento instanceof NavigationStart), takeUntilDestroyed())
-      .subscribe(() => this.cerrarMenu());
+      .subscribe(() => {
+        this.cerrarMenu();
+        // La pantalla que se va se lleva el campo enfocado sin avisar (no hay focusout): la barra tiene que volver
+        this.escribiendo.set(false);
+      });
   }
 
   protected abrirMenu() {

@@ -27,8 +27,11 @@ const { errors } = await getAuth().importUsers(
 );
 if (errors.length) throw errors[0].error;
 const db = getFirestore();
-// Frase y código de recuperación de prueba, iguales para todas las médicas de los emuladores (ver scripts/AGENTS.md)
-const FRASE = 'frase de prueba de glosar';
+// Frase y código de recuperación de prueba, iguales para todas las médicas de los emuladores (ver scripts/AGENTS.md).
+// Sin opciones, la frase es la provisoria de la app (FRASE_PROVISORIA e ITERACIONES_PROVISORIA en
+// src/app/cifrado/clave.service.ts) y se entra directo. Con --con-frase, como si la médica ya hubiera creado la suya
+const conFrase = process.argv.includes('--con-frase');
+const FRASE = conFrase ? 'frase de prueba de glosar' : 'glosar: frase provisoria, sin proteccion';
 const CODIGO = 'PRUEBA-GLOSAR-2026';
 const ITERACIONES = 600000;
 
@@ -61,17 +64,17 @@ async function cifrar(clave, datos) {
 }
 
 // La clave de datos envuelta con una clave derivada del secreto (PBKDF2-SHA256)
-async function envolver(secreto, claveCruda) {
+async function envolver(secreto, claveCruda, iteraciones = ITERACIONES) {
   const sal = crypto.getRandomValues(new Uint8Array(16));
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(secreto), 'PBKDF2', false, ['deriveKey']);
   const derivada = await crypto.subtle.deriveKey(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: ITERACIONES },
+    { name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: iteraciones },
     base,
     { name: 'AES-GCM', length: 256 },
     false,
     ['encrypt'],
   );
-  return { sal: Buffer.from(sal), iteraciones: ITERACIONES, claveEnvuelta: await cifrar(derivada, claveCruda) };
+  return { sal: Buffer.from(sal), iteraciones, claveEnvuelta: await cifrar(derivada, claveCruda) };
 }
 
 // Clave de datos aleatoria de la médica, envuelta con la frase y con el código de prueba
@@ -80,7 +83,7 @@ async function crearClave(ownerId) {
   const creado = haceDias(90);
   await db.doc(`claves/${ownerId}`).set({
     ownerId,
-    frase: await envolver(FRASE, cruda),
+    frase: await envolver(FRASE, cruda, conFrase ? ITERACIONES : 1),
     // La app envuelve el código sin guiones ni espacios, en mayúsculas (normalizarCodigo en src/app/cifrado/cifrado.ts)
     recuperacion: await envolver(CODIGO.replace(/[^0-9A-Z]/g, ''), cruda),
     creado,

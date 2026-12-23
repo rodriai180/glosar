@@ -2,6 +2,7 @@
 // Corre con `npm run ux`: emuladores propios y los datos de scripts/seed.mjs (médica, frase y pacientes de prueba).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { desbloquear, EXTERNOS, microfonoFalso, simularIa } from './ayudas';
 
 type Acceso = 'sin sesion' | 'sin clave' | 'completo';
 
@@ -45,33 +46,9 @@ type Medida = 'zonas táctiles' | 'letra chica';
 // Fallas conocidas que resuelve una parte posterior de la fase 3 (docs/plan/PLAN_FASE-3.md). Es la única forma
 // permitida de saltear una medida: cada parte borra las suyas y la parte 5 deja la lista vacía.
 const PENDIENTES: { pantalla: string; medida: Medida; parte: number }[] = [
-  { pantalla: 'registro', medida: 'zonas táctiles', parte: 5 }, // un link al paciente por entrada; se agrupa por día
 ];
 const pendiente = (pantalla: string, medida: Medida) =>
   PENDIENTES.some((p) => p.pantalla === pantalla && p.medida === medida);
-
-const FRASE = 'frase de prueba de glosar'; // la del seed (scripts/AGENTS.md)
-
-// Servicios reales de Google que la app usa en desarrollo: un test nunca llama a la IA ni toca el App Check de producción.
-// Se bloquean, y los errores de consola que deja ese bloqueo no son de la app.
-const EXTERNOS =
-  /firebasevertexai\.googleapis\.com|generativelanguage\.googleapis\.com|firebaseappcheck\.googleapis\.com/;
-
-// La IA simulada: responde siempre el mismo texto, con la forma de una respuesta de Gemini. Se registra después de
-// bloquear EXTERNOS, así gana sobre el bloqueo. Nunca se llama a la IA real
-async function simularIa(page: Page, texto: string) {
-  await page.route(/:generateContent/, (r) =>
-    r.fulfill({ json: { candidates: [{ content: { role: 'model', parts: [{ text: texto }] }, finishReason: 'STOP', index: 0 }] } }),
-  );
-}
-
-// La sesión ya viene de e2e/sesion.setup.ts; la clave vive en memoria, así que cada carga de página pide la frase
-async function desbloquear(page: Page) {
-  await page.waitForURL(/\/desbloquear/);
-  await page.getByLabel('Frase secreta').fill(FRASE);
-  await page.getByRole('button', { name: 'Desbloquear', exact: true }).click();
-  await page.waitForURL((u) => !u.pathname.startsWith('/desbloquear'));
-}
 
 // Ids del seed que piden las rutas, sacados de los links de la app
 async function idsDelSeed(page: Page) {
@@ -138,6 +115,53 @@ async function medir(page: Page, nombre: string, celular: boolean) {
   expect.soft(graves, 'accesibilidad').toEqual([]);
 }
 
+// La letra del sistema agrandada: toda la app mide en rem, así que alcanza con agrandar la de la página
+const letra130 = (page: Page) => page.evaluate(() => (document.documentElement.style.fontSize = '130%'));
+
+// Con la letra al 130 % nada se sale de la pantalla ni queda cortado dentro de su caja
+async function medirLetraGrande(page: Page) {
+  await letra130(page);
+  await page.waitForTimeout(200);
+  const cortados = await page.evaluate(() => {
+    const visibles = [...document.querySelectorAll<HTMLElement>('main *, nav *, dialog[open] *')].filter(
+      (e) => e.checkVisibility() && e.getClientRects().length > 0 && !e.closest('svg'),
+    );
+    return visibles
+      .filter((e) => {
+        const r = e.getBoundingClientRect();
+        const campo = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.tagName);
+        const enLinea = getComputedStyle(e).display.startsWith('inline') && e.tagName !== 'BUTTON';
+        const conTexto = [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
+        return r.right > document.documentElement.clientWidth + 1 || r.left < -1 || (conTexto && !campo && !enLinea && e.scrollWidth > e.clientWidth + 1);
+      })
+      .map((e) => `${e.tagName.toLowerCase()} "${e.innerText.trim().slice(0, 40)}"`);
+  });
+  expect.soft(cortados, 'cortado con la letra al 130 %').toEqual([]);
+  expect.soft(await ayudasCortadas(page), 'texto de ayuda cortado al 130 %').toEqual([]);
+}
+
+// El texto de ayuda de un campo vacío entra entero: en una línea si es un input, en su alto si es una caja de texto
+const ayudasCortadas = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input[placeholder], textarea[placeholder]')]
+      .filter((e) => e.checkVisibility() && e.placeholder)
+      .filter((e) => {
+        const estilo = getComputedStyle(e);
+        // No clientWidth: en los input, Chrome ya le descuenta el relleno
+        const interior = (total: number, ...bordes: string[]) => bordes.reduce((queda, borde) => queda - parseFloat(borde), total);
+        const ancho = interior(e.offsetWidth, estilo.paddingLeft, estilo.paddingRight, estilo.borderLeftWidth, estilo.borderRightWidth);
+        const alto = interior(e.offsetHeight, estilo.paddingTop, estilo.paddingBottom, estilo.borderTopWidth, estilo.borderBottomWidth);
+        const prueba = document.body.appendChild(document.createElement('div'));
+        prueba.textContent = e.placeholder;
+        const enLinea = e.tagName === 'INPUT';
+        Object.assign(prueba.style, { position: 'absolute', font: estilo.font, lineHeight: estilo.lineHeight, width: enLinea ? 'max-content' : `${ancho}px` });
+        const corta = enLinea ? prueba.offsetWidth > ancho + 1 : prueba.offsetHeight > alto + 1;
+        prueba.remove();
+        return corta;
+      })
+      .map((e) => e.placeholder),
+  );
+
 for (const { nombre, ruta, acceso = 'completo', tocar, ia } of RUTAS) {
   test.describe(() => {
     if (acceso === 'sin sesion') test.use({ storageState: { cookies: [], origins: [] } });
@@ -154,7 +178,8 @@ for (const { nombre, ruta, acceso = 'completo', tocar, ia } of RUTAS) {
       const ids: Record<string, string> = ruta.includes(':') ? await idsDelSeed(page) : {};
       await page.goto(ruta.replace(/:(\w+)/g, (_, clave) => ids[clave]));
       if (acceso === 'completo') await desbloquear(page);
-      if (tocar) await page.getByRole('button', { name: tocar, exact: true }).click();
+      // En escritorio el Menú está siempre a la vista: no tiene botón
+      if (tocar && !(nombre === 'menu' && !info.project.name.startsWith('movil'))) await page.getByRole('button', { name: tocar, exact: true }).click();
       // Con la IA simulada, se mide la pantalla con lo que respondió (en el cierre, el borrador del informe)
       if (ia) await expect(page.getByRole('button', { name: 'Confirmar y cerrar' })).toBeVisible({ timeout: 15000 });
       await page.locator('body').waitFor();
@@ -163,53 +188,104 @@ for (const { nombre, ruta, acceso = 'completo', tocar, ia } of RUTAS) {
 
       const celular = info.project.name.startsWith('movil');
       await medir(page, nombre, celular);
+      if (celular) {
+        expect.soft(await ayudasCortadas(page), 'texto de ayuda cortado').toEqual([]);
+        await medirLetraGrande(page);
+        await page.screenshot({ path: `e2e/capturas/${info.project.name}/letra-130/${nombre}.png` });
+      }
       expect.soft(errores, 'errores en consola').toEqual([]);
+
+      // Se corta la conexión: lo dice arriba, sin borrar lo que ya se veía ni tapar cómo salir
+      const antes = (await page.locator('main').innerText()).length;
+      await page.context().setOffline(true);
+      const franja = page.getByText('Sin conexión. Dejá la app abierta.');
+      await expect.soft(franja).toBeVisible();
+      expect.soft((await page.locator('main').innerText()).length, 'texto que queda sin conexión').toBeGreaterThan(antes / 2);
+      const volver = page.locator('app-volver.fijo a');
+      if (await volver.count()) {
+        const [f, v] = [await franja.boundingBox(), await volver.boundingBox()];
+        expect.soft(v!.y, 'Volver debajo de la franja').toBeGreaterThanOrEqual(f!.y + f!.height - 1);
+      }
+      if (celular) await page.screenshot({ path: `e2e/capturas/${info.project.name}/sin-conexion/${nombre}.png` });
     });
   });
 }
 
 // Lo que se pega al bajar la pantalla no queda debajo de la barra ni de "Volver". Con una conversación larga, a mitad de camino
-test('nada fijo se tapa', async ({ page }, info) => {
+for (const letra of [100, 130]) {
+  test(`nada fijo se tapa con la letra al ${letra} %`, async ({ page }, info) => {
+    test.skip(letra === 130 && !info.project.name.startsWith('movil'), 'solo celular');
+    if (letra === 130)
+      await page.addInitScript(() => addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = '130%')));
+    await page.route(EXTERNOS, (r) => r.abort());
+    const ids = await idsDelSeed(page);
+    // alargar: lo que se estira para que haya por dónde bajar
+    const seVe = async (selector: string, alargar = 'app-chat ol') => {
+      await page.locator(alargar).evaluate((lista) => (lista.style.minHeight = '3000px'));
+      await page.evaluate(() => scrollTo(0, 1000));
+      await expect.poll(() => page.evaluate(() => scrollY)).toBe(1000);
+      // El punto de arriba y el de abajo del elemento son suyos, no de algo que lo tapa
+      const tapado = await page.locator(selector).evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return [r.top + 2, r.bottom - 2].filter((y) => !e.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+      });
+      expect.soft(tapado, selector).toEqual([]);
+    };
+    // En el celular "Nueva consulta" queda abajo, sobre la barra; en escritorio, en su lugar
+    if (info.project.name.startsWith('movil')) await seVe('a.nueva-consulta', '.consultas');
+    await page.getByRole('button', { name: 'Chat', exact: true }).click();
+    await seVe('app-chat form');
+    await page.goto('/');
+    await desbloquear(page);
+    await seVe('[role=search]', 'app-lista-pacientes .lista');
+    await page.goto('/asistente');
+    await desbloquear(page);
+    await seVe('app-chat form');
+    await page.goto(`/pacientes/${ids['paciente']}/consultas/${ids['abierta']}`);
+    await desbloquear(page);
+    await seVe('app-volver');
+    // Grabar, la acción principal, fija abajo (faltantes ya no es fijo: está en "Más opciones")
+    await seVe('app-nota-de-voz button');
+    await seVe('app-chat form');
+    // Al cerrar, "Confirmar y cerrar" queda fijo abajo mientras se lee el borrador
+    await simularIa(page, JSON.stringify({ s0: { c0: 'Dolor lumbar de una semana.' } }));
+    await page.goto(`/pacientes/${ids['paciente']}/consultas/${ids['abierta']}/cerrar`);
+    await desbloquear(page);
+    await expect(page.getByRole('button', { name: 'Confirmar y cerrar' })).toBeVisible({ timeout: 15000 });
+    await seVe('.confirmar', 'app-revisar-informe');
+  });
+}
+
+test('la consulta cerrada abre arriba, con el nombre y Volver a la vista', async ({ page }) => {
   await page.route(EXTERNOS, (r) => r.abort());
   const ids = await idsDelSeed(page);
-  // alargar: lo que se estira para que haya por dónde bajar
-  const seVe = async (selector: string, alargar = 'app-chat ol') => {
-    await page.locator(alargar).evaluate((lista) => (lista.style.minHeight = '3000px'));
-    await page.evaluate(() => scrollTo(0, 1000));
-    await expect.poll(() => page.evaluate(() => scrollY)).toBe(1000);
-    // El punto de arriba y el de abajo del elemento son suyos, no de algo que lo tapa
-    const tapado = await page.locator(selector).evaluate((e) => {
-      const r = e.getBoundingClientRect();
-      return [r.top + 2, r.bottom - 2].filter((y) => !e.contains(document.elementFromPoint(r.left + r.width / 2, y)));
-    });
-    expect.soft(tapado, selector).toEqual([]);
-  };
-  // En el celular "Nueva consulta" queda abajo, sobre la barra; en escritorio, en su lugar
-  if (info.project.name.startsWith('movil')) await seVe('a.nueva-consulta', '.consultas');
-  await page.getByRole('button', { name: 'Chat', exact: true }).click();
-  await seVe('app-chat form');
+  await page.goto(`/pacientes/${ids['paciente']}/consultas/${ids['cerrada']}`);
+  await desbloquear(page);
+  await expect(page.locator('app-chat ol li').first()).toBeAttached();
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('heading', { name: 'María López' })).toBeInViewport();
+  await expect(page.locator('app-volver a')).toBeInViewport();
+});
+
+// Sin señal al abrir, Firestore no responde (acá se le corta el paso). Tarda unos 10 segundos en darse por desconectado
+test('si la app se abre sin señal lo dice, y al volver "Reintentar" sigue', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil-chico', 'alcanza con una vez');
+  await page.route(EXTERNOS, (r) => r.abort());
+  const FIRESTORE = /127\.0\.0\.1:8080/;
+  await page.route(FIRESTORE, (r) => r.abort());
   await page.goto('/');
-  await desbloquear(page);
-  await seVe('[role=search]', 'app-lista-pacientes .lista');
-  await page.goto('/asistente');
-  await desbloquear(page);
-  await seVe('app-chat form');
-  await page.goto(`/pacientes/${ids['paciente']}/consultas/${ids['abierta']}`);
-  await desbloquear(page);
-  await seVe('app-volver');
-  // Grabar, la acción principal, fija abajo (faltantes ya no es fijo: está en "Más opciones")
-  await seVe('app-nota-de-voz button');
-  await seVe('app-chat form');
-  // Al cerrar, "Confirmar y cerrar" queda fijo abajo mientras se lee el borrador
-  await simularIa(page, JSON.stringify({ s0: { c0: 'Dolor lumbar de una semana.' } }));
-  await page.goto(`/pacientes/${ids['paciente']}/consultas/${ids['abierta']}/cerrar`);
-  await desbloquear(page);
-  await expect(page.getByRole('button', { name: 'Confirmar y cerrar' })).toBeVisible({ timeout: 15000 });
-  await seVe('.confirmar', 'app-revisar-informe');
+  await expect(page.getByText('No se pudo abrir la pantalla.')).toBeVisible({ timeout: 25000 });
+  await page.unroute(FIRESTORE);
+  await expect(async () => {
+    const reintentar = page.getByRole('button', { name: 'Reintentar' });
+    if (await reintentar.isVisible()) await reintentar.click();
+    await expect(page.getByLabel('Frase secreta')).toBeVisible({ timeout: 4000 });
+  }).toPass({ timeout: 25000 });
 });
 
 // Lo que hace el navegador y los tests de unidad no ven: foco, Escape, botón atrás y teclado
-test('el Menú recibe el foco y cierra con Escape, tocando afuera y con atrás', async ({ page }) => {
+test('el Menú recibe el foco y cierra con Escape, tocando afuera y con atrás', async ({ page }, info) => {
+  test.skip(!info.project.name.startsWith('movil'), 'solo celular');
   await page.route(EXTERNOS, (r) => r.abort());
   await page.goto('/');
   await desbloquear(page);
@@ -218,12 +294,14 @@ test('el Menú recibe el foco y cierra con Escape, tocando afuera y con atrás',
     await page.getByRole('button', { name: 'Menú', exact: true }).click();
     await expect(menu).toBeVisible();
   };
+  const boton = (await page.getByRole('button', { name: 'Menú', exact: true }).boundingBox())!;
+  expect([boton.x, boton.y], 'Menú arriba a la izquierda').toEqual([0, 0]);
   await abrir();
   expect(await menu.evaluate((m) => m.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await abrir();
-  await page.mouse.click(10, 300);
+  await page.mouse.click(page.viewportSize()!.width - 10, 300);
   await expect(menu).toBeHidden();
   await page.getByRole('link', { name: 'Agenda', exact: true }).click();
   await page.waitForURL('**/agenda');
@@ -233,6 +311,28 @@ test('el Menú recibe el foco y cierra con Escape, tocando afuera y con atrás',
   await expect(page).toHaveURL(/\/$/);
 });
 
+test('en escritorio el Menú queda fijo a la izquierda, sin botón y sin tapar el contenido', async ({ page }, info) => {
+  test.skip(info.project.name !== 'escritorio', 'solo escritorio');
+  await page.route(EXTERNOS, (r) => r.abort());
+  await page.goto('/');
+  await desbloquear(page);
+  const lateral = page.getByRole('complementary', { name: 'Menú' });
+  await expect(page.getByRole('button', { name: 'Menú', exact: true })).toBeHidden();
+  await lateral.getByRole('link', { name: 'Registro de accesos' }).click();
+  await page.waitForURL('**/registro');
+  // 768 px: el ancho más chico de escritorio
+  for (const width of [1280, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    const caja = (await lateral.boundingBox())!;
+    expect([caja.x, caja.y, caja.height]).toEqual([0, 0, 800]);
+    expect((await page.locator('main').boundingBox())!.x).toBeGreaterThanOrEqual(caja.width);
+    expect((await page.locator('nav.barra').boundingBox())!.x).toBeGreaterThanOrEqual(caja.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `e2e/capturas/escritorio/lateral-${width}.png` });
+  }
+});
+
 test('la barra se esconde al escribir en el celular y Enviar funciona al primer toque', async ({ page }, info) => {
   test.skip(!info.project.name.startsWith('movil'), 'solo celular');
   await page.route(EXTERNOS, (r) => r.abort());
@@ -240,11 +340,12 @@ test('la barra se esconde al escribir en el celular y Enviar funciona al primer 
   await page.getByRole('button', { name: 'Chat', exact: true }).click();
   const texto = `Nota de prueba ${info.project.name}`;
   await page.locator('app-chat textarea').tap();
-  await expect(page.locator('nav.barra')).toBeHidden();
+  await expect(page.locator('nav.barra a').first()).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Menú', exact: true })).toBeVisible();
   await page.locator('app-chat textarea').fill(texto);
   await page.getByRole('button', { name: 'Enviar', exact: true }).tap();
   await expect(page.locator('app-chat ol').getByText(texto, { exact: true })).toBeVisible();
-  await expect(page.locator('nav.barra')).toBeVisible();
+  await expect(page.locator('nav.barra a').first()).toBeVisible();
 });
 
 test('las cuatro pestañas del paciente entran sin cortarse', async ({ page }) => {
@@ -262,21 +363,7 @@ test('las cuatro pestañas del paciente entran sin cortarse', async ({ page }) =
 // está bloqueada (EXTERNOS), así que la transcripción falla siempre. Sin control de consola: el fallo se registra a propósito
 test('grabando y con la transcripción fallida, la consulta entra en pantalla', async ({ page }, info) => {
   await page.route(EXTERNOS, (r) => r.abort());
-  await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = async () => new MediaStream();
-    class GrabadorFalso {
-      mimeType = 'audio/webm';
-      ondataavailable?: (evento: { data: Blob }) => void;
-      onstop?: () => void;
-      constructor(readonly stream: MediaStream) {}
-      start() {}
-      stop() {
-        this.ondataavailable?.({ data: new Blob(['audio']) });
-        this.onstop?.();
-      }
-    }
-    Object.assign(window, { MediaRecorder: GrabadorFalso });
-  });
+  await microfonoFalso(page);
   const ids = await idsDelSeed(page);
   const celular = info.project.name.startsWith('movil');
   const capturar = async (nombre: string) => {

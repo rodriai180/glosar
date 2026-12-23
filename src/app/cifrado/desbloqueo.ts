@@ -4,10 +4,11 @@ import { Router } from '@angular/router';
 import { conOcupado } from '../shared/accion';
 import { SecretoIncorrecto } from './cifrado';
 import { SesionService } from '../auth/sesion.service';
+import { NoCargo } from '../shared/no-cargo';
 import { ClaveService, problemaFraseNueva } from './clave.service';
 import { CodigoRecuperacion } from './codigo-recuperacion';
 
-type Modo = 'cargando' | 'crear' | 'desbloquear' | 'recuperar' | 'codigo';
+type Modo = 'cargando' | 'error' | 'crear' | 'desbloquear' | 'recuperar' | 'codigo';
 
 const incorrecto = (texto: string) => (error: unknown) =>
   error instanceof SecretoIncorrecto ? texto : 'No se pudo completar. Probá de nuevo.';
@@ -15,18 +16,22 @@ const incorrecto = (texto: string) => (error: unknown) =>
 // Frase secreta: crearla la primera vez (y guardar el código de recuperación), desbloquear al entrar, o recuperar con el código
 @Component({
   selector: 'app-desbloqueo',
-  imports: [CodigoRecuperacion, ReactiveFormsModule],
+  imports: [CodigoRecuperacion, NoCargo, ReactiveFormsModule],
   template: `
     <main class="pagina">
       @switch (modo()) {
         @case ('cargando') {
           <p class="secundario">Cargando...</p>
         }
+        @case ('error') {
+          <h1>Desbloquear</h1>
+          <app-no-cargo texto="No se pudo abrir Glosar." (reintentar)="cargar()" />
+        }
         @case ('crear') {
           <h1>Creá tu frase secreta</h1>
           <p class="secundario">
-            Con esta frase se cifran en el celular los datos que identifican a tus pacientes. Solo
-            vos la sabés. Usá al menos 12 caracteres: puede ser una frase que recuerdes fácil.
+            La frase secreta protege el nombre, el documento y los datos de contacto de tus pacientes.
+            Solo vos la sabés. Usá al menos 12 letras o números: puede ser una frase que recuerdes fácil.
           </p>
           <form class="formulario" [formGroup]="formulario" (ngSubmit)="crear()">
             <label
@@ -47,7 +52,7 @@ const incorrecto = (texto: string) => (error: unknown) =>
         }
         @case ('desbloquear') {
           <h1>Desbloquear</h1>
-          <p class="secundario">Escribí tu frase secreta para ver los datos de tus pacientes.</p>
+          <p class="secundario">Escribí tu frase secreta, la que protege los datos de tus pacientes.</p>
           <form class="formulario" [formGroup]="formulario" (ngSubmit)="desbloquear()">
             <label
               >Frase secreta
@@ -122,7 +127,17 @@ export class Desbloqueo {
   });
 
   constructor() {
-    this.clave.existe().then((existe) => this.modo.set(existe ? 'desbloquear' : 'crear'));
+    void this.cargar();
+  }
+
+  protected async cargar() {
+    this.modo.set('cargando');
+    try {
+      this.modo.set((await this.clave.existe()) ? 'desbloquear' : 'crear');
+    } catch (error) {
+      console.error(error);
+      this.modo.set('error');
+    }
   }
 
   protected cambiar(modo: Modo) {

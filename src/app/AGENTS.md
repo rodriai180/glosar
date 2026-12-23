@@ -20,7 +20,7 @@ Una carpeta por funcionalidad, cada una con sus componentes, servicios y tests:
 - evolucion/: medicación y paraclínica en el tiempo (pestaña Evolución, gráficos, anulaciones)
 - adjuntos/: fotos y PDF de estudios (tapar, reducir, guardar cifrado en trozos, leer con la IA)
 - guias/: guías clínicas (biblioteca, fragmentos, selección por año y palabras clave, respuestas y sugerencias con cita)
-- shared/: modelo de datos (tipos), navegación (barra, Menú y Volver) y piezas reutilizadas por dos o más funcionalidades
+- shared/: modelo de datos (tipos), navegación (barra, Menú y Volver), avisos de carga y conexión, y piezas reutilizadas por dos o más funcionalidades
 - testing/: preparación compartida de los tests contra los emuladores
 
 Crear cada carpeta recién cuando se trabaje en su parte del plan.
@@ -31,8 +31,9 @@ Crear cada carpeta recién cuando se trabaje en su parte del plan.
 - Estado con signals; Firestore con listeners en tiempo real para que la pantalla se actualice sola (`rxResource` con `stream` cuando depende de parámetros de la ruta, que llegan como `input()`).
 - Las llamadas a @angular/fire van dentro de un contexto de inyección (`enContexto` en cada servicio); si no, @angular/fire avisa y no registra la tarea pendiente.
 - Toda la interfaz en español. Mobile first.
-- Colores solo desde las variables de la paleta en src/styles.scss. Botones, formularios, listas y páginas usan las clases globales de ahí (`.pagina`, `.boton`, `.boton-secundario`, `.formulario`, `.lista`, `.encabezado`).
+- Colores solo desde las variables de la paleta en src/styles.scss. Botones, formularios, listas y páginas usan las clases globales de ahí (`.pagina`, `.boton`, `.boton-secundario`, `.formulario`, `.lista`, `.encabezado`, `.plegable` para lo que se abre al tocarlo). Medidas en rem, para que la letra del sistema agrandada no corte nada.
 - Nada de lógica en las plantillas HTML más allá de mostrar datos.
+- Toda pantalla que lee datos muestra cargando, vacío y error. Leer `value()` de un `rxResource` con error lanza una excepción y la pantalla queda en blanco: primero `hasValue()`. El error se muestra con `<app-no-cargo>` (shared/no-cargo.ts); sin conexión lo avisa `<app-sin-conexion>` para toda la app. Un `toSignal` cuyo observable falla también lanza al leerlo: `catchError` o `rxResource`. Sin señal Firestore responde listas vacías, no errores: el texto de vacío pasa por `Conexion.siVacio` (shared/conexion.ts).
 
 ## IA
 

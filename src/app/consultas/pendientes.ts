@@ -1,13 +1,14 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { NoCargo } from '../shared/no-cargo';
 import { PendientesService } from './pendientes.service';
 
 // Pendientes en la consulta: los de consultas anteriores (solo si está abierta), para marcarlos hechos o descartarlos,
 // y los que quedan para la próxima, que la médica agrega o la IA saca del dictado
 @Component({
   selector: 'app-pendientes',
-  imports: [FormsModule],
+  imports: [FormsModule, NoCargo],
   template: `
     @if (abierta() && anteriores().length) {
       <section class="pendientes">
@@ -34,10 +35,13 @@ import { PendientesService } from './pendientes.service';
         }
       </ul>
       <form (ngSubmit)="agregar()">
-        <input name="texto" placeholder="Preguntar la próxima vez..." [(ngModel)]="texto" required />
+        <input name="texto" placeholder="Agregar pendiente" [(ngModel)]="texto" required />
         <button class="boton-secundario" type="submit" [disabled]="!texto().trim()">Agregar</button>
       </form>
     </details>
+    @if (pendientes.error()) {
+      <app-no-cargo texto="No se pudieron cargar los pendientes." [cargando]="pendientes.isLoading()" (reintentar)="pendientes.reload()" />
+    }
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }
@@ -65,9 +69,16 @@ import { PendientesService } from './pendientes.service';
       align-items: center;
       margin-bottom: 0.5rem;
     }
-    li span,
-    input {
+    li span {
       flex: 1;
+    }
+    /* Con la letra agrandada el botón baja, para que se lea lo que se escribe */
+    form {
+      flex-wrap: wrap;
+    }
+    input {
+      flex: 1 1 11rem;
+      min-width: 0;
     }
   `,
 })
@@ -78,7 +89,7 @@ export class Pendientes {
   readonly consultaId = input.required<string>();
   readonly abierta = input.required<boolean>();
 
-  private readonly pendientes = rxResource({ params: () => this.pacienteId(), stream: ({ params }) => this.servicio.pendientes(params) });
+  protected readonly pendientes = rxResource({ params: () => this.pacienteId(), stream: ({ params }) => this.servicio.pendientes(params) });
   // hasValue: la consulta lee la cantidad aun antes de que este componente tenga sus inputs
   private readonly abiertos = computed(() => (this.pendientes.hasValue() ? this.pendientes.value() : []).filter((p) => p.estado === 'pendiente'));
   protected readonly anteriores = computed(() => this.abiertos().filter((p) => p.consultaOrigenId !== this.consultaId()));

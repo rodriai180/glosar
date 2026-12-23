@@ -1,5 +1,6 @@
 import { Component, booleanAttribute, computed, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, of } from 'rxjs';
 import { LIMITE_DIARIO, UMBRAL_AVISO } from './uso-ia';
 import { UsoIaService } from './uso-ia.service';
 
@@ -32,7 +33,7 @@ import { UsoIaService } from './uso-ia.service';
 export class IndicadorUso {
   readonly soloAviso = input(false, { transform: booleanAttribute });
   protected readonly limite = LIMITE_DIARIO;
-  protected readonly llamadas = toSignal(inject(UsoIaService).llamadasHoy());
+  protected readonly llamadas = toSignal(inject(UsoIaService).llamadasHoy().pipe(catchError((error) => (console.error(error), of(undefined)))));
   protected readonly estado = computed(() => {
     const llamadas = this.llamadas() ?? 0;
     if (llamadas >= LIMITE_DIARIO) return ' (agotada)';

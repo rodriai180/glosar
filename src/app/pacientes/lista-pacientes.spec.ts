@@ -68,7 +68,9 @@ describe('ListaPacientes', () => {
   it('sin resultados ofrece crear el paciente con lo que se escribió', async () => {
     const { elemento, texto, buscar } = await crear(() => of(datos));
     expect(await buscar('  Ana Gómez ')).toEqual([]);
-    expect(texto()).toContain('No hay pacientes con ese nombre.');
+    expect(texto()).toContain('No hay pacientes con esa búsqueda.');
+    // La acción es crear ese: "Nuevo paciente", vacío, no compite
+    expect(texto()).not.toContain('Nuevo paciente');
     const crearlo = [...elemento.querySelectorAll('a')].find((a) => a.textContent!.includes('Crear'))!;
     expect(crearlo.textContent!.trim()).toBe('Crear «Ana Gómez»');
     // Nombre y documento no van en la URL: quedaría en el historial del navegador sin cifrar
@@ -107,7 +109,7 @@ describe('ListaPacientes', () => {
     expect(nombres()).toEqual(['José Martínez', 'María López']);
   });
 
-  it('sin conexión y sin datos no dice que no hay pacientes; con datos avisa que pueden faltar cambios', async () => {
+  it('sin conexión y sin datos no dice que no hay pacientes; con datos los sigue mostrando', async () => {
     const { fixture, texto } = await crear(() => of([]));
     window.dispatchEvent(new Event('offline'));
     await fixture.whenStable();
@@ -118,7 +120,6 @@ describe('ListaPacientes', () => {
     const conDatos = await crear(() => of(datos));
     window.dispatchEvent(new Event('offline'));
     await conDatos.fixture.whenStable();
-    expect(conDatos.texto()).toContain('Sin conexión: puede que falten los últimos cambios.');
     expect(conDatos.nombres()).toHaveLength(2);
   });
 });

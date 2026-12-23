@@ -1,4 +1,4 @@
-import { effect, inject, Injectable } from '@angular/core';
+import { effect, inject, Injectable, signal } from '@angular/core';
 import { ClaveService } from '../cifrado/clave.service';
 import { Eventos } from '../evolucion/eventos';
 import { InformeSeccion } from '../shared/modelo';
@@ -29,13 +29,19 @@ export class BorradoresInforme {
     });
   }
 
+  // Avisa a la pantalla abierta cuando llega un borrador pedido desde una entrada anterior
+  private readonly cambios = signal(0);
+
   leer(consultaId: string) {
+    this.cambios();
     return this.borradores.get(consultaId);
   }
 
   guardar(consultaId: string, borrador: BorradorInforme) {
     // Una respuesta de la IA que llega con la app ya bloqueada no se guarda
-    if (this.clave()) this.borradores.set(consultaId, borrador);
+    if (!this.clave()) return;
+    this.borradores.set(consultaId, borrador);
+    this.cambios.update((n) => n + 1);
   }
 
   olvidar(consultaId: string) {

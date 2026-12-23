@@ -9,9 +9,10 @@ import { PacientesService } from '../pacientes/pacientes.service';
 import { PLANTILLA_SIN_TIPO } from '../plantillas/tipos';
 import { Barra } from '../shared/barra';
 import { diaIso } from '../shared/fechas';
+import { NoCargo } from '../shared/no-cargo';
 import { InformeSeccion } from '../shared/modelo';
 import { Volver } from '../shared/volver';
-import { BorradoresInforme, OrigenBorrador } from './borradores-informe';
+import { BorradoresInforme, BorradorInforme, OrigenBorrador } from './borradores-informe';
 import { ConsultasService } from './consultas.service';
 import { pedidoDeInforme } from './informe';
 import { limpiar, RevisarInforme } from './revisar-informe';
@@ -20,7 +21,7 @@ import { VistaInforme } from './vista-informe';
 
 export const SIN_NOTAS = 'Esta consulta todavía no tiene notas. Grabá o escribí lo que pasó y después cerrala.';
 
-export const CONSULTA_CAMBIO = 'La consulta cambió después de armar este borrador: hay notas nuevas o datos corregidos. Corregilo a mano o generalo de nuevo.';
+export const CONSULTA_CAMBIO = 'La consulta cambió después de armar este borrador: hay notas nuevas o datos corregidos. Revisalo antes de cerrar.';
 export const PLANTILLA_CAMBIO = 'Cambiaste la plantilla después de armar este borrador. Para cerrar, armalo de nuevo con la plantilla nueva.';
 
 // Cierre de una consulta: al entrar, la IA completa la plantilla elegida al abrirla y propone la medicación y la paraclínica
@@ -29,14 +30,13 @@ export const PLANTILLA_CAMBIO = 'Cambiaste la plantilla después de armar este b
 // descarta cada evento y confirma. Nada se guarda hasta que confirma. Cerrada, muestra el informe y el PDF para compartir
 @Component({
   selector: 'app-cerrar-consulta',
-  imports: [ExportarPdf, RevisarEventos, RevisarInforme, RouterLink, Volver, VistaInforme],
+  imports: [ExportarPdf, NoCargo, RevisarEventos, RevisarInforme, RouterLink, Volver, VistaInforme],
   template: `
     <main class="pagina">
       <app-volver [a]="volver()" texto="Volver a la consulta" />
       @if (falla()) {
         <h1>Cerrar consulta</h1>
-        <p class="error" role="alert">No se pudo cargar la consulta. Revisá la conexión y probá de nuevo.</p>
-        <button class="boton" type="button" (click)="recargar()">Reintentar</button>
+        <app-no-cargo texto="No se pudo cargar la consulta." [cargando]="recargando()" (reintentar)="recargar()" />
       } @else if (consulta.value(); as c) {
         @if (c.estado === 'cerrada') {
           <h1>Consulta cerrada</h1>
@@ -71,20 +71,24 @@ export const PLANTILLA_CAMBIO = 'Cambiaste la plantilla después de armar este b
                 <button class="boton-secundario" type="button" (click)="aMano()">Completar sin la IA</button>
               }
               @if (secciones(); as lista) {
-                <p class="borrador">Borrador: no se guarda hasta que confirmes. Tocá una sección para corregirla. Si volvés a la consulta, sigue acá.</p>
+                <p class="borrador">Borrador: no se guarda hasta que confirmes.</p>
                 @if (desactualizado(); as motivo) {
                   <div class="cambio" role="status">
                     <p>{{ motivo }}</p>
                     @if (!sinNotas()) {
                       <button class="boton-secundario" type="button" [disabled]="ocupado()" (click)="generar()">Generar de nuevo</button>
-                      <p class="secundario">Generar de nuevo reemplaza lo que hayas corregido.</p>
                     }
-                    @if (plantillaCambiada()) {
+                    @if (!plantillaCambiada()) {
+                      <button class="boton-secundario" type="button" [disabled]="ocupado()" (click)="revisado()">Ya lo revisé</button>
+                    } @else {
                       <button class="boton-secundario" type="button" [disabled]="ocupado()" (click)="aMano()">Completar sin la IA</button>
+                    }
+                    @if (!sinNotas() || plantillaCambiada()) {
+                      <p class="secundario">{{ plantillaCambiada() ? 'Se' : 'Generar de nuevo' }} reemplaza lo que hayas corregido, también la medicación y los estudios.</p>
                     }
                   </div>
                 }
-                <app-revisar-informe [secciones]="lista" (seccionesChange)="secciones.set($event)" />
+                <app-revisar-informe [secciones]="lista" [armado]="armado()" (seccionesChange)="secciones.set($event)" />
                 <h2>Medicación y paraclínica</h2>
                 <p class="secundario">Se guardan con el informe. Corregí o descartá lo que no corresponda.</p>
                 <app-revisar-eventos [(eventos)]="eventos" />
@@ -224,6 +228,7 @@ export class CerrarConsulta {
   protected readonly sinNotas = computed(() => this.mensajes.value()?.length === 0);
   // Sin la consulta, las notas o los datos del paciente no se puede armar ni confirmar el informe
   protected readonly falla = computed(() => [this.consulta, this.mensajes, this.seudonimos].some((dato) => dato.error()));
+  protected readonly recargando = computed(() => [this.consulta, this.mensajes, this.seudonimos].some((dato) => dato.error() && dato.isLoading()));
   protected readonly ocupado = computed(() => this.estado() === 'generando' || this.estado() === 'guardando');
   // Por qué "Confirmar y cerrar" está apagado; vacío si se puede confirmar
   protected readonly falta = computed(() => {
@@ -244,6 +249,9 @@ export class CerrarConsulta {
     return this.origen() && this.origen()!.datos !== this.origenActual().datos ? CONSULTA_CAMBIO : '';
   });
 
+  // Cuántas veces se armó el informe en esta pantalla
+  protected readonly armado = signal(0);
+
   private entrada = false;
 
   constructor() {
@@ -257,12 +265,15 @@ export class CerrarConsulta {
       if (!borrador && this.sinNotas()) return;
       this.entrada = true;
       untracked(() => {
-        if (borrador) {
-          this.secciones.set(borrador.secciones);
-          this.eventos.set(borrador.eventos);
-          this.origen.set(borrador.origen);
-          this.estado.set('revisando');
-        } else void this.generar();
+        if (borrador) this.mostrar(borrador);
+        else void this.generar();
+      });
+    });
+    // Pidió "Generar de nuevo", salió y volvió antes de la respuesta: al llegar, reemplaza al que está a la vista
+    effect(() => {
+      const borrador = this.borradores.leer(this.consultaId());
+      untracked(() => {
+        if (borrador && this.estado() === 'revisando' && borrador.origen !== this.origen()) this.mostrar(borrador);
       });
     });
     // Cada corrección queda en el borrador
@@ -271,9 +282,19 @@ export class CerrarConsulta {
       const eventos = this.eventos();
       const origen = this.origen();
       untracked(() => {
+        const guardado = this.borradores.leer(this.consultaId());
+        if (guardado?.secciones === secciones && guardado.eventos === eventos && guardado.origen === origen) return;
         if (secciones && origen) this.borradores.guardar(this.consultaId(), { secciones, eventos, origen });
       });
     });
+  }
+
+  private mostrar({ secciones, eventos, origen }: BorradorInforme) {
+    this.secciones.set(secciones);
+    this.eventos.set(eventos);
+    this.origen.set(origen);
+    this.armado.update((n) => n + 1);
+    this.estado.set('revisando');
   }
 
   private origenActual(): OrigenBorrador {
@@ -294,14 +315,16 @@ export class CerrarConsulta {
     const consulta = this.consulta.value()!;
     const consultaId = this.consultaId();
     const origen = this.origenActual();
+    const anterior = this.borradores.leer(consultaId);
     try {
       const pedido = pedidoDeInforme(consulta, this.mensajes.value()!, secciones);
       const respuesta = await this.ia.extraer<Record<string, unknown>>(pedido, esquemaDeInforme(secciones), this.seudonimos.value()!);
       const informe = informeDesdeRespuesta(secciones, respuesta);
       const eventos = eventosDesdeRespuesta(respuesta, diaIso(consulta.fecha.toDate()));
-      // Si la médica ya salió de la pantalla, el informe la espera para cuando vuelva
-      if (!this.borradores.leer(consultaId)) this.borradores.guardar(consultaId, { secciones: informe, eventos, origen });
+      // Si la médica ya salió de la pantalla, el informe la espera para cuando vuelva (salvo que haya corregido otro)
+      if (this.borradores.leer(consultaId) === anterior) this.borradores.guardar(consultaId, { secciones: informe, eventos, origen });
       this.secciones.set(informe);
+      this.armado.update((n) => n + 1);
       this.eventos.set(eventos);
       this.origen.set(origen);
       this.estado.set('revisando');
@@ -312,10 +335,16 @@ export class CerrarConsulta {
     }
   }
 
+  // La médica leyó lo que cambió y el borrador sirve igual
+  protected revisado() {
+    this.origen.set(this.origenActual());
+  }
+
   protected aMano() {
     this.error.set('');
     this.entrada = true;
     this.secciones.set(informeVacio(this.plantilla().secciones));
+    this.armado.update((n) => n + 1);
     this.eventos.set(SIN_EVENTOS);
     this.origen.set(this.origenActual());
     this.estado.set('revisando');

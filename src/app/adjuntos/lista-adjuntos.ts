@@ -1,13 +1,16 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { Conexion } from '../shared/conexion';
 import { fechaLegible } from '../shared/fechas';
 import { RegistroService } from '../registro/registro.service';
 import { Adjunto, ConId } from '../shared/modelo';
+import { NoCargo } from '../shared/no-cargo';
 import { AdjuntosService } from './adjuntos.service';
 
 // Estudios adjuntos del paciente, del más reciente al más antiguo por fecha del estudio (sin fecha, al final)
 @Component({
   selector: 'app-lista-adjuntos',
+  imports: [NoCargo],
   template: `
     <ul class="lista">
       @for (a of ordenados(); track a.id) {
@@ -17,9 +20,14 @@ import { AdjuntosService } from './adjuntos.service';
           <button class="boton-secundario" type="button" (click)="ver(a)">Ver</button>
         </li>
       } @empty {
-        <li class="secundario">Todavía no hay estudios adjuntos.</li>
+        @if (!adjuntos.error()) {
+          <li class="secundario">{{ adjuntos.hasValue() ? conexion.siVacio('Todavía no hay estudios adjuntos.') : 'Cargando...' }}</li>
+        }
       }
     </ul>
+    @if (adjuntos.error()) {
+      <app-no-cargo texto="No se pudieron cargar los estudios." [cargando]="adjuntos.isLoading()" (reintentar)="adjuntos.reload()" />
+    }
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }
@@ -28,11 +36,12 @@ import { AdjuntosService } from './adjuntos.service';
 export class ListaAdjuntos {
   private readonly servicio = inject(AdjuntosService);
   private readonly registro = inject(RegistroService);
+  protected readonly conexion = inject(Conexion);
 
   readonly pacienteId = input.required<string>();
 
-  private readonly adjuntos = rxResource({ params: () => this.pacienteId(), stream: ({ params }) => this.servicio.adjuntos(params) });
-  protected readonly ordenados = computed(() => [...(this.adjuntos.value() ?? [])].sort((a, b) => (b.fechaEstudio ?? '').localeCompare(a.fechaEstudio ?? '')));
+  protected readonly adjuntos = rxResource({ params: () => this.pacienteId(), stream: ({ params }) => this.servicio.adjuntos(params) });
+  protected readonly ordenados = computed(() => [...(this.adjuntos.hasValue() ? this.adjuntos.value() : [])].sort((a, b) => (b.fechaEstudio ?? '').localeCompare(a.fechaEstudio ?? '')));
   protected readonly error = signal('');
   protected readonly legible = fechaLegible;
 

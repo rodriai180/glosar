@@ -3,6 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { EditarPlantilla } from './editar-plantilla';
 import { adaptar, PlantillasService } from './plantillas.service';
+import { MENSAJE_SALIR_EDITANDO, sinCambiosPendientes } from './salir-editando';
 import { DE_TIPO, PLANTILLAS_DE_TIPO } from './tipos';
 
 describe('EditarPlantilla', () => {
@@ -71,6 +72,18 @@ describe('EditarPlantilla', () => {
     expect(guardada.tipoHistoria).toBe('Medicina interna');
     expect(guardada.secciones.at(-1)).toEqual({ titulo: 'Funcional', instruccion: '', campos: [{ nombre: 'ABVD', tipo: 'escala', escala: 'lawton' }] });
     expect(navegar).toHaveBeenCalledWith('/plantillas');
+  });
+
+  it('avisa antes de salir solo si hay cambios sin guardar', async () => {
+    const { fixture, elemento, tocar, escribir } = await abrir({ plantillaId: 'p1' });
+    const salir = () => sinCambiosPendientes(fixture.componentInstance, {} as never, {} as never, {} as never);
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    expect(salir()).toBe(true);
+    await escribir(elemento.querySelector('input')!, 'Control anual');
+    expect(salir()).toBe(false);
+    expect(confirmar).toHaveBeenCalledWith(MENSAJE_SALIR_EDITANDO);
+    await tocar('Guardar');
+    expect(salir()).toBe(true);
   });
 
   it('una propia de un tipo se puede proponer para ese tipo', async () => {

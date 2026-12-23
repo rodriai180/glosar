@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { Timestamp } from 'firebase/firestore';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ConsultasService } from '../consultas/consultas.service';
 import { GuiasService } from '../guias/guias.service';
 import { ErrorIa, IaService, MENSAJE_AGOTADO } from '../ia/ia.service';
@@ -112,6 +112,30 @@ describe('PaginaPaciente: chat general', () => {
 });
 
 describe('PaginaPaciente: consultas', () => {
+  it('si algo del paciente no carga lo dice y "Reintentar" lo recupera', async () => {
+    const consultas = vi.fn().mockReturnValueOnce(throwError(() => new Error('sin red'))).mockReturnValue(of([]));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: PacientesService, useValue: { paciente: () => of({ nombre: 'Ana Pérez', documento: '1' }), mensajes: () => of([]) } },
+        { provide: ConsultasService, useValue: { consultas } },
+        { provide: HistoriaService, useValue: {} },
+        { provide: IaService, useValue: {} },
+        { provide: RegistroService, useValue: { registrar: vi.fn() } },
+        { provide: GuiasService, useValue: {} },
+      ],
+    });
+    const fixture = TestBed.createComponent(PaginaPaciente);
+    fixture.componentRef.setInput('pacienteId', 'pa');
+    await fixture.whenStable();
+    const elemento = fixture.nativeElement as HTMLElement;
+    expect(elemento.querySelector('[role=alert]')!.textContent).toContain('No se pudieron cargar los datos del paciente.');
+    elemento.querySelector<HTMLButtonElement>('app-no-cargo button')!.click();
+    await fixture.whenStable();
+    expect(elemento.querySelector('h1')!.textContent).toBe('Ana Pérez');
+    expect(elemento.textContent).toContain('Todavía no hay consultas.');
+  });
+
   it('muestra fecha, tipo y motivo; una abierta se destaca con "Continuar"; Nueva consulta es la acción principal', async () => {
     const consulta = (id: string, estado: string, dia: number, motivo: string) => ({
       id,

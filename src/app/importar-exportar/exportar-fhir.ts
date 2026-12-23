@@ -11,10 +11,10 @@ import { bundleFhir } from './fhir';
   selector: 'app-exportar-fhir',
   template: `
     @if (archivo(); as archivo) {
-      <a class="boton" [href]="url()" [download]="archivo.name">Descargar FHIR</a>
+      <a class="boton" [href]="url()" [download]="archivo.name">Descargar archivo</a>
     } @else {
       <button class="boton-secundario" type="button" [disabled]="generando()" (click)="generar()">
-        {{ generando() ? 'Generando FHIR...' : 'Exportar FHIR (JSON)' }}
+        {{ generando() ? 'Generando el archivo...' : 'Archivo para otro sistema médico' }}
       </button>
     }
     @if (error()) {
@@ -54,7 +54,7 @@ export class ExportarFhir {
       this.archivo.set(archivo);
     } catch (error) {
       console.error(error);
-      this.error.set('No se pudo generar el archivo FHIR. Probá de nuevo.');
+      this.error.set('No se pudo generar el archivo. Probá de nuevo.');
     } finally {
       this.generando.set(false);
     }

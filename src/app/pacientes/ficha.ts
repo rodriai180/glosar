@@ -1,10 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ListaAdjuntos } from '../adjuntos/lista-adjuntos';
 import { VistaInforme } from '../consultas/vista-informe';
 import { ExportarFhir } from '../importar-exportar/exportar-fhir';
 import { ExportarPdf } from '../importar-exportar/exportar-pdf';
+import { Conexion } from '../shared/conexion';
 import { fechaNacimientoLegible } from '../shared/fechas';
 import { ConId, Consulta, Paciente } from '../shared/modelo';
 
@@ -30,33 +31,44 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
     <ol class="historia">
       @for (consulta of consultas(); track consulta.id) {
         <li class="consulta">
+          @if (!consulta.informe && consulta.estado === 'abierta') {
+            <a class="abierta" [routerLink]="['/pacientes', pacienteId(), 'consultas', consulta.id]">
+              <strong>{{ consulta.fecha.toDate() | date: 'dd/MM/yyyy' }} · {{ consulta.tipo }}</strong>
+              <span class="secundario">{{ consulta.motivo }}</span>
+              <span class="ver">Abierta · Continuar</span>
+            </a>
+          } @else {
           <details>
             <summary>
               <strong>{{ consulta.fecha.toDate() | date: 'dd/MM/yyyy' }} · {{ consulta.tipo }}</strong>
               <span class="secundario">{{ consulta.motivo }}</span>
+              <span class="ver">{{ consulta.informe ? 'Ver informe' : 'Ver consulta' }}</span>
             </summary>
             @if (consulta.informe; as informe) {
               <app-vista-informe [informe]="informe" />
             } @else {
-              <p class="secundario">Consulta abierta, todavía sin informe.</p>
+              <p class="secundario">Sin informe.</p>
             }
             <a [routerLink]="['/pacientes', pacienteId(), 'consultas', consulta.id]">Abrir consulta</a>
             <app-exportar-pdf [pacienteId]="pacienteId()" [consultaId]="consulta.id" />
           </details>
+          }
         </li>
       } @empty {
-        <li class="secundario">Todavía no hay consultas.</li>
+        <li class="secundario">{{ consultas() ? conexion.siVacio('Todavía no hay consultas.') : 'Cargando...' }}</li>
       }
     </ol>
 
     <h2>Estudios adjuntos</h2>
     <app-lista-adjuntos [pacienteId]="pacienteId()" />
 
-    <h2>Exportar</h2>
-    <div class="exportar">
-      <app-exportar-pdf [pacienteId]="pacienteId()" />
-      <app-exportar-fhir [pacienteId]="pacienteId()" />
-    </div>
+    <details class="plegable">
+      <summary>Exportar</summary>
+      <div class="exportar">
+        <app-exportar-pdf [pacienteId]="pacienteId()" />
+        <app-exportar-fhir [pacienteId]="pacienteId()" />
+      </div>
+    </details>
     <p><a class="boton-secundario" routerLink="/registro" [queryParams]="{ paciente: pacienteId() }">Registro de accesos del paciente</a></p>
   `,
   styles: `
@@ -67,7 +79,7 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
     }
     .datos {
       display: grid;
-      grid-template-columns: auto 1fr;
+      grid-template-columns: auto minmax(0, 1fr);
       gap: 0.25rem 1rem;
       margin: 0 0 1rem;
 
@@ -76,6 +88,7 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
       }
       dd {
         margin: 0;
+        overflow-wrap: anywhere;
       }
     }
     .historia {
@@ -95,10 +108,24 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
       border: 1px solid var(--color-border);
       border-radius: 0.75rem;
     }
-    summary {
+    .abierta {
+      display: flex;
+      flex-direction: column;
+      color: inherit;
+      text-decoration: none;
+    }
+    .consulta summary {
       display: flex;
       flex-direction: column;
       cursor: pointer;
+    }
+    .ver {
+      margin-top: 0.25rem;
+      font-weight: 600;
+      color: var(--color-primary);
+    }
+    details[open] .ver {
+      display: none;
     }
     details > a {
       display: inline-flex;
@@ -115,7 +142,8 @@ import { ConId, Consulta, Paciente } from '../shared/modelo';
 export class Ficha {
   readonly pacienteId = input.required<string>();
   readonly paciente = input.required<Paciente>();
-  readonly consultas = input.required<ConId<Consulta>[]>();
+  readonly consultas = input.required<ConId<Consulta>[] | undefined>();
+  protected readonly conexion = inject(Conexion);
 
   protected readonly fechaNacimiento = computed(() => fechaNacimientoLegible(this.paciente().fechaNacimiento));
 }

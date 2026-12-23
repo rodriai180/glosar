@@ -1,9 +1,11 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { catchError, of } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
 import { conOcupado } from '../shared/accion';
 import { Campo, Escala, Seccion, TIPOS_HISTORIA } from '../shared/modelo';
+import { NoCargo } from '../shared/no-cargo';
 import { Volver } from '../shared/volver';
 import { ESCALAS } from './escalas';
 import { DatosPlantilla, esDeTipo, PlantillasService } from './plantillas.service';
@@ -22,15 +24,20 @@ function limpia({ nombre, tipoHistoria, secciones }: DatosPlantilla): DatosPlant
 // Sin id es una plantilla nueva (/plantillas/nueva), que empieza como copia de ?desde= o de la de Medicina interna
 @Component({
   selector: 'app-editar-plantilla',
-  imports: [FormsModule, RouterLink, Volver],
+  imports: [FormsModule, NoCargo, RouterLink, Volver],
+  host: { '(window:beforeunload)': 'conCambios() && $event.preventDefault()' },
   template: `
     <main class="pagina">
       <app-volver a="/plantillas" texto="Volver a plantillas" />
-      <h1>{{ nueva() ? 'Nueva plantilla' : (plantilla.value()?.nombre ?? 'Plantilla') }}</h1>
+      <h1>{{ nueva() ? 'Nueva plantilla' : (guardada()?.nombre ?? 'Plantilla') }}</h1>
       @if (deTipo()) {
-        <p class="secundario">Las plantillas de los tipos de historia no se editan. Para cambiar una, hacé una copia y editala.</p>
+        <p class="secundario">Esta plantilla viene con la app y no se edita. Para cambiarla, hacé una copia.</p>
+        <p><a class="boton" routerLink="/plantillas/nueva" [queryParams]="{ desde: plantillaId() }">Hacer una copia</a></p>
       }
-      <form class="formulario" #formulario="ngForm" (ngSubmit)="guardar()">
+      @if (plantilla.error()) {
+        <app-no-cargo texto="No se pudo cargar la plantilla." [cargando]="plantilla.isLoading()" (reintentar)="plantilla.reload()" />
+      }
+      <form [hidden]="plantilla.error()" class="formulario" #formulario="ngForm" (ngSubmit)="guardar()">
         <fieldset [disabled]="deTipo()">
           <label>Nombre <input name="nombre" [(ngModel)]="datos().nombre" required autocomplete="off" /></label>
           <label>
@@ -83,9 +90,7 @@ function limpia({ nombre, tipoHistoria, secciones }: DatosPlantilla): DatosPlant
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
-        @if (deTipo()) {
-          <a class="boton" routerLink="/plantillas/nueva" [queryParams]="{ desde: plantillaId() }">Hacer una copia</a>
-        } @else {
+        @if (!deTipo()) {
           <button class="boton" type="submit" [disabled]="formulario.invalid || !datos().secciones.length || ocupado()">Guardar</button>
         }
         @if (!nueva() && tipoGuardado(); as tipo) {
@@ -109,6 +114,9 @@ function limpia({ nombre, tipoHistoria, secciones }: DatosPlantilla): DatosPlant
       border: none;
       padding: 0;
       margin: 0;
+    }
+    [hidden] {
+      display: none;
     }
     .seccion {
       padding: 0.75rem;
@@ -144,9 +152,11 @@ export class EditarPlantilla {
     params: () => this.plantillaId() ?? this.desde() ?? PLANTILLA_SIN_TIPO.id,
     stream: ({ params }) => this.servicio.plantilla(params),
   });
-  private readonly porTipo = toSignal(this.servicio.porTipo());
+  // value() de un recurso con error lanza una excepción: se lee solo si hay valor
+  protected readonly guardada = computed(() => (this.plantilla.hasValue() ? this.plantilla.value() : undefined));
+  private readonly porTipo = toSignal(this.servicio.porTipo().pipe(catchError((error) => (console.error(error), of(undefined)))));
   // El tipo guardado, no el del formulario: se propone para el tipo que la plantilla ya tiene
-  protected readonly tipoGuardado = computed(() => this.plantilla.value()?.tipoHistoria);
+  protected readonly tipoGuardado = computed(() => this.guardada()?.tipoHistoria);
   protected readonly propuesta = computed(() => {
     const tipo = this.tipoGuardado();
     return !!tipo && this.porTipo()?.[tipo] === this.plantillaId();
@@ -157,9 +167,18 @@ export class EditarPlantilla {
 
   constructor() {
     effect(() => {
-      const plantilla = this.plantilla.value();
-      if (plantilla) this.datos.set({ ...copia(plantilla), nombre: this.nueva() ? '' : plantilla.nombre });
+      const plantilla = this.guardada();
+      if (!plantilla) return;
+      const datos = { ...copia(plantilla), nombre: this.nueva() ? '' : plantilla.nombre };
+      this.inicial = JSON.stringify(limpia(datos));
+      this.datos.set(datos);
     });
+  }
+
+  // Lo mira sinCambiosPendientes (salir-editando.ts). El formulario edita el mismo objeto, así que se compara al preguntar
+  private inicial = '';
+  conCambios() {
+    return !!this.inicial && JSON.stringify(limpia(this.datos())) !== this.inicial;
   }
 
   // Las listas se cambian en el lugar (el formulario edita el mismo objeto) y se avisa con una copia del objeto
@@ -194,6 +213,7 @@ export class EditarPlantilla {
         const id = this.plantillaId();
         if (id) await this.servicio.actualizar(id, datos);
         else await this.servicio.crear(datos);
+        this.inicial = '';
         await this.router.navigateByUrl('/plantillas');
       },
       'No se pudo guardar la plantilla. Probá de nuevo.',
@@ -214,6 +234,7 @@ export class EditarPlantilla {
       async () => {
         if (tipo && this.propuesta()) await this.servicio.elegirParaTipo(tipo, PLANTILLAS_DE_TIPO[tipo].id);
         await this.servicio.borrar(this.plantillaId()!);
+        this.inicial = '';
         await this.router.navigateByUrl('/plantillas');
       },
       'No se pudo borrar la plantilla. Probá de nuevo.',

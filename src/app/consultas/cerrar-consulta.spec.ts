@@ -169,19 +169,27 @@ describe('CerrarConsulta', () => {
     expect(segunda.boton('Confirmar y cerrar').disabled).toBe(false);
     expect(ia.extraer).toHaveBeenCalledOnce();
 
+    segunda.secciones()[0].click();
+    await segunda.fixture.whenStable();
+    expect(segunda.textos()).not.toEqual([]);
     await segunda.tocar('Generar de nuevo');
     await vi.waitFor(() => expect(segunda.elemento.textContent).not.toContain(CONSULTA_CAMBIO));
+    // La corrección que estaba abierta era del borrador anterior
+    expect(segunda.textos()).toEqual([]);
     expect(ia.extraer.mock.calls[1][0]).toContain('Alergia a la penicilina');
   });
 
   it('si cambió la fecha después de armar el borrador, también lo avisa', async () => {
     const enVivo = new BehaviorSubject<object>(consulta);
     consultas.consulta.mockReturnValue(enVivo);
-    const { fixture, elemento, generado } = await abrir();
+    const { fixture, elemento, tocar, generado } = await abrir();
     await generado();
     enVivo.next({ ...consulta, fecha: Timestamp.fromDate(new Date(2026, 11, 17, 10, 30)) });
     await fixture.whenStable();
     expect(elemento.textContent).toContain(CONSULTA_CAMBIO);
+    await tocar('Ya lo revisé');
+    expect(elemento.textContent).not.toContain(CONSULTA_CAMBIO);
+    expect(ia.extraer).toHaveBeenCalledOnce();
   });
 
   it('si cambió la plantilla, no deja cerrar con las secciones de la anterior hasta armarlo de nuevo', async () => {
@@ -221,6 +229,49 @@ describe('CerrarConsulta', () => {
     await segunda.generado();
     expect(segunda.elemento.textContent).toContain('Peso: 20 kg');
     expect(ia.extraer).toHaveBeenCalledOnce();
+  });
+
+  it('si sale mientras genera de nuevo, al volver está el informe nuevo', async () => {
+    const primera = await abrir();
+    await primera.generado();
+    let responder!: (respuesta: object) => void;
+    ia.extraer.mockReturnValue(new Promise((resolve) => (responder = resolve)));
+    await primera.tocar('Generar de nuevo');
+    primera.fixture.destroy();
+    responder({ s0: { c0: '21 kg' } });
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const segunda = await entrar();
+    await segunda.generado();
+    expect(segunda.elemento.textContent).toContain('Peso: 21 kg');
+    expect(ia.extraer).toHaveBeenCalledTimes(2);
+  });
+
+  it('si vuelve antes de que llegue el informe nuevo, lo ve al llegar, salvo que ya haya corregido el anterior', async () => {
+    for (const corrige of [false, true]) {
+      TestBed.resetTestingModule();
+      ia.extraer.mockReset().mockResolvedValue({ s0: { c0: '20 kg' } });
+      const primera = await abrir();
+      await primera.generado();
+      let responder!: (respuesta: object) => void;
+      ia.extraer.mockReturnValue(new Promise((resolve) => (responder = resolve)));
+      await primera.tocar('Generar de nuevo');
+      primera.fixture.destroy();
+      const segunda = await entrar();
+      await segunda.generado();
+      if (corrige) {
+        segunda.secciones()[0].click();
+        await segunda.fixture.whenStable();
+        const peso = segunda.elemento.querySelector('textarea')!;
+        peso.value = '22 kg';
+        peso.dispatchEvent(new Event('input'));
+        await segunda.tocar('Listo');
+      }
+      responder({ s0: { c0: '21 kg' } });
+      await new Promise((resolve) => setTimeout(resolve));
+      await segunda.fixture.whenStable();
+      expect(segunda.elemento.textContent).toContain(corrige ? 'Peso: 22 kg' : 'Peso: 21 kg');
+    }
   });
 
   it('si no carga la consulta o las notas, lo dice y Reintentar la recupera', async () => {

@@ -23,9 +23,9 @@ import { CodigoRecuperacion } from './codigo-recuperacion';
             protegidos. Creala antes de cargar pacientes reales.
           </p>
           <p class="secundario">
-            Con la frase se cifran en el celular los datos que identifican a tus pacientes; lo ya
-            cargado queda protegido también. Después la app la pide al entrar y a los 30 minutos sin
-            uso. Usá al menos 12 caracteres: puede ser una frase que recuerdes fácil.
+            La frase secreta protege el nombre, el documento y los datos de contacto de tus pacientes:
+            sin ella nadie los puede leer. La app la pide al entrar y a los 30 minutos sin uso.
+            Usá al menos 12 letras o números: puede ser una frase que recuerdes fácil.
           </p>
           <form class="formulario" [formGroup]="formulario" (ngSubmit)="crear()">
             <label
@@ -45,8 +45,8 @@ import { CodigoRecuperacion } from './codigo-recuperacion';
           </form>
         } @else {
           <p class="secundario">
-            Los datos que identifican a tus pacientes están protegidos con tu frase secreta. La app la
-            pide al entrar y a los 30 minutos sin uso.
+            Ya la creaste. Protege el nombre, el documento y los datos de contacto de tus pacientes:
+            sin ella nadie los puede leer. La app la pide al entrar y a los 30 minutos sin uso.
           </p>
         }
       }

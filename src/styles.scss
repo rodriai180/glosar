@@ -12,8 +12,19 @@
   --color-aviso: #b54708;
 
   // Lo que ocupan las piezas fijas arriba y abajo: ahí se apoya lo que se pega al bajar la pantalla (chat, secciones que faltan)
-  --fijo-arriba: env(safe-area-inset-top, 0px);
+  --banda: 0px;
+  // Celular: la franja de arriba con el botón Menú
+  --franja-menu: calc(3rem + 1px);
+  // Escritorio: el Menú, fijo a la izquierda
+  --lateral: calc(16rem + env(safe-area-inset-left, 0px));
+  --fijo-arriba: calc(env(safe-area-inset-top, 0px) + var(--banda));
   --fijo-abajo: env(safe-area-inset-bottom, 0px);
+}
+
+// La franja "Sin conexión" (src/app/shared/sin-conexion.ts)
+body:has(.sin-conexion) {
+  --banda: 2rem;
+  --fijo-arriba: calc(env(safe-area-inset-top, 0px) + var(--banda));
 }
 
 html {
@@ -38,9 +49,10 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 
-// En el celular la barra de navegación es fija abajo: el final de cada pantalla queda por encima de ella
+// En el celular la barra de navegación es fija abajo, y el final de cada pantalla queda por encima de ella; el Menú va fijo arriba
 @media (max-width: 767.98px) {
   body:has(.barra) {
+    --fijo-arriba: calc(env(safe-area-inset-top, 0px) + var(--banda) + var(--franja-menu));
     padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
   }
 
@@ -49,16 +61,17 @@ body {
   }
 }
 
-// En escritorio la barra va arriba y queda fija al bajar (src/app/shared/navegacion.ts)
+// En escritorio la barra va arriba y queda fija al bajar, y el Menú ocupa el lado izquierdo (src/app/shared/navegacion.ts)
 @media (min-width: 768px) {
   body:has(.barra) {
-    --fijo-arriba: calc(3.5rem + 1px);
+    --fijo-arriba: calc(3.5rem + 1px + var(--banda));
+    padding-left: var(--lateral);
   }
 }
 
 // "Volver" fijo arriba, donde no hay barra (src/app/shared/volver.ts)
 body:has(app-volver.fijo) {
-  --fijo-arriba: calc(44px + env(safe-area-inset-top, 0px));
+  --fijo-arriba: calc(44px + env(safe-area-inset-top, 0px) + var(--banda));
 }
 
 h1,
@@ -121,6 +134,18 @@ a {
   border: 1px solid var(--color-primary);
 }
 
+// Acciones en segundo plano: se ven como botones, sin competir con la principal
+.discreto {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  font: inherit;
+  color: var(--color-gray-text);
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
 // Formularios: una columna, campos a lo ancho
 .formulario {
   display: flex;
@@ -159,7 +184,15 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem 1rem;
+  // Con la letra del sistema agrandada, el botón baja a su propia línea en lugar de salirse
+  flex-wrap: wrap;
+
+  h1 {
+    flex: 1 1 8rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 
   .boton,
   .boton-secundario {
@@ -186,6 +219,28 @@ textarea {
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: 0.5rem;
+  }
+}
+
+// Sección que se abre al tocarla: lo que no se usa a diario queda plegado
+.plegable {
+  padding: 0 1rem;
+  margin-bottom: 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+
+  &[open] {
+    padding-bottom: 1rem;
+  }
+
+  > summary {
+    min-height: 3.5rem;
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    color: var(--color-primary);
+    cursor: pointer;
   }
 }
 

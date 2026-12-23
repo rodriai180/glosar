@@ -27,10 +27,18 @@ import { PacientesService } from './pacientes.service';
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
+        @if (falta(); as datos) {
+          <p class="secundario falta">Para guardar, completá {{ datos }}.</p>
+        }
         <button class="boton" type="submit" [disabled]="formulario.invalid || guardando()">Guardar</button>
         <a class="boton-secundario" routerLink="/">Cancelar</a>
       </form>
     </main>
+  `,
+  styles: `
+    .falta {
+      margin: 0;
+    }
   `,
 })
 export class NuevoPaciente {
@@ -52,6 +60,12 @@ export class NuevoPaciente {
   constructor() {
     const escrito = this.router.currentNavigation()?.extras.state as { nombre?: string; documento?: string } | undefined;
     this.formulario.patchValue({ nombre: escrito?.nombre ?? '', documento: escrito?.documento ?? '' });
+  }
+
+  // Por qué Guardar está apagado; vacío si se puede guardar
+  protected falta() {
+    const { nombre, documento } = this.formulario.controls;
+    return [nombre.invalid && 'el nombre', documento.invalid && 'el documento'].filter(Boolean).join(' y ');
   }
 
   protected guardar() {

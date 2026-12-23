@@ -10,14 +10,16 @@ import { Barra } from './barra';
   host: { '[class.fijo]': 'barra.oculta()' },
   template: `<a [routerLink]="a()"><span aria-hidden="true">←</span> {{ texto() }}</a>`,
   styles: `
+    /* Mismo lugar en todas las pantallas, fijo o no */
     :host {
       display: block;
+      margin-top: -1rem;
     }
     :host(.fijo) {
       position: sticky;
-      top: env(safe-area-inset-top, 0);
+      top: calc(env(safe-area-inset-top, 0px) + var(--banda));
       z-index: 5;
-      margin: -1rem -1rem 0;
+      margin: -1rem -1rem 0.5rem;
       padding: 0 1rem;
       background: var(--color-background);
       border-bottom: 1px solid var(--color-border);

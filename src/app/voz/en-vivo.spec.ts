@@ -111,7 +111,8 @@ describe('EnVivo', () => {
     expect(textos).toEqual(['Texto del tramo 2']);
     expect(elemento.querySelector('[role=alert]')!.textContent).toContain('la grabación sigue');
     expect(elemento.textContent).toContain('Grabando en vivo');
-    expect(elemento.textContent).toContain('Llamadas a la IA en esta sesión: 3');
+    // El uso de IA está en el Menú: acá no, con el paciente adelante
+    expect(elemento.textContent).not.toContain('IA');
   });
 
   it('terminar apaga el micrófono y manda a faltantes lo que quedó', async () => {

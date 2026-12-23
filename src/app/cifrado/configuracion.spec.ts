@@ -61,7 +61,7 @@ describe('Configuración', () => {
   it('con la frase creada solo lo informa', async () => {
     sinFrase.set(false);
     const { elemento } = await mostrar();
-    expect(elemento.textContent).toContain('están protegidos con tu frase secreta');
+    expect(elemento.textContent).toContain('Ya la creaste. Protege el nombre, el documento y los datos de contacto');
     expect(elemento.querySelector('form')).toBeNull();
   });
 });

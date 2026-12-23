@@ -33,8 +33,8 @@ export const EJEMPLOS = [
           }
         </ul>
       }
-      <app-chat #chat escrituraPlegada [mensajes]="asistente.mensajes()" sinMensajes="" placeholder="Pedile algo al asistente" [aviso]="aviso()" (enviar)="enviar($event)">
-        <app-nota-de-voz [principal]="!chat.escribiendo()" (transcripta)="notaDeVoz($event)" (escribir)="chat.abrirEscritura()" />
+      <app-chat #chat escrituraPlegada [grabando]="nota.grabando()" [mensajes]="asistente.mensajes()" sinMensajes="" placeholder="Pedile algo al asistente" [aviso]="aviso()" (enviar)="enviar($event)">
+        <app-nota-de-voz #nota [principal]="!chat.escribiendo()" (transcripta)="notaDeVoz($event)" (escribir)="chat.abrirEscritura()" />
       </app-chat>
     </main>
   `,
@@ -46,7 +46,7 @@ export const EJEMPLOS = [
     }
     @media (max-width: 767.98px) {
       .pagina {
-        min-height: calc(100dvh - env(safe-area-inset-top, 0px) - 4.25rem - env(safe-area-inset-bottom, 0px));
+        min-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--franja-menu) - 4.25rem - env(safe-area-inset-bottom, 0px));
       }
     }
     app-chat {

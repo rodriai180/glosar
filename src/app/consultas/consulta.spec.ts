@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { Timestamp } from 'firebase/firestore';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { IaService } from '../ia/ia.service';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { ClaveService } from '../cifrado/clave.service';
@@ -25,10 +25,12 @@ describe('PaginaConsulta', () => {
   const vgi = PLANTILLAS_DE_TIPO['Geriatría (VGI)'];
   const registro = { registrar: vi.fn() };
 
-  async function abrir(estado: 'abierta' | 'cerrada', informe: unknown = null, extra: object = {}, estadoNavegacion?: object) {
+  async function abrir(estado: 'abierta' | 'cerrada', informe: unknown = null, extra: object = {}, estadoNavegacion?: object, fallaPrimero = false) {
+    consultas.consulta.mockReset();
+    if (fallaPrimero) consultas.consulta.mockReturnValueOnce(throwError(() => new Error('sin red')));
     consultas.consulta.mockReturnValue(of({ id: 'co', fecha, tipo: 'Control', motivo: 'Dolor lumbar', estado, cerrada: estado === 'cerrada' ? fecha : null, informe, ...extra }));
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: ConsultasService, useValue: consultas }, { provide: IaService, useValue: {} }, { provide: RegistroService, useValue: registro }, { provide: PendientesService, useValue: pendientes }, { provide: AdjuntosService, useValue: { adjuntos: () => of([]) } }, { provide: PacientesService, useValue: {} }, { provide: ClaveService, useValue: {} }, { provide: GuiasService, useValue: {} }, { provide: PlantillasService, useValue: { plantillas: () => of(DE_TIPO), porTipo: () => of({}) } }],
+      providers: [provideRouter([]), { provide: ConsultasService, useValue: consultas }, { provide: IaService, useValue: {} }, { provide: RegistroService, useValue: registro }, { provide: PendientesService, useValue: pendientes }, { provide: AdjuntosService, useValue: { adjuntos: () => of([]) } }, { provide: PacientesService, useValue: { paciente: () => of({ nombre: 'Ana Pérez' }) } }, { provide: ClaveService, useValue: {} }, { provide: GuiasService, useValue: {} }, { provide: PlantillasService, useValue: { plantillas: () => of(DE_TIPO), porTipo: () => of({}) } }],
     });
     const router = TestBed.inject(Router);
     const navegar = vi.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -56,6 +58,22 @@ describe('PaginaConsulta', () => {
   it('abrir la consulta queda en el registro de accesos', async () => {
     await abrir('abierta');
     expect(registro.registrar).toHaveBeenCalledExactlyOnceWith('ver', 'consulta', 'co', 'pa');
+  });
+
+  it('si no carga la consulta lo dice y "Reintentar" la recupera', async () => {
+    const { fixture, elemento } = await abrir('abierta', null, {}, undefined, true);
+    expect(elemento.querySelector('[role=alert]')!.textContent).toContain('No se pudo cargar la consulta.');
+    expect(elemento.querySelector('app-volver')).not.toBeNull();
+    [...elemento.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Reintentar')!.click();
+    await fixture.whenStable();
+    expect(elemento.querySelector('[role=alert]')).toBeNull();
+    expect(elemento.textContent).toContain('Dolor lumbar');
+  });
+
+  it('el título es el nombre del paciente; debajo, la fecha, el tipo y el motivo', async () => {
+    const { elemento } = await abrir('abierta');
+    expect(elemento.querySelector('h1')!.textContent).toBe('Ana Pérez');
+    expect(elemento.querySelector('.encabezado + p')!.textContent).toBe('18/12/2026 10:30 · Control · Dolor lumbar');
   });
 
   it('una nota normal se guarda como mensaje de voz y no dispara el cierre', async () => {
@@ -201,6 +219,21 @@ describe('PaginaConsulta: documentar hablando', () => {
     await fixture.whenStable();
     expect(elemento.querySelector('app-chat textarea')).not.toBeNull();
     expect(instancia(NotaDeVoz).principal()).toBe(false);
+  });
+
+  it('mientras graba no se ofrece escribir; si tocó Escribir sin querer, vuelve a Grabar', async () => {
+    const { fixture, elemento, instancia } = await abrir('abierta');
+    const botones = () => [...elemento.querySelectorAll<HTMLButtonElement>('app-chat button')].map((b) => b.textContent!.trim());
+    const tocar = async (texto: string) => {
+      [...elemento.querySelectorAll<HTMLButtonElement>('app-chat button')].find((b) => b.textContent!.trim() === texto)!.click();
+      await fixture.whenStable();
+    };
+    await tocar('Escribir');
+    await tocar('Volver a grabar');
+    expect(botones()).toEqual(['Grabar', 'Escribir']);
+    (instancia(NotaDeVoz) as unknown as { estado: { set(e: string): void } }).estado.set('grabando');
+    await fixture.whenStable();
+    expect(botones()).toEqual([expect.stringContaining('Detener')]);
   });
 
   it('cerrada: la caja de notas posteriores está a la vista y Grabar no es la principal', async () => {

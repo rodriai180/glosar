@@ -18,10 +18,13 @@ import { ArchivoImportado, separarConsultas } from './markdown';
         <app-historial-importado [pacienteId]="i.pacienteId" [consultaIds]="i.consultaIds" [consultas]="i.consultas" />
       } @else {
         <p class="secundario">
-          Elegí un archivo .md. Cada consulta tiene que empezar con su fecha, en un título o al inicio de una línea (12/03/2025, 2025-03-12 o
-          12 de marzo de 2025).
+          Pasá a Glosar la historia que tenés en otro lado, por ejemplo en ChatGPT. En el archivo, cada consulta tiene que empezar con su
+          fecha (12/03/2025 o 12 de marzo de 2025).
         </p>
-        <input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" aria-label="Archivo markdown" (change)="leer($event)" />
+        <label [class]="archivo() ? 'boton-secundario elegir' : 'boton elegir'">
+          {{ archivo() ? 'Elegir otro archivo' : 'Elegir archivo de texto' }}
+          <input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" (change)="leer($event)" />
+        </label>
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
@@ -52,6 +55,22 @@ import { ArchivoImportado, separarConsultas } from './markdown';
     .lista li {
       display: flex;
       flex-direction: column;
+    }
+    .elegir {
+      position: relative;
+      width: 100%;
+    }
+    .elegir:focus-within {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+    /* Todo el botón abre el selector; el control del navegador no se ve, pero recibe el toque y el foco */
+    .elegir input {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
     }
     .cancelar {
       margin-top: 1rem;

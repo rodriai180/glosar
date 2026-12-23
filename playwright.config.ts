@@ -16,6 +16,8 @@ const pantallas = { dependencies: ['sesion'], use: { storageState: '.verificar/s
 
 export default defineConfig({
   testDir: 'e2e',
+  // Cada prueba entra por su cuenta y no depende del orden: se reparten entre los procesos
+  fullyParallel: true,
   timeout: 60_000,
   use: { baseURL: 'http://127.0.0.1:4200' },
   webServer: {

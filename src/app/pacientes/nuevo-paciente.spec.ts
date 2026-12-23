@@ -27,7 +27,7 @@ describe('NuevoPaciente', () => {
       [...elemento.querySelectorAll('button')].find((b) => b.textContent!.trim() === texto)!.click();
       await fixture.whenStable();
     };
-    return { campo, escribir, tocar };
+    return { elemento, campo, escribir, tocar };
   }
 
   beforeEach(() => pacientes.crear.mockReset().mockResolvedValue('p9'));
@@ -53,6 +53,15 @@ describe('NuevoPaciente', () => {
     const { campo } = await abrir({ nombre: 'Ana Gómez' });
     expect(campo('nombre')!.value).toBe('Ana Gómez');
     expect(campo('documento')!.value).toBe('');
+  });
+
+  it('con Guardar apagado dice qué falta', async () => {
+    const { elemento, escribir } = await abrir();
+    expect(elemento.querySelector('.falta')!.textContent).toBe('Para guardar, completá el nombre y el documento.');
+    await escribir('nombre', 'Ana Gómez');
+    expect(elemento.querySelector('.falta')!.textContent).toBe('Para guardar, completá el documento.');
+    await escribir('documento', '123');
+    expect(elemento.querySelector('.falta')).toBeNull();
   });
 
   it('al guardar entra directo al paciente', async () => {

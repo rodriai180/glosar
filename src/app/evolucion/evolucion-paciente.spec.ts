@@ -2,7 +2,7 @@ import { AdjuntosService } from '../adjuntos/adjuntos.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Timestamp } from 'firebase/firestore';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { RegistroService } from '../registro/registro.service';
 import { EvolucionPaciente } from './evolucion-paciente';
 import { EvolucionService } from './evolucion.service';
@@ -24,8 +24,8 @@ describe('EvolucionPaciente', () => {
   ];
   const servicio = { medicacion: () => of(medicacion), paraclinica: () => of(paraclinica), anular: vi.fn() };
 
-  async function abrir() {
-    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: EvolucionService, useValue: servicio }, { provide: AdjuntosService, useValue: { adjuntos: () => of([]) } }, { provide: RegistroService, useValue: {} }] });
+  async function abrir(falla = false) {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: EvolucionService, useValue: falla ? { ...servicio, medicacion: () => throwError(() => new Error('sin red')) } : servicio }, { provide: AdjuntosService, useValue: { adjuntos: () => of([]) } }, { provide: RegistroService, useValue: {} }] });
     const fixture = TestBed.createComponent(EvolucionPaciente);
     fixture.componentRef.setInput('pacienteId', 'pa');
     fixture.componentRef.setInput('consultas', consultas);
@@ -70,8 +70,14 @@ describe('EvolucionPaciente', () => {
     ]);
     expect(movimientos[1].classList).toContain('anulado');
     expect(movimientos[1].querySelector('button')).toBeNull();
-    expect(elemento.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(elemento.querySelectorAll('.resultados li')).toHaveLength(2);
     expect(elemento.querySelector('app-grafico polyline')!.getAttribute('points')!.split(' ')).toHaveLength(2);
+  });
+
+  it('si la medicación no carga lo dice, sin mostrar listas vacías', async () => {
+    const { elemento } = await abrir(true);
+    expect(elemento.querySelector('[role=alert]')!.textContent).toContain('No se pudo cargar la evolución.');
+    expect(elemento.textContent).not.toContain('Sin medicación registrada');
   });
 
   it('anula un registro después de confirmar', async () => {

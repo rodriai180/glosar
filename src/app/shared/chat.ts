@@ -29,6 +29,10 @@ export class Chat {
   // Estado o error que se muestra arriba de la caja de texto (por ejemplo, la IA respondiendo)
   readonly aviso = input('');
   readonly escrituraPlegada = input(false, { transform: booleanAttribute });
+  // Mientras graba no se ofrece escribir: queda solo Detener
+  readonly grabando = input(false, { transform: booleanAttribute });
+  // La consulta cerrada se abre para leer el informe, que está arriba: baja solo con una nota nueva
+  readonly abrirArriba = input(false, { transform: booleanAttribute });
   readonly enviar = output<string>();
 
   protected readonly texto = signal('');
@@ -40,8 +44,12 @@ export class Chat {
 
   constructor() {
     // Mostrar siempre el último mensaje
+    let vistos = 0;
     afterRenderEffect(() => {
-      this.mensajes();
+      const cantidad = this.mensajes().length;
+      const primeraVez = !vistos;
+      vistos = cantidad;
+      if (this.abrirArriba() && primeraVez) return;
       this.final().nativeElement.scrollIntoView({ block: 'end' });
     });
   }

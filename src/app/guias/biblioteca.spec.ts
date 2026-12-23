@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { Biblioteca } from './biblioteca';
 import { GuiasService } from './guias.service';
 
@@ -27,7 +27,8 @@ describe('Biblioteca de guías', () => {
 
   it('lista las guías y guarda una nueva con su texto', async () => {
     const { fixture, elemento } = await abrir();
-    expect(elemento.textContent).toContain('AGS · 2026 · Geriatría · 4 fragmentos');
+    expect(elemento.querySelector('details')!.open).toBe(false);
+    expect(elemento.textContent).toContain('AGS · 2026 · Geriatría');
     completar(elemento, '[formControlName=nombre]', 'Hipertensión');
     completar(elemento, '[formControlName=sociedad]', 'ESC');
     completar(elemento, '[formControlName=anio]', '2024');
@@ -37,6 +38,13 @@ describe('Biblioteca de guías', () => {
     elemento.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
     await fixture.whenStable();
     expect(guias.crear).toHaveBeenCalledExactlyOnceWith({ nombre: 'Hipertensión', sociedad: 'ESC', anio: 2024, especialidad: 'Cardiología' }, '# Metas\nMenor a 130/80.');
+  });
+
+  it('si no cargan, lo dice en lugar de mostrar la lista vacía', async () => {
+    vi.spyOn(guias, 'guias').mockReturnValueOnce(throwError(() => new Error('sin red')));
+    const { elemento } = await abrir();
+    expect(elemento.querySelector('[role=alert]')!.textContent).toContain('No se pudieron cargar las guías.');
+    expect(elemento.textContent).not.toContain('Todavía no hay guías');
   });
 
   it('borrar pide confirmación', async () => {

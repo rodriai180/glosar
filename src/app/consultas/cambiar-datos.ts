@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { combineLatest, map } from 'rxjs';
+import { catchError, combineLatest, map, of } from 'rxjs';
 import { PlantillasService } from '../plantillas/plantillas.service';
 import { PLANTILLA_SIN_TIPO } from '../plantillas/tipos';
 import { conOcupado } from '../shared/accion';
@@ -17,7 +17,7 @@ import { copiaDePlantilla, opcionesDePlantilla, plantillaPropuesta } from './dat
   selector: 'app-cambiar-datos',
   imports: [ReactiveFormsModule],
   template: `
-    <details class="tarjeta" [open]="abierto()" (toggle)="abierto.set($any($event.target).open)">
+    <details class="plegable" [open]="abierto()" (toggle)="abierto.set($any($event.target).open)">
       <summary>Cambiar datos</summary>
       <form class="formulario" [formGroup]="formulario" (ngSubmit)="guardar()">
         <label>Fecha y hora <input type="datetime-local" formControlName="fecha" /></label>
@@ -56,24 +56,6 @@ import { copiaDePlantilla, opcionesDePlantilla, plantillaPropuesta } from './dat
       <p class="secundario" role="status">Datos guardados.</p>
     }
   `,
-  styles: `
-    .tarjeta {
-      padding: 0.75rem 1rem;
-      margin-bottom: 1rem;
-      background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      border-radius: 0.75rem;
-    }
-    summary {
-      min-height: 44px;
-      display: flex;
-      align-items: center;
-      cursor: pointer;
-    }
-    form {
-      margin-top: 0.75rem;
-    }
-  `,
 })
 export class CambiarDatos implements OnInit {
   private readonly consultas = inject(ConsultasService);
@@ -96,7 +78,13 @@ export class CambiarDatos implements OnInit {
     motivo: [''],
   });
 
-  private readonly datos = toSignal(combineLatest([this.plantillas.plantillas(), this.plantillas.porTipo()]).pipe(map(([todas, porTipo]) => ({ todas, porTipo }))));
+  private readonly datos = toSignal(
+    combineLatest([this.plantillas.plantillas(), this.plantillas.porTipo()]).pipe(
+      map(([todas, porTipo]) => ({ todas, porTipo })),
+      // Sin las plantillas igual se corrigen los demás datos: queda la que ya tiene la consulta
+      catchError((error) => (console.error(error), of(undefined))),
+    ),
+  );
   private readonly tipoHistoria = signal<TipoHistoria>(TIPOS_HISTORIA[0]);
   // La copia que ya tiene la consulta (las de la v1 no tienen) siempre está entre las opciones
   private readonly copia = computed(() => this.consulta().plantilla ?? PLANTILLA_SIN_TIPO);

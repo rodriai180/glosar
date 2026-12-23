@@ -1,6 +1,9 @@
 <main class="pagina">
   <app-volver a="/" texto="Volver a pacientes" />
-  @if (paciente.value(); as p) {
+  @if (falla()) {
+    <h1>Paciente</h1>
+    <app-no-cargo texto="No se pudieron cargar los datos del paciente." [cargando]="recargando()" (reintentar)="recargar()" />
+  } @else if (datos(); as p) {
     <h1>{{ p.nombre }}</h1>
     <p class="secundario">
       Documento {{ p.documento }}
@@ -22,7 +25,7 @@
     @if (pestana() === 'consultas') {
       <a class="boton nueva-consulta" [routerLink]="['/pacientes', pacienteId(), 'consultas', 'nueva']">Nueva consulta</a>
       <ul class="lista consultas">
-        @for (consulta of consultas.value(); track consulta.id) {
+        @for (consulta of lista(); track consulta.id) {
           <li>
             <a [routerLink]="['/pacientes', pacienteId(), 'consultas', consulta.id]" [class.abierta]="consulta.estado === 'abierta'">
               <strong>{{ consulta.fecha.toDate() | date: 'dd/MM/yyyy' }} · {{ consulta.tipo }}</strong>
@@ -33,22 +36,23 @@
             </a>
           </li>
         } @empty {
-          <li class="secundario">Todavía no hay consultas.</li>
+          <li class="secundario">{{ lista() ? conexion.siVacio('Todavía no hay consultas. Tocá Nueva consulta para empezar.') : 'Cargando...' }}</li>
         }
       </ul>
     } @else if (pestana() === 'evolucion') {
-      <app-evolucion [pacienteId]="pacienteId()" [consultas]="consultas.value() ?? []" />
+      <app-evolucion [pacienteId]="pacienteId()" [consultas]="lista() ?? []" />
     } @else if (pestana() === 'ficha') {
-      <app-ficha [pacienteId]="pacienteId()" [paciente]="p" [consultas]="consultas.value() ?? []" />
+      <app-ficha [pacienteId]="pacienteId()" [paciente]="p" [consultas]="lista()" />
     } @else {
       <app-chat
-        [mensajes]="mensajes.value() ?? []"
-        placeholder="Anotá algo, preguntá o pedí un resumen"
+        [mensajes]="notas() ?? []"
+        [sinMensajes]="notas() ? conexion.siVacio('Todavía no hay notas. Podés pedir un resumen de la historia.') : 'Cargando...'"
+        placeholder="Anotá o preguntá"
         [aviso]="aviso()"
         (enviar)="enviarMensaje($event)"
       />
     }
   } @else {
-    <p class="secundario">Cargando...</p>
+    <p class="secundario" role="status">Cargando...</p>
   }
 </main>

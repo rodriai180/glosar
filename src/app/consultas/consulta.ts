@@ -7,9 +7,12 @@ import { Sugerencias } from '../guias/sugerencias';
 import { Faltantes as FaltantesDictados, NotaTranscripta } from '../ia/ia.service';
 import { PLANTILLA_SIN_TIPO } from '../plantillas/tipos';
 import { RegistroService } from '../registro/registro.service';
+import { PacientesService } from '../pacientes/pacientes.service';
 import { Barra } from '../shared/barra';
+import { Conexion } from '../shared/conexion';
 import { Chat } from '../shared/chat';
 import { MensajeConsulta } from '../shared/modelo';
+import { NoCargo } from '../shared/no-cargo';
 import { Volver } from '../shared/volver';
 import { EnVivo } from '../voz/en-vivo';
 import { NotaDeVoz } from '../voz/nota-de-voz';
@@ -25,23 +28,26 @@ import { VistaInforme } from './vista-informe';
 // Cerrada: el informe y solo notas posteriores.
 @Component({
   selector: 'app-consulta',
-  imports: [Adjuntar, CambiarDatos, Chat, DatePipe, EnVivo, Faltantes, NotaDeVoz, Pendientes, RouterLink, Sugerencias, VistaInforme, Volver],
+  imports: [Adjuntar, CambiarDatos, Chat, DatePipe, EnVivo, Faltantes, NoCargo, NotaDeVoz, Pendientes, RouterLink, Sugerencias, VistaInforme, Volver],
   host: { '(window:beforeunload)': 'alCerrarPestana($event)' },
   template: `
     <main class="pagina">
       @if (!enVivo()) {
         <app-volver [a]="['/pacientes', pacienteId()]" texto="Volver al paciente" />
       }
-      @if (consulta.value(); as c) {
+      @if (falla()) {
+        <h1>Consulta</h1>
+        <app-no-cargo texto="No se pudo cargar la consulta." [cargando]="recargando()" (reintentar)="recargar()" />
+      } @else if (datos(); as c) {
         <div class="encabezado">
-          <h1>{{ c.tipo }} · {{ c.fecha.toDate() | date: 'dd/MM/yyyy HH:mm' }}</h1>
+          <h1>{{ nombre() }}</h1>
           @if (enVivo()) {
             <span class="secundario">Terminá la grabación en vivo para cerrar</span>
           } @else if (!cerrada()) {
             <a class="boton-secundario" routerLink="cerrar">Cerrar consulta</a>
           }
         </div>
-        <p class="secundario">{{ c.tipoHistoria ? c.tipoHistoria + ' · ' : '' }}{{ c.motivo }}</p>
+        <p class="secundario">{{ c.fecha.toDate() | date: 'dd/MM/yyyy HH:mm' }} · {{ c.tipo }}{{ c.tipoHistoria ? ' · ' + c.tipoHistoria : '' }}{{ c.motivo ? ' · ' + c.motivo : '' }}</p>
         @if (avisoVinculo) {
           <p class="aviso-vinculo" role="alert">{{ avisoVinculo }}</p>
         }
@@ -84,12 +90,16 @@ import { VistaInforme } from './vista-informe';
         <app-chat
           #chat
           [escrituraPlegada]="!cerrada()"
-          [mensajes]="mensajes.value() ?? []"
-          [placeholder]="cerrada() ? 'Agregá una nota posterior' : 'Escribí una nota de la consulta'"
+          [abrirArriba]="cerrada()"
+          [grabando]="nota.grabando()"
+          [mensajes]="notas() ?? []"
+          [sinMensajes]="notas() ? conexion.siVacio('Todavía no hay notas.') : 'Cargando...'"
+          [placeholder]="cerrada() ? 'Nota posterior' : 'Escribí una nota de la consulta'"
           [aviso]="aviso()"
           (enviar)="enviar($event)"
         >
           <app-nota-de-voz
+            #nota
             [principal]="!cerrada() && !chat.escribiendo()"
             [secciones]="cerrada() ? [] : plantilla().secciones"
             (transcripta)="notaDeVoz($event)"
@@ -97,7 +107,7 @@ import { VistaInforme } from './vista-informe';
           />
         </app-chat>
       } @else {
-        <p class="secundario">Cargando...</p>
+        <p class="secundario" role="status">Cargando la consulta...</p>
       }
     </main>
   `,
@@ -153,6 +163,8 @@ export class PaginaConsulta {
   private readonly consultas = inject(ConsultasService);
   private readonly router = inject(Router);
   private readonly pendientes = inject(PendientesService);
+  private readonly pacientes = inject(PacientesService);
+  protected readonly conexion = inject(Conexion);
 
   readonly pacienteId = input.required<string>();
   readonly consultaId = input.required<string>();
@@ -160,16 +172,24 @@ export class PaginaConsulta {
   private readonly ids = computed(() => ({ pacienteId: this.pacienteId(), consultaId: this.consultaId() }));
   protected readonly consulta = rxResource({ params: this.ids, stream: ({ params }) => this.consultas.consulta(params.pacienteId, params.consultaId) });
   protected readonly mensajes = rxResource({ params: this.ids, stream: ({ params }) => this.consultas.mensajes(params.pacienteId, params.consultaId) });
-  protected readonly cerrada = computed(() => this.consulta.value()?.estado === 'cerrada');
+  private readonly paciente = rxResource({ params: () => this.pacienteId(), stream: ({ params }) => this.pacientes.paciente(params) });
+  // value() de un recurso con error lanza una excepción: se lee solo si hay valor
+  protected readonly datos = computed(() => (this.consulta.hasValue() ? this.consulta.value() : undefined));
+  protected readonly notas = computed(() => (this.mensajes.hasValue() ? this.mensajes.value() : undefined));
+  // Sin el nombre igual se puede documentar
+  protected readonly nombre = computed(() => (this.paciente.hasValue() ? this.paciente.value()?.nombre : undefined) ?? 'Consulta');
+  protected readonly falla = computed(() => !!this.consulta.error() || !!this.mensajes.error());
+  protected readonly recargando = computed(() => this.consulta.isLoading() || this.mensajes.isLoading());
+  protected readonly cerrada = computed(() => this.datos()?.estado === 'cerrada');
   // Las consultas de la v1 no tienen plantilla copiada
-  protected readonly plantilla = computed(() => this.consulta.value()?.plantilla ?? PLANTILLA_SIN_TIPO);
+  protected readonly plantilla = computed(() => this.datos()?.plantilla ?? PLANTILLA_SIN_TIPO);
   protected readonly titulos = computed(() => this.plantilla().secciones.map((s) => s.titulo));
-  protected readonly textoConsulta = computed(() => [this.consulta.value()?.motivo, ...(this.mensajes.value() ?? []).map((m) => m.texto)].join('\n'));
+  protected readonly textoConsulta = computed(() => [this.datos()?.motivo, ...(this.notas() ?? []).map((m) => m.texto)].join('\n'));
   protected readonly aviso = signal('');
   // Con la grabación en vivo en curso no se cierra ni se vuelve al paciente: salir de la página perdería lo último grabado
   protected readonly enVivo = signal(false);
   protected readonly masOpciones = signal(false);
-  protected readonly faltan = computed(() => this.titulos().filter((t) => !(this.consulta.value()?.seccionesCubiertas ?? []).includes(t)).length);
+  protected readonly faltan = computed(() => this.titulos().filter((t) => !(this.datos()?.seccionesCubiertas ?? []).includes(t)).length);
   private readonly pendientesVista = viewChild(Pendientes);
   protected readonly cantidadPendientes = computed(() => this.pendientesVista()?.cantidad() ?? 0);
   private readonly notaVista = viewChild(NotaDeVoz);
@@ -183,6 +203,10 @@ export class PaginaConsulta {
     inject(Barra).ocultarMientras(() => !this.cerrada());
     const registro = inject(RegistroService);
     effect(() => void registro.registrar('ver', 'consulta', this.ids().consultaId, this.ids().pacienteId));
+  }
+
+  protected recargar() {
+    for (const dato of [this.consulta, this.mensajes]) if (dato.error()) dato.reload();
   }
 
   protected alCerrarPestana(evento: BeforeUnloadEvent) {

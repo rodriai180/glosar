@@ -1,6 +1,7 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { Conexion } from '../shared/conexion';
 import { coincide } from './busqueda';
 import { PacientesService } from './pacientes.service';
 
@@ -15,12 +16,11 @@ export function datosDeBusqueda(texto: string): { nombre: string } | { documento
 @Component({
   selector: 'app-lista-pacientes',
   imports: [RouterLink],
-  host: { '(window:online)': 'enLinea.set(true)', '(window:offline)': 'enLinea.set(false)' },
   template: `
     <main class="pagina">
       <div class="encabezado">
         <h1>Pacientes</h1>
-        @if (estado() !== 'vacio') {
+        @if (estado() !== 'vacio' && !sinResultados()) {
           <a class="boton" routerLink="/pacientes/nuevo">Nuevo paciente</a>
         }
       </div>
@@ -49,7 +49,7 @@ export function datosDeBusqueda(texto: string): { nombre: string } | { documento
             <input
               #campo
               type="search"
-              placeholder="Buscar por nombre o documento"
+              placeholder="Nombre o documento"
               aria-label="Buscar paciente"
               [value]="busqueda()"
               (input)="busqueda.set($any($event.target).value)"
@@ -58,9 +58,6 @@ export function datosDeBusqueda(texto: string): { nombre: string } | { documento
               <button type="button" class="borrar" aria-label="Borrar búsqueda" (click)="borrar()">&times;</button>
             }
           </div>
-          @if (!enLinea()) {
-            <p class="aviso" role="status">Sin conexión: puede que falten los últimos cambios.</p>
-          }
           <ul class="lista">
             @for (paciente of filtrados(); track paciente.id) {
               <li>
@@ -71,9 +68,9 @@ export function datosDeBusqueda(texto: string): { nombre: string } | { documento
               </li>
             }
           </ul>
-          @if (!filtrados().length) {
+          @if (sinResultados()) {
             <div class="estado">
-              <p>No hay pacientes con ese nombre.</p>
+              <p>No hay pacientes con esa búsqueda.</p>
               <a class="boton" routerLink="/pacientes/nuevo" [state]="datosNuevo()">Crear «{{ escrito() }}»</a>
             </div>
           }
@@ -123,10 +120,6 @@ export function datosDeBusqueda(texto: string): { nombre: string } | { documento
     .estado p {
       margin: 0;
     }
-    .aviso {
-      margin: 0.5rem 0 0;
-      color: var(--color-aviso);
-    }
   `,
 })
 export class ListaPacientes {
@@ -135,7 +128,7 @@ export class ListaPacientes {
 
   protected readonly pacientes = rxResource({ stream: () => this.servicio.pacientes() });
   protected readonly busqueda = signal('');
-  protected readonly enLinea = signal(navigator.onLine);
+  private readonly enLinea = inject(Conexion).enLinea;
 
   private readonly todos = computed(() => (this.pacientes.hasValue() ? this.pacientes.value() : []));
   protected readonly estado = computed(() => {
@@ -146,6 +139,8 @@ export class ListaPacientes {
     return this.todos().length ? 'lista' : 'vacio';
   });
   protected readonly filtrados = computed(() => this.todos().filter((p) => coincide(p, this.busqueda())));
+  // Ahí la acción es crear el paciente con lo que se buscó
+  protected readonly sinResultados = computed(() => this.estado() === 'lista' && !this.filtrados().length);
   protected readonly escrito = computed(() => this.busqueda().trim());
   protected readonly datosNuevo = computed(() => datosDeBusqueda(this.escrito()));
 

@@ -2,7 +2,7 @@ import { EnvironmentInjector, Injectable, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Auth, GoogleAuthProvider, signInWithPopup, signOut, user, User } from '@angular/fire/auth';
 import { doc, docData, FieldPath, Firestore, getDoc } from '@angular/fire/firestore';
-import { from, map, Observable, of, switchMap } from 'rxjs';
+import { defer, map, Observable, of, retry, switchMap } from 'rxjs';
 import { Router } from '@angular/router';
 import { ClaveService } from '../cifrado/clave.service';
 import { RegistroService } from '../registro/registro.service';
@@ -20,8 +20,8 @@ export class SesionService {
 
   readonly usuario$ = user(this.auth);
   readonly usuario = toSignal(this.usuario$);
-  // Lo que se muestra solo a médicos habilitados (las reglas les niegan todo a los demás)
-  readonly habilitado = toSignal(this.usuario$.pipe(switchMap((usuario) => (usuario ? from(this.estaHabilitado(usuario)) : of(false)))));
+  // Lo que se muestra solo a médicos habilitados (las reglas les niegan todo a los demás). Sin señal se vuelve a probar
+  readonly habilitado = toSignal(this.usuario$.pipe(switchMap((usuario) => (usuario ? defer(() => this.estaHabilitado(usuario)).pipe(retry({ delay: 3000 })) : of(false)))));
 
   async iniciarSesion() {
     await enContexto(this.injector, () => signInWithPopup(this.auth, new GoogleAuthProvider()));

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { conClave, conSesion, sinSesion } from './auth/guards';
 import { sinGrabacionEnCurso } from './consultas/salir-grabando';
+import { sinCambiosPendientes } from './plantillas/salir-editando';
 
 export const routes: Routes = [
   {
@@ -70,11 +71,13 @@ export const routes: Routes = [
           },
           {
             path: 'plantillas/nueva',
+            canDeactivate: [sinCambiosPendientes],
             loadComponent: () =>
               import('./plantillas/editar-plantilla').then((m) => m.EditarPlantilla),
           },
           {
             path: 'plantillas/:plantillaId',
+            canDeactivate: [sinCambiosPendientes],
             loadComponent: () =>
               import('./plantillas/editar-plantilla').then((m) => m.EditarPlantilla),
           },

@@ -107,7 +107,7 @@ describe('NotaDeVoz', () => {
     await tocar();
     // Descartar va en el aviso, arriba: en la fila solo queda Reintentar, en el lugar de Grabar
     expect(botones()).toEqual(['Reintentar', 'Descartar la grabación']);
-    expect(ver().aviso).toBe(`${MENSAJE_AGOTADO} La grabación sigue acá: tocá Reintentar.`);
+    expect(ver().aviso).toBe(`${MENSAJE_AGOTADO} La grabación no se perdió.`);
     expect(transcriptas).toEqual([]);
     expect(fixture.componentInstance.conAudio()).toBe(true);
 
@@ -143,7 +143,7 @@ describe('NotaDeVoz', () => {
     const { tocar, ver, botones, transcriptas } = await crear();
     await tocar();
     await tocar();
-    expect(ver().aviso).toBe('No se entendió el audio. La grabación sigue acá: tocá Reintentar.');
+    expect(ver().aviso).toBe('No se entendió el audio. La grabación no se perdió.');
     expect(botones()).toEqual(['Reintentar', 'Descartar la grabación']);
     expect(transcriptas).toEqual([]);
   });

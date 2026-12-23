@@ -101,7 +101,7 @@ Criterio de éxito: T1 en 6 toques, T2 en 2 desde el paciente, ver el día en 1 
 Objetivo: que ninguna pantalla haga dudar.
 
 - [ ] e2e/tareas.spec.ts hace T1, T2 y T3 a 360 px contando los toques, y falla si pasan los de UX.md. El micrófono y la IA se simulan; nunca se llama a la real
-- [ ] `PENDIENTES` de e2e/ux.spec.ts está vacía y las 24 pantallas pasan en los tres tamaños
+- [ ] `PENDIENTES` de e2e/ux.spec.ts está vacía y las 25 pantallas pasan en los tres tamaños
 - [ ] `revisor-ux` mira la captura de celular de todas las pantallas, no solo las tocadas. Sus bloqueantes quedan resueltos
 - [ ] Cada pantalla tiene una sola acción principal. Lo que nadie necesita a diario queda plegado
 - [ ] Textos: frases cortas, en palabras de una médica, con el mismo nombre para cada cosa en toda la app (glosario de DOMINIO.md). Sin términos técnicos: "frase secreta" y "registro de accesos" explican en una línea para qué sirven

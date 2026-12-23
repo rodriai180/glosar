@@ -85,6 +85,15 @@ describe('Desbloqueo', () => {
     expect(router.navigateByUrl).toHaveBeenCalledWith('/agenda');
   });
 
+  it('si no puede leer la clave (sin señal) lo dice y "Reintentar" sigue', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    clave.existe.mockRejectedValueOnce(new Error('offline'));
+    const { elemento, tocar } = await mostrar(true);
+    expect(elemento.querySelector('[role=alert]')!.textContent).toContain('No se pudo abrir Glosar.');
+    await tocar('Reintentar');
+    expect(elemento.querySelector('input')).not.toBeNull();
+  });
+
   it('con el código de recuperación se elige una frase nueva y se muestra el código nuevo', async () => {
     clave.recuperar
       .mockRejectedValueOnce(new SecretoIncorrecto())

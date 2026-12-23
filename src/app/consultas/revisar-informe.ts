@@ -1,4 +1,4 @@
-import { Component, computed, model, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ESCALAS, resultado } from '../plantillas/escalas';
 import { InformeCampo, InformeSeccion } from '../shared/modelo';
@@ -109,7 +109,10 @@ import { camposConDatos } from './secciones';
 export class RevisarInforme {
   readonly secciones = model.required<InformeSeccion[]>();
 
-  protected readonly corrigiendo = signal<number[]>([]);
+  // Cambia cuando el informe se arma de nuevo: las correcciones abiertas eran del anterior
+  readonly armado = input(0);
+
+  protected readonly corrigiendo = linkedSignal<number, number[]>({ source: this.armado, computation: () => [] });
   // Cada sección en texto, como queda en el informe; los campos vacíos no se muestran
   protected readonly lineas = computed(() => this.secciones().map((seccion) => camposConDatos(seccion).map((c) => (c.conNombre ? `${c.nombre}: ${c.texto}` : c.texto))));
   protected readonly escalas = ESCALAS;

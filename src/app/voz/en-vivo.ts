@@ -3,7 +3,6 @@ import { Component, DestroyRef, inject, input, output, signal } from '@angular/c
 import { firstValueFrom } from 'rxjs';
 import { ClaveService } from '../cifrado/clave.service';
 import { ErrorIa, Faltantes, IaService, MENSAJE_AGOTADO } from '../ia/ia.service';
-import { IndicadorUso } from '../ia/indicador-uso';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { Seccion } from '../shared/modelo';
 import { GrabadoraEnTramos } from './grabadora-en-tramos';
@@ -17,7 +16,6 @@ export const TRAMOS_POR_FALTANTES = 3;
 // la médica está presente aunque no toque la pantalla. Si se agota la IA del día, la grabación se detiene
 @Component({
   selector: 'app-en-vivo',
-  imports: [IndicadorUso],
   template: `
     @if (estado() === 'inactiva') {
       <button class="boton-secundario" type="button" (click)="empezar()">Consulta en vivo</button>
@@ -27,7 +25,6 @@ export const TRAMOS_POR_FALTANTES = 3;
       <div class="panel">
         <p role="status">
           <strong>{{ estado() === 'grabando' ? 'Grabando en vivo' : 'En pausa' }}</strong>
-          · Llamadas a la IA en esta sesión: {{ llamadas() }} · <app-indicador-uso />
         </p>
         @if (estado() === 'grabando') {
           <button class="boton-secundario" type="button" (click)="pausar()">Pausar</button>
@@ -72,7 +69,6 @@ export class EnVivo {
   readonly activa = output<boolean>();
 
   protected readonly estado = signal<'inactiva' | 'grabando' | 'pausada' | 'procesando'>('inactiva');
-  protected readonly llamadas = signal(0);
   protected readonly aviso = signal('');
 
   private reloj?: ReturnType<typeof setTimeout>;
@@ -98,7 +94,6 @@ export class EnVivo {
       this.aviso.set((error as DOMException).name === 'NotAllowedError' ? 'No hay permiso para usar el micrófono.' : 'No se pudo usar el micrófono.');
       return;
     }
-    this.llamadas.set(0);
     this.agotada = false;
     this.tramos = 0;
     this.sinFaltantes = [];
@@ -162,7 +157,6 @@ export class EnVivo {
   // La hora es la del momento en que se avisa: el tramo perdido es el último minuto antes de eso
   private async transcribir(audio: Blob) {
     for (let intento = 1; ; intento++) {
-      this.llamadas.update((n) => n + 1);
       try {
         return (await this.ia.transcribir(audio)).texto;
       } catch (error) {
@@ -186,7 +180,6 @@ export class EnVivo {
   private async actualizarFaltantes() {
     try {
       const seudonimos = await firstValueFrom(this.pacientes.seudonimos(this.pacienteId()));
-      this.llamadas.update((n) => n + 1);
       const faltantes = await this.ia.faltantes(this.sinFaltantes.join('\n'), this.secciones(), seudonimos);
       this.sinFaltantes = [];
       this.faltantes.emit(faltantes);

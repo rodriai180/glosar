@@ -10,7 +10,7 @@ const PASOS = {
   build: 'npx ng build',
   emu: 'npm run test:emu',
   // Emuladores propios con los datos de scripts/seed.mjs; Playwright levanta ng serve (playwright.config.ts)
-  ux: 'npx firebase emulators:exec --only auth,firestore "node scripts/seed.mjs && npx playwright test --reporter=line"',
+  ux: 'npx firebase emulators:exec --only auth,firestore "node scripts/seed.mjs --con-frase && npx playwright test --reporter=line"',
 };
 const LINEAS = 60;
 

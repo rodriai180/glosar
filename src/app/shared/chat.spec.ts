@@ -36,6 +36,29 @@ describe('Chat', () => {
     expect(items[0].textContent).toContain('18/12 10:30');
   });
 
+  it('baja al último mensaje; con abrirArriba, solo cuando llega uno nuevo', async () => {
+    const bajar = vi.fn();
+    Element.prototype.scrollIntoView = bajar;
+    const uno: MensajeChat = { id: '1', autor: 'medica', texto: 'Uno', creado };
+    const entrar = async (abrirArriba: boolean) => {
+      bajar.mockClear();
+      const fixture = TestBed.createComponent(Chat);
+      fixture.componentRef.setInput('abrirArriba', abrirArriba);
+      fixture.componentRef.setInput('mensajes', []);
+      await fixture.whenStable();
+      fixture.componentRef.setInput('mensajes', [uno]);
+      await fixture.whenStable();
+      return fixture;
+    };
+    await entrar(false);
+    expect(bajar).toHaveBeenCalled();
+    const cerrada = await entrar(true);
+    expect(bajar).not.toHaveBeenCalled();
+    cerrada.componentRef.setInput('mensajes', [uno, { ...uno, id: '2' }]);
+    await cerrada.whenStable();
+    expect(bajar).toHaveBeenCalledOnce();
+  });
+
   it('sin mensajes muestra un aviso', async () => {
     expect((await crear([])).elemento.textContent).toContain('Todavía no hay mensajes.');
   });
@@ -75,7 +98,7 @@ describe('Chat con la escritura plegada', () => {
     await fixture.whenStable();
     const textarea = elemento.querySelector('textarea')!;
     expect(document.activeElement).toBe(textarea);
-    expect(botones()).toEqual(['Grabar', 'Enviar']);
+    expect(botones()).toEqual(['Volver a grabar', 'Grabar', 'Enviar']);
 
     textarea.value = 'Sin fiebre';
     textarea.dispatchEvent(new Event('input'));

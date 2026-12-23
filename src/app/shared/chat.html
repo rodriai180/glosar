@@ -21,13 +21,18 @@
   @if (aviso()) {
     <p class="aviso secundario" role="status">{{ aviso() }}</p>
   }
+  @if (escrituraPlegada() && escribiendo()) {
+    <button class="volver" type="button" (click)="escribiendo.set(false)">Volver a grabar</button>
+  }
   @if (!plegada()) {
     <textarea #caja name="texto" rows="2" [placeholder]="placeholder()" [ngModel]="texto()" (ngModelChange)="texto.set($event)"></textarea>
   }
   <!-- Acciones extra de cada chat, como la nota de voz de la consulta -->
   <ng-content />
   @if (plegada()) {
-    <button class="boton-secundario" type="button" (click)="abrirEscritura()">Escribir</button>
+    @if (!grabando()) {
+      <button class="boton-secundario" type="button" (click)="abrirEscritura()">Escribir</button>
+    }
   } @else {
     <button class="boton" type="submit" [disabled]="!texto().trim()">Enviar</button>
   }
